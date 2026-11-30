@@ -26,8 +26,7 @@ bun run brand:logo     # after editing brand/logo/logo.svg: logo variants, favic
 
 Verify with `check` + `lint` + `format:check` + `test`; CI (`.github/workflows/ci.yml`)
 runs those, `build`, the production page checks and the browser check (Playwright +
-axe, screenshots as an artifact), plus Lighthouse as an advisory job
-(`lighthouserc.json`: performance ≥ 0.95 mobile, CLS 0, warnings only). TypeScript stays on 6.x: `astro check` and typescript-eslint
+axe, screenshots as an artifact). TypeScript stays on 6.x: `astro check` and typescript-eslint
 refuse TS 7. Dependabot auto-merges minor and patch bumps once CI is green, except Astro and
 its adapter (their own group, always reviewed by hand). For Astro questions, use the
 `astro-docs` MCP server (`.mcp.json`).
