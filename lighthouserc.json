@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "DATABASE_PATH=./data/lighthouse.sqlite HOST=127.0.0.1 PORT=4321 bun --no-env-file server.ts",
+      "startServerCommand": "HOST=127.0.0.1 PORT=4321 bun --no-env-file scripts/lighthouse-server.ts",
       "startServerReadyPattern": "Server listening",
       "url": ["http://127.0.0.1:4321/", "http://127.0.0.1:4321/event"],
       "numberOfRuns": 1,

@@ -3,7 +3,7 @@
   "tags": ["-lintignore"],
   "workspaces": {
     ".": {
-      "entry": ["src/live.config.ts", "public/sw.js"],
+      "entry": ["src/live.config.ts", "public/sw.js", "scripts/lighthouse-server.ts"],
       "ignore": ["brand/**"]
     }
   }
