@@ -122,7 +122,9 @@ the left margin. Sections are wide and open (`py-section`, 56px → 128px).
 - **The seat bar** (`SeatBar`): every chair of an evening as a slot, taken ones
   filled.
 - **The word mark** (`Lockup`): the brand name in the display face, nothing beside
-  it. The favicon is the breath hexagon (`brand/logo/logo.svg`).
+  it. The icon (favicon, touch and app icons, the JSON-LD logo) is the pacer's
+  hexagon as an ember ring with a small solid hexagon at its centre
+  (`src/lib/brand/logo.ts`); it is not shown on the page itself.
 - Not used: mandalas, lotus, chakras, pastel palettes, mountains as the main
   motif, stock photos.
 
@@ -142,14 +144,6 @@ motion.
 - Page change: the new page wipes in behind a slanted edge (cross-document view
   transition); the header stays put.
 - After a registration the next free slot of the seat bar fills.
-
-### Lighthouse
-
-Run it against a production build (`bun run build`, then the server on a disposable
-database) for the home page on mobile and desktop and for any page whose motion
-changed: `bunx lighthouse <url> --only-categories=performance,accessibility,best-practices,seo`
-(add `--preset=desktop`). Hold: CLS 0, no forced reflow, no non-composited
-animations on scrolling text.
 
 ## Home
 

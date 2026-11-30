@@ -21,7 +21,7 @@ bun run test:pages     # builds, then checks production HTML and headers (dispos
 bun run test:browser   # builds, then Chromium: console/CSP errors, axe, forms (fake listmonk)
 bun run knip           # unused files, exports and dependencies
 bun run brand:export   # after editing theme.css: brand/tokens.json, tokens.css, palette.ase/.gpl
-bun run brand:logo     # after editing brand/logo/logo.svg: logo variants, favicons, mail marks
+bun run brand:logo     # after editing src/lib/brand/logo.ts: logo files, favicons, mail marks
 ```
 
 Verify with `check` + `lint` + `format:check` + `test`; CI (`.github/workflows/ci.yml`)
@@ -164,7 +164,7 @@ panel), and `src/pages/sitemap.xml.ts` sends EmDash's `/sitemap.xml` to the inde
 No live-site fetching, Markdown export or post-build patching is needed. The brand
 files are generated and committed (docs/brand/README.md): `brand/tokens.*` and
 `brand/palette.*` from `theme.css` (`brand:export`), every logo, favicon and mail
-mark from `brand/logo/logo.svg` (`brand:logo`). Never hand-edit them;
+mark from the drawing in `src/lib/brand/logo.ts` (`brand:logo`). Never hand-edit them;
 `tests/brand-export.test.ts` and `tests/brand-logo.test.ts` fail on drift. The
 preview images `public/images/og-*.png` are plain committed files: the templates
 that rendered them are gone (as are the print templates and the styleguide);
@@ -278,7 +278,7 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
 - Motifs, each one component: `FireCircle` (with sparks in an opening, without
   people at a page's foot), `BreathPacer`, the strike (`data-strike`), `SeatBar`
   (every chair a slot), `Lockup` (the word mark alone; the favicon is the breath
-  hexagon from `brand/logo/logo.svg`). Not used: mandalas, lotus, chakras, pastel
+  hexagon with its centre, from `src/lib/brand/logo.ts`, never shown on the page). Not used: mandalas, lotus, chakras, pastel
   palettes, mountains as the main motif, stock photos.
 - Shared components: `EventSummary` (every date: date, facts, `SeatBar`, action;
   fed by `lib/shared/event-status.ts`), `SeatBar` (`lib/shared/seats.ts`), `PageIntro`,
@@ -302,7 +302,7 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
   script. Never: pinning or scroll-jacking, anything that follows the pointer,
   anything that starts invisible on the first screen. Under reduced motion
   everything rests.
-- Lighthouse on every motion change: CLS 0, no forced reflow. Never read layout or
+- Motion holds CLS 0 and causes no forced reflow. Never read layout or
   `scrollY` at load. No `content-visibility`. No `:has()` on `body` or `html`.
 - Styles live in the component's markup as utilities. `global.css` is one stylesheet
   for every public page, so keep one-off arbitrary values few.

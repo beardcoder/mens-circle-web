@@ -4,12 +4,11 @@ import { describe, expect, test } from 'bun:test'
 
 import { SVG_VARIANTS } from '../scripts/brand-logo'
 import { ico } from '../src/lib/brand/ico'
-import { logoVariant } from '../src/lib/brand/logo'
+import { markOutlines, markSvg } from '../src/lib/brand/logo'
 import { BRAND } from '../src/lib/shared/brand'
 
 const ROOT = resolve(import.meta.dir, '..')
 const read = (path: string): string => readFileSync(resolve(ROOT, path), 'utf8')
-const master = read('brand/logo/logo.svg')
 
 const svgsIn = (dir: string): string[] =>
   readdirSync(resolve(ROOT, dir))
@@ -26,26 +25,53 @@ describe('logo files', () => {
     for (const hex of hexes) expect(allowed).toContain(hex.toLowerCase())
   })
 
-  test.each(Object.entries(SVG_VARIANTS))('%s is what the master produces', (path, opts) => {
-    expect(read(path)).toBe(logoVariant(master, opts))
-  })
-
-  test('the site icon is the master itself', () => {
-    expect(read('src/icons/logo.svg')).toBe(master)
+  test.each(Object.entries(SVG_VARIANTS))('%s is what the drawing produces', (path, opts) => {
+    expect(read(path)).toBe(markSvg(opts))
   })
 })
 
-describe('logoVariant', () => {
-  test('pads into a square viewBox around the mark', () => {
-    const svg = logoVariant(master, { fill: BRAND.accent, background: BRAND.paper, padding: 0.1 })
-    const [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number)
+describe('the icon on the pixel grid', () => {
+  /** The x of the upright sides (every corner but the two points). */
+  const xs = (points: readonly (readonly [number, number])[]): number[] => points.filter((_, i) => i % 3 !== 0).map(([x]) => x)
 
-    expect(w).toBe(h!)
-    expect(w! * 0.8).toBeCloseTo(54.928, 2)
-    expect(x! + w! / 2).toBeCloseTo(32, 2)
-    expect(y! + h! / 2).toBeCloseTo(32, 2)
-    expect(svg).toContain(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${BRAND.paper}"/>`)
-    expect(svg).not.toContain('currentColor')
+  test.each([16, 32, 48])('the tab drawing at %ipx: every corner on a whole or half pixel, upright sides on pixel edges', (size) => {
+    const { outer, inner, centre } = markOutlines({ size, tab: true })
+
+    for (const [x, y] of [...outer, ...inner, ...centre]) {
+      expect(Number.isInteger(x * 2)).toBe(true)
+      expect(Number.isInteger(y * 2)).toBe(true)
+    }
+
+    for (const x of [...xs(outer), ...xs(inner), ...xs(centre)]) expect(Number.isInteger(x)).toBe(true)
+
+    // Symmetric about the middle, and the points stay inside the square.
+    expect(outer[0]).toEqual([size / 2, 0])
+    expect(outer[3]).toEqual([size / 2, size])
+  })
+
+  test('the tab drawing is a 2px ring with a 4px centre at 16px', () => {
+    const { outer, inner, centre } = markOutlines({ size: 16, tab: true })
+
+    expect(outer[1]![0] - inner[1]![0]).toBe(2)
+    expect(centre[1]![0] - centre[5]![0]).toBe(4)
+  })
+
+  test.each([72, 96, 128, 144, 152, 180, 192, 384, 512])('the %ipx tile: upright sides on whole pixels, points inside the safe circle', (size) => {
+    const { outer, inner, centre } = markOutlines({ size, radius: 0.38 })
+
+    for (const x of [...xs(outer), ...xs(inner), ...xs(centre)]) expect(Number.isInteger(x)).toBe(true)
+    expect(size / 2 - outer[0]![1]).toBeLessThanOrEqual(0.4 * size)
+  })
+
+  test('an odd size still puts its upright sides on whole pixels', () => {
+    const { outer } = markOutlines({ size: 395 })
+
+    for (const x of xs(outer)) expect(Number.isInteger(x)).toBe(true)
+    expect(outer[0]![1]).toBeGreaterThanOrEqual(0)
+  })
+
+  test('only 16, 32 and 48px have a tab drawing', () => {
+    expect(() => markOutlines({ size: 24, tab: true })).toThrow()
   })
 })
 

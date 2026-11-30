@@ -5,7 +5,7 @@ rel=${f#"$CLAUDE_PROJECT_DIR"/}
 
 case "$rel" in
   brand/tokens.* | brand/palette.*) how='bun run brand:export (source: src/styles/theme.css)' ;;
-  brand/logo/logo-*.svg | public/images/logo* | public/favicon*) how='bun run brand:logo (source: brand/logo/logo.svg)' ;;
+  brand/logo/*.svg | src/icons/logo.svg | public/images/logo* | public/favicon*) how='bun run brand:logo (source: src/lib/brand/logo.ts)' ;;
   drizzle/meta/*) how='bun run db:generate (source: src/lib/server/db/schema.ts)' ;;
   bun.lock) how='bun install' ;;
   *) exit 0 ;;
