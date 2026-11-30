@@ -24,7 +24,7 @@ const curve = '0,90 80,10 200,90 280,10 400,90 480,10 600,90 680,10 800,90 880,1
     <polyline class="breath-line stroke-moss" stroke-width="2" points={curve} />
     <polyline data-breath-run class="breath-line stroke-accent" stroke-width="5" pathLength="100" points={curve} />
   </svg>
-  <div class="mx-auto grid max-w-page items-center gap-x-grid gap-y-16 px-gutter pt-10 pb-14 md:grid-cols-12 md:pt-20 md:pb-36">
+  <div class="mx-auto grid max-w-page items-center gap-x-grid gap-y-12 px-gutter pt-10 pb-14 md:gap-y-16 md:grid-cols-12 md:pt-20 md:pb-36">
     <div class="md:col-span-6">
       <h2 id={`${anchor}-title`} data-reveal class="text-section">
         {title}
@@ -38,13 +38,13 @@ const curve = '0,90 80,10 200,90 280,10 400,90 480,10 600,90 680,10 800,90 880,1
       <p class="mt-6 max-w-[48ch] text-fg-muted">{note}</p>
     </div>
     <div class="md:col-span-6 md:col-start-7 md:-mr-[calc(var(--edge)*0.6)]">
-      <BreathPacer class="max-w-2xl" />
+      <BreathPacer class="max-w-64 md:max-w-2xl" />
       <p class="mt-6 text-center text-fg-muted">Atme mit: vier Sekunden ein, sechs Sekunden aus.</p>
     </div>
   </div>
   {Astro.slots.has('quote') && (
     <figure class="border-t border-moss">
-      <div class="mx-auto grid max-w-page gap-x-grid gap-y-4 px-gutter py-12 md:grid-cols-12 md:items-baseline md:py-16">
+      <div class="mx-auto grid max-w-page gap-x-grid gap-y-4 px-gutter pt-12 pb-16 md:grid-cols-12 md:items-baseline md:py-16">
         <blockquote class="font-display text-quote font-extrabold md:col-span-9">
           <p>
             <slot name="quote" />

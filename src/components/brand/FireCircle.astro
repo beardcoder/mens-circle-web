@@ -35,7 +35,7 @@ const sparkList = [
 ]
 ---
 
-<div aria-hidden="true" class:list={['relative w-full overflow-hidden', 'min-h-[20vw]', className]}>
+<div aria-hidden="true" class:list={['pointer-events-none relative w-full overflow-hidden', 'min-h-[20vw]', className]}>
   <svg class="block size-full" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
     {stars.map((points) => (
       <polygon class="fill-fg-muted" opacity="0.55" points={points} />

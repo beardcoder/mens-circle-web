@@ -40,11 +40,16 @@ const canonical = new URL('/event', siteUrl).href;
       drei Stunden, läuft auf Spendenbasis und setzt keine Vorerfahrung voraus. Wenn du noch nicht weißt, was dich
       erwartet, lies zuerst,
       {' '}
-      {/* The period follows the link directly: on its own line Astro sets a space before it. */}
-      <a class={link} href="/#abend">
-        worum es an so einem Abend geht
-      </a>
-      .
+      {/* The period follows the link directly. Inside an expression line breaks are no text (as in JSX); in the slot a
+          line break before the period would set a space. */}
+      {
+        <>
+          <a class={link} href="/#abend">
+            worum es an so einem Abend geht
+          </a>
+          .
+        </>
+      }
     </Fragment>
   </PageIntro>
 

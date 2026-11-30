@@ -308,6 +308,19 @@
   [data-opening] [data-enter='settle'] {
     animation: enter-photo 1.1s var(--ease-out) backwards;
   }
+
+  /* A phone's screen is small and close: the same distance in the same time reads
+     as a jolt there, so the opening takes a little longer. */
+  @media (width < 48rem) {
+    [data-opening] [data-enter='words'] [data-word] {
+      animation-duration: 900ms;
+      animation-delay: calc(min(var(--i, 0), 6) * 60ms);
+    }
+
+    [data-opening] [data-enter]:not([data-enter='words'], [data-enter='settle'], [data-enter='ring']) {
+      animation-duration: 760ms;
+    }
+  }
 }
 
 @keyframes enter-word {
@@ -402,10 +415,23 @@
       animation-range: 0 100vh;
     }
 
+    /* The range is measured in the window, not in the element: a short title
+       measured by its own height would be in place after a few pixels, which a
+       thumb's flick on a phone passes at once. It arrives over the lowest
+       quarter of the window (a third on phones), so it is always seen moving. */
     [data-reveal] {
       animation: reveal linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 60%;
+      animation-range: cover 0% cover 25%;
+    }
+
+    @media (width < 48rem) {
+      [data-reveal] {
+        --reveal-x: -1.5rem;
+        --reveal-y: 1rem;
+
+        animation-range: cover 0% cover 34%;
+      }
     }
   }
 }
@@ -429,7 +455,7 @@
 @keyframes reveal {
   from {
     opacity: 0;
-    translate: -2.5rem 1.25rem;
+    translate: var(--reveal-x, -2.5rem) var(--reveal-y, 1.25rem);
   }
 
   to {

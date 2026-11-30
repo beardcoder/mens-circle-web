@@ -11,8 +11,9 @@ import Container from './ui/Container.astro'
  * The compact footer on the dark ground, the same on every page: the word mark
  * with one line about the circle, the navigation, the contact, then the
  * legal links and the display option. No invitation of its own: a page that ends
- * on one sets it itself. After the home page's last band (also the dark ground) a
- * line parts the two.
+ * on one sets it itself. A line at its top parts it from a last band on the same
+ * dark ground (the home page's dates by mail, a page's closing invitation); after
+ * a lighter ground the edge itself parts them.
  */
 
 // `mailto:` and `tel:` stay in place; external profiles open in a new tab,
@@ -29,9 +30,9 @@ const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg ho
 ---
 
 {/* Bottom space keeps the last row clear of the fixed back-to-top button. */}
-<footer id="footer" class="surface-dark relative overflow-clip pt-band pb-24 print:hidden">
+<footer id="footer" class="surface-dark relative overflow-clip pb-24 print:hidden">
   <Container class="relative">
-    <div class="grid gap-x-grid gap-y-10 pb-group sm:grid-cols-2 lg:grid-cols-12">
+    <div class="grid gap-x-grid gap-y-10 border-t border-line pt-band pb-group sm:grid-cols-2 lg:grid-cols-12">
       <div class="max-w-[38ch] sm:col-span-2 lg:col-span-5">
         <a href="/" class="mb-4 inline-flex min-h-11 items-center text-sub">
           <Lockup />
@@ -76,6 +77,7 @@ const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg ho
           {nav.footerContact.map((item) => (
             <li>
               <a href={item.url} class={footerLink} data-umami-event="footer-link">
+                <Icon name="calendar" aria-hidden="true" class="size-4.5 shrink-0 text-fg-muted" />
                 {item.label}
               </a>
             </li>
