@@ -4,7 +4,9 @@
  * in a circle around it; the place at the front stays free, for the visitor. The
  * horizon's ridges drift with the scroll (`data-ridge`), smoke rises, the flames
  * breathe, and with `sparks` embers rise from the fire (global.css, "Fire, breath
- * and land"). Decorative. Geometry in lib/shared/fire-scene.ts.
+ * and land"). Decorative. With people it is never lower than a fifth of the
+ * window's width: the box crops the drawing from the top, and lower than that it
+ * would cut the heads of the men behind the fire. Geometry in lib/shared/fire-scene.ts.
  */
 import { atSeat, tones, figure, figureLit, flames, freeSeat, ground, horizon, logs, seats, seatsBehind, seatsInFront, stars, stones } from '@lib/shared/fire-scene'
 
@@ -33,7 +35,7 @@ const sparkList = [
 ]
 ---
 
-<div aria-hidden="true" class:list={['relative w-full overflow-hidden', className]}>
+<div aria-hidden="true" class:list={['relative w-full overflow-hidden', people && 'min-h-[20vw]', className]}>
   <svg class="block size-full" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
     {stars.map((points) => (
       <polygon class="fill-fg-muted" opacity="0.55" points={points} />
