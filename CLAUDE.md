@@ -15,12 +15,10 @@ bun run check          # astro check
 bun run lint           # eslint; complexity ≤ 12, max-depth ≤ 4, blank lines, import order
 bun run lint:fix       # sets blank lines and import order, then runs prettier
 bun run format         # prettier
-bun run format:check   # what CI runs; CLAUDE.md and docs/ are formatted too
+bun run format:check   # what CI runs; CLAUDE.md and README.md are formatted too
 bun test               # each *.fixture.ts case runs in its own Bun process
 bun run test:pages     # builds, then checks production HTML and headers (disposable EmDash site)
 bun run test:browser   # builds, then Chromium: console/CSP errors, axe, forms (fake listmonk)
-bun run knip           # unused files, exports and dependencies
-bun run brand:export   # after editing theme.css: brand/tokens.json, tokens.css, palette.ase/.gpl
 bun run brand:logo     # after editing src/lib/brand/logo.ts: logo files, favicons, mail marks
 ```
 
@@ -28,8 +26,7 @@ Verify with `check` + `lint` + `format:check` + `test`; CI (`.github/workflows/c
 runs those, `build`, the production page checks and the browser check (Playwright +
 axe, screenshots as an artifact). TypeScript stays on 6.x: `astro check` and typescript-eslint
 refuse TS 7. Dependabot auto-merges minor and patch bumps once CI is green, except Astro and
-its adapter (their own group, always reviewed by hand). For Astro questions, use the
-`astro-docs` MCP server (`.mcp.json`).
+its adapter (their own group, always reviewed by hand).
 
 ## Rules
 
@@ -142,8 +139,7 @@ cancel page await `purgePublicCache(context)`, so the lifetime only bounds what 
 with the clock. A failed read is a 503 with
 `no-store`; a testimonial-only failure renders the page without storing it. An empty
 schedule shows the "in Planung" card, never the error. No public page hydrates
-an island; the registration shows the rendered seat snapshot. Public DTOs exclude precise addresses and participant data; see
-`docs/public-api.md`. The plugin counts the seats again on every sign-up; cached counts
+an island; the registration shows the rendered seat snapshot. Public DTOs exclude precise addresses and participant data. The plugin counts the seats again on every sign-up; cached counts
 do not reserve seats. Legal pages, personal page and testimonial form stay
 prerendered.
 
@@ -155,17 +151,17 @@ such a hit as bytes for one second per path (emptied by every non-GET request) a
 answers it before the adapter. Static files keep
 the adapter's headers. No `s-maxage`: the purge cannot reach Cloudflare. Public API
 errors are `no-store`. `public/sw.js` only retires the old breathing app's service
-worker, is revalidated on every load and goes after 2027-04-26 (docs/runtime.md).
+worker, is revalidated on every load and goes after 2027-04-26 (README).
 
 **Generated files.** `sitemap()` lists `/sitemap-events.xml` in the index (`customSitemaps`);
 that route is ours (EmDash's per-collection sitemap lists only collections with its SEO
 panel), and `src/pages/sitemap.xml.ts` sends EmDash's `/sitemap.xml` to the index.
 `src/pages/llms.txt.ts` prerenders a short index of the three public content pages.
-No live-site fetching, Markdown export or post-build patching is needed. The brand
-files are generated and committed (docs/brand/README.md): `brand/tokens.*` and
-`brand/palette.*` from `theme.css` (`brand:export`), every logo, favicon and mail
-mark from the drawing in `src/lib/brand/logo.ts` (`brand:logo`). Never hand-edit them;
-`tests/brand-export.test.ts` and `tests/brand-logo.test.ts` fail on drift. The
+No live-site fetching, Markdown export or post-build patching is needed. Every
+favicon, touch and app icon, the JSON-LD logo and the mail marks are generated and
+committed from the drawing in `src/lib/brand/logo.ts` (`brand:logo`; tab sizes on
+the 16px grid, larger ones snapped to whole pixels, each PNG rendered at its own size).
+Never hand-edit them; `tests/brand-logo.test.ts` fails on drift. The
 preview images `public/images/og-*.png` are plain committed files: the templates
 that rendered them are gone (as are the print templates and the styleguide);
 replace one by hand and bump its `?v=`.
@@ -229,22 +225,21 @@ script ships to the browser. The opening, page transitions, loops and
 state transitions are the theme's own keyframes and `--animate-*` tokens (`rise`,
 `skeleton`).
 No `<style>` blocks and no component stylesheets: utilities in the
-markup, recipes in `lib/ui.ts`, components in `components/ui/`. `docs/design-system.md`
-is the reference. Class strings are complete and static; never add a class that sets a
+markup, recipes in `lib/ui.ts`, components in `components/ui/`. Class strings are complete and static; never add a class that sets a
 property the component already sets (add a prop). Scripts hook onto `data-*`
 attributes, never onto styling classes; states are `data-*` too (`data-open`,
 `data-state`, `data-tone`).
 
 ## Design
 
-- `docs/design-system.md` is the reference. The idea: fire and rock. Men sit in a
+- The idea: fire and rock. Men sit in a
   circle by a fire on a wide evening plain, the place at the front free for the
   visitor. Stone and basalt as the grounds, moss for the land, one ember accent;
   tall, heavy, condensed titles on wide, open bands; thick rules instead of boxes;
   straight edges, cut corners and diagonal section edges; breath as a visible motif
   (four seconds in, six out). The direction came from the `mens-circle-redesign`
   prototype (2026-11-30).
-- Voice (design-system.md): lower the threshold first (what a man does not have to
+- Voice: lower the threshold first (what a man does not have to
   do), then the offer. "du", plain German, short sentences, the host in the first
   person; Kreis, Abend, zuhören, reden, atmen, Grundregeln, Platz; never Reise,
   Transformation, Energie, Heilung, Raum halten, Safe Space, Community; no promises,
@@ -293,7 +288,7 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
 - Sub-pages open with `PageIntro` on the stone above a thick rule. Header 72px on
   the stone with a thick rule: the word mark, links from `nav`, the one action. The
   phone menu is a native modal `<dialog>` on the dark ground, opening as a circle.
-- Motion (design-system.md): physical and slow. The opening arrives once on load
+- Motion: physical and slow. The opening arrives once on load
   (`data-opening`); the fire's sparks, smoke and flames and the breath loop; scroll
   and view timelines drive the ember line, the horizon's drift and the one-time
   reveal of titles and numerals (`data-reveal`); buttons move 2px up the diagonal;
@@ -306,7 +301,6 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
   `scrollY` at load. No `content-visibility`. No `:has()` on `body` or `html`.
 - Styles live in the component's markup as utilities. `global.css` is one stylesheet
   for every public page, so keep one-off arbitrary values few.
-- A token carries a trailing comment in `theme.css` (the token export reads it).
 
 ## Conventions
 

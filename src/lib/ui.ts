@@ -2,7 +2,7 @@
  * Class recipes of the design system — complete, static Tailwind class strings, so
  * Tailwind finds every class and components never assemble fragments. The `.astro`
  * components in `src/components/ui/` wrap these; the admin uses them directly.
- * See docs/design-system.md.
+ * See CLAUDE.md ("Design").
  */
 
 export type ButtonVariant = 'primary' | 'secondary'
@@ -78,7 +78,7 @@ export const rowDisc =
 export const label = 'font-sans text-base text-fg-muted'
 
 /**
- * The margin column, the first of the four moves (docs/design-system.md): from `lg`
+ * The margin column: from `lg`
  * a margin on columns 1–3 for what labels the content (an index number, a note, the
  * labels of data) beside the content on 4–12. A title may start in the margin and
  * run into the content (`cross`, columns 1–10), crossing the line between them.

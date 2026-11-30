@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint'
 
 export default defineConfig([
   {
-    ignores: ['dist/**', '.astro/**', '.claude/**', '.emdash/**', 'public/**', '**/*.min.js'],
+    ignores: ['dist/**', '.astro/**', '.emdash/**', 'public/**', '**/*.min.js'],
   },
   js.configs.recommended,
   tseslint.configs.recommended,

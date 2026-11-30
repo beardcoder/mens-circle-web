@@ -36,13 +36,13 @@ export interface MarkOptions {
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 /** The ring's width as a share of the hexagon's width, the same at every size (2px of 14 in a tab). */
-export const RING = 1 / 7
+const RING = 1 / 7
 
 /** The centre's width as a share of the hexagon's width (4px of 14 in a tab). */
-export const CENTRE = 2 / 7
+const CENTRE = 2 / 7
 
 /** The tab drawing on the 16px grid: outer and inner outline, clockwise from the top point. */
-export const TAB_GRID = {
+const TAB_GRID = {
   outer: [
     [8, 0],
     [15, 3.5],

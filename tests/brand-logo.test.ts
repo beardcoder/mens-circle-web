@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 
@@ -10,14 +10,9 @@ import { BRAND } from '../src/lib/shared/brand'
 const ROOT = resolve(import.meta.dir, '..')
 const read = (path: string): string => readFileSync(resolve(ROOT, path), 'utf8')
 
-const svgsIn = (dir: string): string[] =>
-  readdirSync(resolve(ROOT, dir))
-    .filter((name) => name.endsWith('.svg'))
-    .map((name) => `${dir}/${name}`)
-
 describe('logo files', () => {
-  const allowed = new Set<string>([...Object.values(BRAND), '#000000', '#ffffff'])
-  const files = [...svgsIn('brand/logo'), ...svgsIn('public/images'), 'public/favicon.svg']
+  const allowed = new Set<string>(Object.values(BRAND))
+  const files = Object.keys(SVG_VARIANTS)
 
   test.each(files)('%s uses brand colours only', (path) => {
     const hexes = read(path).match(/#[0-9a-f]{3,8}\b/gi) ?? []

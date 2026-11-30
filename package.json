@@ -16,11 +16,8 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix && prettier --write .",
-    "knip": "knip",
     "test:browser": "bun run build && bun --no-env-file scripts/check-browser.ts",
-    "brand:export": "bun scripts/brand-export.ts",
-    "brand:logo": "bun scripts/brand-logo.ts",
-    "brand": "bun run brand:export && bun run brand:logo"
+    "brand:logo": "bun scripts/brand-logo.ts"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -41,10 +38,8 @@
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-astro": "^3.2.1",
-    "eslint-plugin-simple-import-sort": "^14.0.0",
     "globals": "^17.14.0",
     "jiti": "^2.7.0",
-    "knip": "^6.45.1",
     "playwright": "1.65.0",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",

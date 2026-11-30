@@ -5,14 +5,10 @@ dist
 .github
 .vscode
 .idea
-docs
 data
 .shots
-.claude
-.codex
 tests
 *.log
 .env
 .env.*
 .DS_Store
-brand

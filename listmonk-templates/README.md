@@ -12,7 +12,7 @@ below apply to both.
 
 Colours come from `src/lib/shared/brand.ts` (the `--p-*` primitives of `theme.css` by
 name, plus the mail-only footer rule); `tests/brand.test.ts` fails when a template here
-or in `src/lib/server/mail/` uses a hex value that is not there. Design as on the site (`docs/design-system.md`), open and full-bleed: three bands
+or in `src/lib/server/mail/` uses a hex value that is not there. Design as on the site, open and full-bleed: three bands
 whose grounds run from edge to edge while their content stands on a 600px column.
 A dark opening, as on the site: the gold mark (`/images/logo-mail.png`, loaded by
 URL; mails already sent still load `/images/logo-flame.png`) and the word mark in

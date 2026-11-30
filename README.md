@@ -62,7 +62,15 @@ it in `sessions/`. In `astro dev` mails go to the terminal (EmDash's console pro
 | 02:30 daily  | retention: registrations `RETENTION_DAYS` (≤ 30) after their event anonymised and trashed      |
 
 Trashed registrations hold no personal data; empty the trash in the admin to remove them.
-Back up `/data` (the database and `sessions/`) with Coolify's volume backups.
+Back up `/data` (the database and `sessions/`) with Coolify's volume backups, and before
+every rollout; the previous image stays a rollback while the schema is unchanged. Run
+anything by hand in the container as `bun` (`docker exec -u bun`), so the database and its
+WAL files keep one owner.
+
+- HSTS belongs at the edge: `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+  in Cloudflare or the Coolify proxy, once every subdomain serves HTTPS.
+- `public/sw.js` only retires the old breathing app's service worker; delete it after
+  2027-04-26.
 
 ## Content
 
@@ -78,8 +86,8 @@ Back up `/data` (the database and `sessions/`) with Coolify's volume backups.
   publish; the forms purge it after a sign-up
 - Default `Cache-Control` and the CSRF origin check: `src/middleware.ts`, `src/lib/cache-policy.ts`
 - Participant mails: `src/lib/server/mail/`, sent through EmDash's email pipeline
-- Design: see [design system](docs/design-system.md); runtime: [runtime](docs/runtime.md)
-- Live-seat JSON, cache lifetimes and privacy boundary: `docs/public-api.md`
+- Design rules: `CLAUDE.md` ("Design")
+- Live seats: `/api/public/events/<slug>` (no address details, no participant data, `no-store` on errors)
 - Legal pages: `src/pages/impressum.astro`, `src/pages/datenschutz.astro` (prerendered)
 - Site settings, navigation: `src/data/site.json`, `src/data/navigation.json`
 - Newsletter: listmonk admin; its campaign template is in `listmonk-templates/`

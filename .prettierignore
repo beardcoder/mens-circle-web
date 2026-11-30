@@ -10,14 +10,6 @@ bun.lock
 /public/
 **/*.min.js
 
-# tooling
-.claude/
-
 # listmonk templates: Go template syntax inside hand-tuned email HTML
 listmonk-templates/
-
-# generated token export (bun run brand:export; tests/brand-export.test.ts guards it)
-/brand/tokens.json
-/brand/tokens.css
-/brand/palette.gpl
 .emdash/

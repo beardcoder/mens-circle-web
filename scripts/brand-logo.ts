@@ -1,5 +1,6 @@
 /**
- * Regenerates every logo and favicon file, the master included, from the drawing in
+ * Regenerates every icon file (favicons, touch and app icons, the JSON-LD logo, the
+ * mail marks) from the drawing in
  * `src/lib/brand/logo.ts` in the brand's colours: `bun scripts/brand-logo.ts`.
  * Change the drawing there, never a file; `tests/brand-logo.test.ts` fails when an
  * SVG drifts.
@@ -17,35 +18,23 @@ const ROOT = resolve(import.meta.dir, '..')
 
 type Variant = Omit<MarkOptions, 'size'>
 
-/** The ring alone, its points at the edges: the master, the logo files, the mail marks. */
+/** The ring alone, its points at the edges: the JSON-LD logo and the mail marks. */
 const MARK: Variant = { fill: BRAND.accent }
 /** A browser tab: the drawing on the 16px grid. */
 const TAB: Variant = { fill: BRAND.accent, tab: true }
-/** On a ground, with air around it. */
-const ON_GROUND = (fill: string, background: string): Variant => ({ fill, background, radius: 0.4 })
 /**
  * Home screen, maskable and touch icons: the ember ring on ink, its points inside the
  * maskable safe circle (40 % of the side from the centre). iOS fills transparency black.
  */
 const TILE: Variant = { fill: BRAND.accent, background: BRAND.ink, radius: 0.38 }
 
-/** The SVG files at their size, path → options; `src/icons/logo.svg` is the master too. */
+/** The SVG files at their size, path → options. */
 export const SVG_VARIANTS: Record<string, MarkOptions> = {
-  'brand/logo/logo.svg': { size: 64, fill: 'currentColor' },
-  'src/icons/logo.svg': { size: 64, fill: 'currentColor' },
-  'brand/logo/logo-accent.svg': { size: 64, ...MARK },
-  'brand/logo/logo-accent-on-paper.svg': { size: 64, ...ON_GROUND(BRAND.accent, BRAND.paper) },
-  'brand/logo/logo-paper-on-ink.svg': { size: 64, ...ON_GROUND(BRAND.paper, BRAND.ink) },
-  'brand/logo/logo-black.svg': { size: 64, fill: '#000000' },
-  'brand/logo/logo-white.svg': { size: 64, fill: '#ffffff' },
   'public/favicon.svg': { size: 16, ...TAB },
-  'public/images/logo.svg': { size: 64, ...MARK },
-  'public/images/logo-color.svg': { size: 64, ...MARK },
 }
 
 /** Every referenced PNG at its existing name and size. */
 const PNG_VARIANTS: [path: string, size: number, opts: Variant][] = [
-  ['public/images/logo.png', 395, MARK],
   ['public/images/logo-color.png', 512, MARK], // JSON-LD logo (SeoHead)
   ['public/images/logo-mail.png', 160, MARK], // mail masthead, loaded by URL
   ['public/images/logo-flame.png', 160, MARK], // mails already sent
