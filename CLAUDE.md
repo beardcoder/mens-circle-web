@@ -213,7 +213,7 @@ Keep the attribution line under the map.
 
 **Styling.** Tailwind v4 (`@tailwindcss/vite`), CSS-first. `styles/theme.css` holds the
 tokens, variants, surfaces and keyframes; `global.css` (public, one shared hashed file)
-is the entry. It reads classes from `src/` only (`source('..')`, so words in docs, mail
+is the entry. It reads classes from `src/` only (`source('..')`, so words in mail
 templates and tests never become utilities) and skips server-only code and the plugin
 with `@source not`; EmDash's admin brings its own styles. Printing a page of the site (`@media print`) lives in `global.css`.
 Reading text stays sharp as the page scrolls. Everything tied to the scroll (the
@@ -230,73 +230,107 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
 
 ## Design
 
-- The idea: fire and rock. Men sit in a
-  circle by a fire on a wide evening plain, the place at the front free for the
-  visitor. Stone and basalt as the grounds, moss for the land, one ember accent;
-  tall, heavy, condensed titles on wide, open bands; thick rules instead of boxes;
-  straight edges, cut corners and diagonal section edges; breath as a visible motif
-  (four seconds in, six out). The direction came from the `mens-circle-redesign`
-  prototype (2026-11-30).
-- Voice: lower the threshold first (what a man does not have to
-  do), then the offer. "du", plain German, short sentences, the host in the first
-  person; Kreis, Abend, zuhören, reden, atmen, Grundregeln, Platz; never Reise,
-  Transformation, Energie, Heilung, Raum halten, Safe Space, Community; no promises,
-  never therapy; testimonials verbatim; no dashes for effect, slogan contrasts,
-  triads or therapy phrases; each point once per page.
-- Colours are roles (`ground`, `ground-alt`, `fg`, `fg-soft`, `fg-muted`, `link`,
-  `line`, `line-strong`, `line-bold`, `moss`, `accent`, `accent-strong`, `on-accent`,
-  `danger`), mixed from five primitives on `:root` only (`--p-paper #efece6`,
-  `--p-ink #1a1d1c`, `--p-char #0b0d0c`, `--p-moss #3b4a3a`, `--p-accent #e2491b`),
-  mirrored in `lib/shared/brand.ts` (`tests/brand.test.ts`), never in markup. The
-  fire circle drawing alone keeps its land palette in `fire-scene.ts` and
-  `FireCircle.astro`. The ember is large or drawn (≥ 3:1), never small text: small
-  links are `link`; the label on the ember is `char`. Every text pair ≥ 4.5:1 on
-  every ground in both modes, control lines and the ember ≥ 3:1
-  (`tests/contrast.test.ts`). Day and night follow the system (`light-dark()`);
-  `ModeToggle` pins Auto · Hell · Dunkel. Grounds are flat: no gradient, glow,
-  texture or shadow.
+- The idea: fire and rock. Men sit in a circle by a fire on a wide evening plain,
+  the place at the front free for the visitor. Stone and basalt as the grounds,
+  moss for the land, one ember accent; tall, heavy, condensed titles on wide, open
+  bands; thick rules instead of boxes; straight edges, cut corners and diagonal
+  section edges; breath as a visible motif (four seconds in, six out).
+- Voice: lower the threshold first (what a man does not have to do), then the
+  offer. "du", plain German, short sentences, the host in the first person; Kreis,
+  Abend, zuhören, reden, atmen, Grundregeln, Platz; never Reise, Transformation,
+  Energie, Heilung, Raum halten, Safe Space, Community; no promises, never therapy;
+  testimonials verbatim; no dashes for effect, slogan contrasts, triads or therapy
+  phrases; each point once per page.
+- Colours are roles (`ground`, `ground-alt`, `surface`, `fg`, `fg-soft`, `fg-muted`,
+  `link`, `line`, `line-strong`, `line-bold`, `moss`, `accent`, `accent-strong`,
+  `on-accent`, `danger`, `overlay`, `paper`), mixed in `theme.css` from five
+  primitives on `:root` only (`--p-paper #efece6`, `--p-ink #1a1d1c`,
+  `--p-char #0b0d0c`, `--p-moss #3b4a3a`, `--p-accent #e2491b`), mirrored in
+  `lib/shared/brand.ts` (`tests/brand.test.ts`), never in markup. The fire circle
+  alone keeps its land palette (`fire-scene.ts`, `FireCircle.astro`). The ember is
+  large or drawn (≥ 3:1), never small text: small links are `link`; the label on the
+  ember is `on-accent` (char). Every text pair ≥ 4.5:1 on every ground in both modes,
+  control lines and the ember ≥ 3:1 (`tests/contrast.test.ts`). Day and night
+  follow the system (`light-dark()`); `ModeToggle` pins Auto · Hell · Dunkel.
+  Grounds are flat: no gradient, glow, texture or shadow.
 - Grounds: `Section ground` is `default` (stone), `alt` (the stone band) or `dark`
   (`surface-dark`, basalt in both modes). `Section cut="up" | "down"` gives the
-  diagonal top edge; alternate grounds along the page.
+  diagonal top edge; alternate grounds along the page, and give a band that follows
+  one on the same ground a different ground or a cut, never just more space.
+- Layout: content 1280px wide between the gutters (`Container`, `max-w-page`; the
+  header and footer share its edges); what breaks out to the window uses `--edge`
+  (or `100cqw` inside a container query, as the registration panel does). From `lg`
+  a twelve-column grid (`margin` in `lib/ui.ts`: a margin on 1–3 beside the content
+  on 4–12); below `lg` everything stacks. Breakpoints: `sm` 36rem, `md` 48rem
+  (tablet), `lg` 64rem (desktop), `nav` 68.75rem (header links), `xl` 80rem. Splits
+  that would squeeze a title or its text into a narrow column on a tablet (the
+  pacer beside the home statement, the next-evening slab, the ground rules' rows,
+  the host's terms, Markus, the breath quote) start at `lg`, not `md`.
+- Space comes from the tokens, per width: `section` 56 / 96 / 128px, `band`
+  48 / 64 / 80px, `group` 40 / 48 / 64px, `grid` 32 / 48px, `gutter`
+  20 / 40 / 64 / 80px (`theme.css`, `:root`). A section's diagonal cut eats into
+  the space of the one before it: give the last element above a cut room enough to
+  clear it. A list under a page intro's rule starts `pt-group` below it, never on it.
 - Type: Big Shoulders Display (`font-display`, 800; the home statement 900 in upper
   case) and Public Sans (`font-sans`), both variable in `src/assets/fonts/`, local
   provider, preloaded, `font-display: optional` (never `swap` or `block`). Roles
   `text-hero`, `text-poster`, `text-page`, `text-section`, `text-sub`,
-  `text-index`, `text-quote`, `text-lg`, `text-md` (body), `text-base` (controls).
-  Upper case only in the home statement; no tracked small caps.
+  `text-index`, `text-quote`, `text-xl`, `text-lg` (a lead), `text-md` (body),
+  `text-base` (controls), `text-sm`, `text-xs`. Upper case only in the home
+  statement; no tracked small caps. A date sets the weekday on one line and the
+  date whole on the next (`view.title`), so no line starts with the month or the
+  year; words that must not part (`2–4`, `E-Mail` in a title) are bound with word
+  joiners (`\u2060`).
 - Shapes: no radius anywhere. Buttons `cut` (0.7rem corner), photographs and the
   next-evening slab `cut-lg`; outline buttons draw their cut edge. Fields square,
   2px `line-bold`, 3px `danger` when refused. No card or box around content: rows
   between thick rules. No shadow.
-- Motifs, each one component: `FireCircle` (with sparks in an opening, without
-  people at a page's foot), `BreathPacer`, the strike (`data-strike`), `SeatBar`
-  (every chair a slot), `Lockup` (the word mark alone; the favicon is the breath
-  hexagon with its centre, from `src/lib/brand/logo.ts`, never shown on the page). Not used: mandalas, lotus, chakras, pastel
-  palettes, mountains as the main motif, stock photos.
+- Motifs, each one component: `FireCircle` (six men evenly round the fire, the
+  place at the front free; with people and sparks in the home opening and a page's
+  closing invitation `Cta`, without people above the home page's dates by mail),
+  `BreathPacer`, the strike (`data-strike`; in "Das musst du nicht" only the titles
+  step in, the reasons keep one column), `SeatBar` (every chair a slot), `Lockup`
+  (the word mark alone: Big Shoulders 800, on two lines on phones, its first word
+  only below 24rem, below 30rem beside an event's longer action). The icon (favicon,
+  touch and app icons, the JSON-LD logo) is the pacer's hexagon as an ember ring
+  with a solid centre, drawn in `src/lib/brand/logo.ts`, never shown on the page.
+  Not used: mandalas, lotus, chakras, pastel palettes, mountains as the main motif,
+  stock photos.
 - Shared components: `EventSummary` (every date: date, facts, `SeatBar`, action;
   fed by `lib/shared/event-status.ts`), `SeatBar` (`lib/shared/seats.ts`), `PageIntro`,
-  `Fact`, `Button`, `Field` + `FormStatus`, `Accordion`. Use them; do not restyle a
-  copy.
-- Home: the opening (statement, pacer, lead, two actions, the fire circle), the next
-  evening as a basalt slab over the fire's foot (`#termine`), four facts, "Das musst
-  du nicht" (`#musst-du-nicht`), "So läuft ein Abend" (`#abend`), the breath
-  (`#atmen`, dark), the ground rules (`#grundregeln`, CHAOS and the host's terms),
-  Markus (`#markus`), voices (`#stimmen`), questions (`#fragen`), the dates by mail
-  (`#benachrichtigung`), the footer.
-- Sub-pages open with `PageIntro` on the stone above a thick rule. Header 72px on
-  the stone with a thick rule: the word mark, links from `nav`, the one action. The
-  phone menu is a native modal `<dialog>` on the dark ground, opening as a circle.
-- Motion: physical and slow. The opening arrives once on load
-  (`data-opening`); the fire's sparks, smoke and flames and the breath loop; scroll
-  and view timelines drive the ember line, the horizon's drift and the one-time
-  reveal of titles and numerals (`data-reveal`); buttons move 2px up the diagonal;
-  the page change wipes in behind a slanted edge; after a registration the next
-  slot of the seat bar fills. Transforms and opacity only, CSS first, no animation
-  script. Never: pinning or scroll-jacking, anything that follows the pointer,
-  anything that starts invisible on the first screen. Under reduced motion
+  `Fact`, `Button`, `Field` + `FormStatus`, `Accordion`, `LinkList`, `Prose`. Use
+  them; do not restyle a copy.
+- Home: the opening (statement, pacer, lead, two actions, the fire circle; on
+  phones and tablets the pacer sits under the actions and the fire's sky runs up
+  under it), the next evening as a basalt slab over the fire's foot (`#termine`),
+  four facts, "Das musst du nicht" (`#musst-du-nicht`), "So läuft ein Abend"
+  (`#abend`), the breath (`#atmen`, dark), the ground rules (`#grundregeln`, CHAOS and
+  the host's terms), Markus (`#markus`), voices (`#stimmen`), questions (`#fragen`),
+  the dates by mail (`#benachrichtigung`), the footer.
+- Sub-pages open with `PageIntro` on the stone above a thick rule (a `Prose` column's
+  first subheading draws no second rule under it); an event page opens with
+  `EventIntro`: date, hours (their own line on phones), place, title, beside it from
+  `lg` the registration as a dark panel out to the window's edge; once the title
+  passes under the bar the `EventDock` takes over the date. `/event`: the dates, the
+  questions on the stone band with a cut, the links on the stone.
+- Header 72px on the stone with a thick rule: the word mark, from `nav` the links
+  from `navigation.json`, the one action. The phone menu is a native modal
+  `<dialog>` on the dark ground, opening as a circle from its button; its word mark
+  is the bar's, line for line. The footer is dark; a line at its top parts it from a
+  last band on the same ground; every contact link has its icon.
+- Motion: physical and slow. The opening arrives once on load (`data-opening`,
+  `data-enter`, slower on phones); the fire's sparks, smoke and flames and the
+  breath loop; scroll and view timelines drive the ember line, the horizon's drift
+  and the one-time reveal of titles and numerals (`data-reveal`: over the lowest
+  quarter of the window, a third on phones with a shorter slide, measured in the
+  window, never in the element, so a flick never skips it); buttons move 2px up the
+  diagonal; the page change wipes in behind a slanted edge; after a registration the
+  next slot of the seat bar fills. Transforms and opacity only, CSS first, no
+  animation script. Never: pinning or scroll-jacking, anything that follows the
+  pointer, anything that starts invisible on the first screen. Under reduced motion
   everything rests.
-- Motion holds CLS 0 and causes no forced reflow. Never read layout or
-  `scrollY` at load. No `content-visibility`. No `:has()` on `body` or `html`.
+- Motion holds CLS 0 and causes no forced reflow. Never read layout or `scrollY` at
+  load. No `content-visibility`. No `:has()` on `body` or `html`.
 - Styles live in the component's markup as utilities. `global.css` is one stylesheet
   for every public page, so keep one-off arbitrary values few.
 
