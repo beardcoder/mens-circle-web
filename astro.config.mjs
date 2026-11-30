@@ -16,10 +16,7 @@ import { mensCircle } from './src/plugin/index.ts'
 const siteUrl = process.env.PUBLIC_SITE_URL || 'https://mens-circle.de'
 const { hostname: siteHostname, protocol: siteProtocol } = new URL(siteUrl)
 
-const umamiOrigin
-  = process.env.PUBLIC_UMAMI_ID && process.env.PUBLIC_UMAMI_ENDPOINT
-    ? new URL(process.env.PUBLIC_UMAMI_ENDPOINT).origin
-    : ''
+const umamiOrigin = process.env.PUBLIC_UMAMI_ID && process.env.PUBLIC_UMAMI_ENDPOINT ? new URL(process.env.PUBLIC_UMAMI_ENDPOINT).origin : ''
 
 const ATLAS = 'https://atlas.bayern.de'
 
@@ -27,9 +24,9 @@ const databasePath = process.env.DATABASE_PATH || './data/emdash.db'
 
 /** Hashes of the head's inline scripts (src/scripts/inline.ts), exactly as rendered. */
 /** @param {string} file */
-const read = file => readFileSync(new URL(file, import.meta.url), 'utf8')
+const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')
 /** @param {string} code @returns {`sha256-${string}`} */
-const sha256 = code => `sha256-${createHash('sha256').update(code).digest('base64')}`
+const sha256 = (code) => `sha256-${createHash('sha256').update(code).digest('base64')}`
 
 const inlineScriptHashes = [
   read('./src/scripts/boot.js'),
@@ -49,20 +46,20 @@ export default defineConfig({
     ],
     csp: {
       directives: [
-        'default-src \'self\'',
-        'img-src \'self\' data:',
-        'font-src \'self\'',
+        "default-src 'self'",
+        "img-src 'self' data:",
+        "font-src 'self'",
         `connect-src 'self'${umamiOrigin ? ` ${umamiOrigin}` : ''}`,
         `frame-src ${ATLAS}`,
-        'object-src \'none\'',
-        'base-uri \'self\'',
-        'form-action \'self\'',
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
       ],
       scriptDirective: {
-        resources: ['\'self\'', ATLAS, ...(umamiOrigin ? [umamiOrigin] : [])],
+        resources: ["'self'", ATLAS, ...(umamiOrigin ? [umamiOrigin] : [])],
         hashes: inlineScriptHashes,
       },
-      styleDirective: { resources: ['\'self\'', '\'unsafe-inline\''] },
+      styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },
   },
   cache: {
@@ -70,11 +67,9 @@ export default defineConfig({
   },
   output: 'server',
   session: {
-    driver: sessionDrivers.fsLite(
-      {
-        base: join(dirname(databasePath), 'sessions'),
-      },
-    ),
+    driver: sessionDrivers.fsLite({
+      base: join(dirname(databasePath), 'sessions'),
+    }),
   },
   adapter: bun({ mode: 'standalone', bodySizeLimit: 1_048_576 }),
   vite: {
@@ -144,12 +139,11 @@ export default defineConfig({
     }),
     icon(),
     sitemap({
-
       customPages: [new URL('/', siteUrl).href, new URL('/event', siteUrl).href],
 
       customSitemaps: [new URL('/sitemap-events.xml', siteUrl).href],
 
-      filter: page => !page.includes('/_emdash'),
+      filter: (page) => !page.includes('/_emdash'),
 
       serialize(item) {
         const url = new URL(item.url)

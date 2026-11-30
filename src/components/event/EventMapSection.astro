@@ -27,17 +27,9 @@ const address = fullAddress({ street: event.street, postalCode: event.postal_cod
 const destination = hasMap ? `${lat},${lng}` : address || event.location
 ---
 
-<Section
-  id="anfahrt"
-  labelledby="anfahrt-title"
-  class="scroll-mt-14"
-  innerClass="grid items-start gap-x-grid gap-y-8 lg:grid-cols-12"
->
+<Section id="anfahrt" labelledby="anfahrt-title" class="scroll-mt-14" innerClass="grid items-start gap-x-grid gap-y-8 lg:grid-cols-12">
   <div class:list={['min-w-0', hasMap ? 'lg:order-2 lg:col-span-4 lg:col-start-9 lg:pt-8' : 'lg:col-span-8']}>
-    <h2
-      id="anfahrt-title"
-      class="max-w-[10em] text-section text-fg"
-    >
+    <h2 id="anfahrt-title" class="max-w-[10em] text-section text-fg">
       Hier treffen wir uns.
     </h2>
     {event.location && <p class="mt-6 text-xl font-bold text-fg">{event.location}</p>}
@@ -54,13 +46,7 @@ const destination = hasMap ? `${lat},${lng}` : address || event.location
         Anfahrt mit Google Maps
       </Button>
       {hasMap && (
-        <Button
-          href={`https://atlas.bayern.de/?c=${lng},${lat}&z=16&crh=true`}
-          variant="secondary"
-          target="_blank"
-          rel="noopener"
-          class="max-sm:w-full"
-        >
+        <Button href={`https://atlas.bayern.de/?c=${lng},${lat}&z=16&crh=true`} variant="secondary" target="_blank" rel="noopener" class="max-sm:w-full">
           Im BayernAtlas öffnen
         </Button>
       )}
@@ -91,11 +77,7 @@ const destination = hasMap ? `${lat},${lng}` : address || event.location
               class="absolute inset-0 block size-full"
             ></bayern-atlas>
           </div>
-          <p
-            data-map-fallback
-            hidden
-            class="p-card text-sm text-balance text-fg-muted"
-          >
+          <p data-map-fallback hidden class="p-card text-sm text-balance text-fg-muted">
             Die Karte lässt sich gerade nicht laden. Die Adresse und die Links zur Anfahrt kannst du weiterhin nutzen.
           </p>
         </div>
@@ -103,12 +85,7 @@ const destination = hasMap ? `${lat},${lng}` : address || event.location
 
       <p class="mt-3 text-sm text-fg-muted">
         Karte:{' '}
-        <a
-          href="https://atlas.bayern.de"
-          target="_blank"
-          rel="noopener"
-          class={link}
-        >
+        <a href="https://atlas.bayern.de" target="_blank" rel="noopener" class={link}>
           BayernAtlas
         </a>
         , Bayerische Vermessungsverwaltung

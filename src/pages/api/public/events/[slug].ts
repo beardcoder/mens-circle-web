@@ -4,8 +4,7 @@ import type { APIRoute } from 'astro'
 import { fetchEventState } from '@lib/server/content'
 import { PUBLIC_CACHE, publicEvent } from '@lib/server/public-data'
 
-const failure = (status: number, message: string): Response =>
-  Response.json({ message }, { status, headers: { 'Cache-Control': 'no-store' } })
+const failure = (status: number, message: string): Response => Response.json({ message }, { status, headers: { 'Cache-Control': 'no-store' } })
 
 export const GET: APIRoute = async ({ params, cache }) => {
   const { status, event } = await fetchEventState(params.slug ?? '')

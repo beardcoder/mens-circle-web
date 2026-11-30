@@ -11,7 +11,11 @@ export const mix = (a: string, b: string, share: number): string => {
   const other = hexToRgb(b)
 
   return `#${hexToRgb(a)
-    .map((c, i) => Math.round((c * share + other[i]! * (100 - share)) / 100).toString(16).padStart(2, '0'))
+    .map((c, i) =>
+      Math.round((c * share + other[i]! * (100 - share)) / 100)
+        .toString(16)
+        .padStart(2, '0'),
+    )
     .join('')}`
 }
 
@@ -20,7 +24,7 @@ export const mix = (a: string, b: string, share: number): string => {
  * values that count come from a proof on the paper used (docs/brand/README.md).
  */
 export const rgbToCmyk = ([r, g, b]: [number, number, number]): [number, number, number, number] => {
-  const [rr, gg, bb] = [r, g, b].map(c => c / 255)
+  const [rr, gg, bb] = [r, g, b].map((c) => c / 255)
   const k = 1 - Math.max(rr, gg, bb)
 
   if (k >= 1) return [0, 0, 0, 100]

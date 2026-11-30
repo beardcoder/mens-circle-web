@@ -35,45 +35,45 @@ export interface CalendarEvent {
 /** Both shapes the site holds an event in: the database row and the public DTO. */
 type EventSource =
   | {
-    id: string
-    title: string
-    slug: string
-    description: string
-    eventDate: string
-    startTime: string
-    endTime: string
-    location: string
-    locationDetails: string
-    street: string
-    postalCode: string
-    city: string
-    costBasis: string
-    latitude: number | null
-    longitude: number | null
-    updatedAt?: string
-  }
+      id: string
+      title: string
+      slug: string
+      description: string
+      eventDate: string
+      startTime: string
+      endTime: string
+      location: string
+      locationDetails: string
+      street: string
+      postalCode: string
+      city: string
+      costBasis: string
+      latitude: number | null
+      longitude: number | null
+      updatedAt?: string
+    }
   | {
-    id: string
-    title: string
-    slug: string
-    description: string
-    event_date: string
-    start_time: string
-    end_time: string
-    location: string
-    location_details: string
-    street: string
-    postal_code: string
-    city: string
-    cost_basis: string
-    latitude: number | null
-    longitude: number | null
-    updated_at?: string
-  }
+      id: string
+      title: string
+      slug: string
+      description: string
+      event_date: string
+      start_time: string
+      end_time: string
+      location: string
+      location_details: string
+      street: string
+      postal_code: string
+      city: string
+      cost_basis: string
+      latitude: number | null
+      longitude: number | null
+      updated_at?: string
+    }
 
 export const calendarEventFrom = (ev: EventSource, siteUrl: string | URL): CalendarEvent => {
-  const row
-    = 'eventDate' in ev
+  const row =
+    'eventDate' in ev
       ? ev
       : {
           ...ev,
@@ -113,7 +113,7 @@ const icsEscape = (text: unknown): string =>
     .replace(/\r\n|\r|\n/g, '\\n')
 
 /** A quoted parameter value: no double quotes allowed inside, so they become single ones. */
-const param = (text: string): string => `"${text.replace(/"/g, '\'').replace(/\r\n|\r|\n/g, ' ')}"`
+const param = (text: string): string => `"${text.replace(/"/g, "'").replace(/\r\n|\r|\n/g, ' ')}"`
 
 const encoder = new TextEncoder()
 
@@ -149,24 +149,17 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 /** An instant in UTC as "20260918T170000Z". */
 const icsUtc = (d: Date): string =>
-  `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`
-  + `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
+  `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` + `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
 
 /** A Berlin wall-clock stamp ("20260918T190000") plus `minutes`, still wall-clock. */
 const wallPlus = (wall: string, minutes: number): string => {
-  const at = Date.UTC(
-    +wall.slice(0, 4),
-    +wall.slice(4, 6) - 1,
-    +wall.slice(6, 8),
-    +wall.slice(9, 11),
-    +wall.slice(11, 13),
-  )
+  const at = Date.UTC(+wall.slice(0, 4), +wall.slice(4, 6) - 1, +wall.slice(6, 8), +wall.slice(9, 11), +wall.slice(11, 13))
 
   return icsUtc(new Date(at + minutes * 60_000)).slice(0, 15)
 }
 
 /** Start and end in Berlin wall-clock time; without an end, 90 minutes; without a start, no entry. */
-const eventSpan = (ev: CalendarEvent): { start: string, end: string } | null => {
+const eventSpan = (ev: CalendarEvent): { start: string; end: string } | null => {
   const start = zonedTime(ev.eventDate, ev.startTime)
 
   if (!start) return null
@@ -191,8 +184,7 @@ const notes = (ev: CalendarEvent): string =>
     .filter(Boolean)
     .join('\n\n')
 
-const hasGeo = (ev: CalendarEvent): ev is CalendarEvent & { latitude: number, longitude: number } =>
-  ev.latitude !== null && ev.longitude !== null
+const hasGeo = (ev: CalendarEvent): ev is CalendarEvent & { latitude: number; longitude: number } => ev.latitude !== null && ev.longitude !== null
 
 const VTIMEZONE = [
   'BEGIN:VTIMEZONE',
@@ -226,8 +218,8 @@ const locationLines = (ev: CalendarEvent): string[] => {
     ...lines,
     `GEO:${ev.latitude};${ev.longitude}`,
     // Apple Calendar shows a map and computes travel time from this.
-    `X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=${param(ev.address || where)};X-APPLE-RADIUS=70;`
-    + `X-TITLE=${param(ev.location || ev.address || site.siteName)}:geo:${ev.latitude},${ev.longitude}`,
+    `X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=${param(ev.address || where)};X-APPLE-RADIUS=70;` +
+      `X-TITLE=${param(ev.location || ev.address || site.siteName)}:geo:${ev.latitude},${ev.longitude}`,
   ]
 }
 
@@ -236,13 +228,7 @@ const alarms = (ev: CalendarEvent): string[] =>
   [
     ['-P1D', `Morgen: ${ev.title}`],
     ['-PT1H', `In einer Stunde: ${ev.title}`],
-  ].flatMap(([trigger, text]) => [
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    `TRIGGER:${trigger}`,
-    `DESCRIPTION:${icsEscape(text)}`,
-    'END:VALARM',
-  ])
+  ].flatMap(([trigger, text]) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `TRIGGER:${trigger}`, `DESCRIPTION:${icsEscape(text)}`, 'END:VALARM'])
 
 export const buildIcs = (ev: CalendarEvent, now: Date = new Date()): string => {
   const span = eventSpan(ev)
@@ -265,9 +251,7 @@ export const buildIcs = (ev: CalendarEvent, now: Date = new Date()): string => {
     'BEGIN:VEVENT',
     `UID:${ev.id}@mens-circle.de`,
     `DTSTAMP:${stamp}`,
-    ...(modified && !Number.isNaN(modified.getTime())
-      ? [`LAST-MODIFIED:${icsUtc(modified)}`, `SEQUENCE:${Math.floor(modified.getTime() / 1000)}`]
-      : []),
+    ...(modified && !Number.isNaN(modified.getTime()) ? [`LAST-MODIFIED:${icsUtc(modified)}`, `SEQUENCE:${Math.floor(modified.getTime() / 1000)}`] : []),
     `DTSTART;TZID=Europe/Berlin:${span.start}`,
     `DTEND;TZID=Europe/Berlin:${span.end}`,
     `SUMMARY:${icsEscape(ev.title)}`,

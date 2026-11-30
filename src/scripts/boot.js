@@ -1,7 +1,7 @@
 /* Inlined in the <head> of every public page (Layout.astro, hashed for the CSP). */
 // Before the first paint: the colour mode, so nothing flashes. `mc-appearance` holds
 // a pinned choice from ModeToggle; without one the page follows the system.
-(() => {
+;(() => {
   const root = document.documentElement
 
   try {
@@ -12,8 +12,7 @@
     root.setAttribute('data-mode-resolved', resolved)
 
     if (mode) root.setAttribute('data-mode', mode)
-  }
-  catch {
+  } catch {
     /* localStorage or matchMedia unavailable — fall back to CSS defaults. */
   }
 })()

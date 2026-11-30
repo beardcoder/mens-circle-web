@@ -6,7 +6,7 @@ import { parseTheme } from '../src/lib/brand/theme-tokens'
 import { BRAND, MAIL } from '../src/lib/shared/brand'
 
 const tokens = parseTheme(readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8'))
-const role = (name: string) => tokens.colours.find(c => c.name === name)!
+const role = (name: string) => tokens.colours.find((c) => c.name === name)!
 
 test('brand.ts and the --p-* primitives in theme.css name the same colours', () => {
   const fromTheme = Object.fromEntries(Object.entries(tokens.primitives).map(([name, { light }]) => [name, light]))
@@ -14,7 +14,7 @@ test('brand.ts and the --p-* primitives in theme.css name the same colours', () 
   expect({ ...BRAND } as Record<string, string>).toEqual(fromTheme)
 })
 
-test('the mixed tones of the mails are the theme\'s roles', () => {
+test("the mixed tones of the mails are the theme's roles", () => {
   expect<string>(MAIL.muted).toBe(role('fg-muted').light.hex!)
   expect<string>(MAIL.mutedOnInk).toBe(role('fg-muted').dark.hex!)
   expect<string>(MAIL.link).toBe(role('link').light.hex!)
@@ -36,7 +36,7 @@ test('every colour in the mail templates is a brand colour', () => {
   let files = 0
 
   for (const { dir, ext } of dirs) {
-    for (const file of readdirSync(dir).filter(name => name.endsWith(ext))) {
+    for (const file of readdirSync(dir).filter((name) => name.endsWith(ext))) {
       const html = readFileSync(new URL(file, dir), 'utf8')
 
       files++

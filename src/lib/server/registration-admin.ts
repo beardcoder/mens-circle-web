@@ -27,9 +27,7 @@ const row = (item: Item): Record<string, string> => ({
 
 /** Seat holders first, then the cancelled ones, each by name. */
 const ordered = (items: Item[]): Item[] =>
-  items.toSorted((a, b) =>
-    Number(holdsASeat(b.data)) - Number(holdsASeat(a.data))
-    || row(a).name.localeCompare(row(b).name, 'de'))
+  items.toSorted((a, b) => Number(holdsASeat(b.data)) - Number(holdsASeat(a.data)) || row(a).name.localeCompare(row(b).name, 'de'))
 
 const table = (items: Item[], id: string): Block => ({
   type: 'table',
@@ -40,7 +38,7 @@ const table = (items: Item[], id: string): Block => ({
   empty_text: 'Noch keine Anmeldungen.',
 })
 
-const heading = (event: Item, taken: number): { title: string, seats: string } => {
+const heading = (event: Item, taken: number): { title: string; seats: string } => {
   const ev = eventOf(event, taken)
 
   return {
@@ -53,7 +51,7 @@ const heading = (event: Item, taken: number): { title: string, seats: string } =
 export const eventPanel = async (store: Store, eventId: string): Promise<Block[]> => {
   const event = await store.content.get('events', eventId)
   const items = await listAll(store, 'registrations', { fieldFilters: { event: eventId } })
-  const taken = items.filter(item => holdsASeat(item.data)).length
+  const taken = items.filter((item) => holdsASeat(item.data)).length
   const cancelled = items.length - taken
 
   return [
@@ -78,7 +76,7 @@ export const overviewPage = async (store: Store): Promise<Block[]> => {
     byEvent.set(id, [...(byEvent.get(id) ?? []), item])
   }
 
-  const events = (await Promise.all([...byEvent.keys()].map(id => store.content.get('events', id))))
+  const events = (await Promise.all([...byEvent.keys()].map((id) => store.content.get('events', id))))
     .filter((event): event is Item => event !== null)
     .toSorted((a, b) => String(b.data.starts_at ?? '').localeCompare(String(a.data.starts_at ?? '')))
 
@@ -88,31 +86,36 @@ export const overviewPage = async (store: Store): Promise<Block[]> => {
 
   return events.flatMap((event, i) => {
     const items = byEvent.get(event.id) ?? []
-    const { title, seats } = heading(event, items.filter(item => holdsASeat(item.data)).length)
+    const { title, seats } = heading(event, items.filter((item) => holdsASeat(item.data)).length)
 
-    return [
-      ...(i > 0 ? [{ type: 'divider' }] : []),
-      { type: 'header', text: title },
-      { type: 'context', text: seats },
-      table(items, `event-${event.id}`),
-    ]
+    return [...(i > 0 ? [{ type: 'divider' }] : []), { type: 'header', text: title }, { type: 'context', text: seats }, table(items, `event-${event.id}`)]
   })
 }
 
 /** The dashboard widget: the next evening and how full it is. */
 export const nextEventWidget = async (store: Store, now: Date = new Date()): Promise<Block[]> => {
-  const [next] = (await listAll(store, 'events', { status: 'published', fieldFilters: { starts_at: { gte: `${todayBerlin(now)}T00:00:00.000Z` } } }))
-    .toSorted((a, b) => String(a.data.starts_at ?? '').localeCompare(String(b.data.starts_at ?? '')))
+  const [next] = (await listAll(store, 'events', { status: 'published', fieldFilters: { starts_at: { gte: `${todayBerlin(now)}T00:00:00.000Z` } } })).toSorted(
+    (a, b) => String(a.data.starts_at ?? '').localeCompare(String(b.data.starts_at ?? '')),
+  )
 
   if (!next) return [{ type: 'context', text: 'Gerade ist kein Abend geplant.' }]
 
   const items = await listAll(store, 'registrations', { fieldFilters: { event: next.id } })
-  const taken = items.filter(item => holdsASeat(item.data)).length
+  const taken = items.filter((item) => holdsASeat(item.data)).length
   const { title, seats } = heading(next, taken)
 
   return [
     { type: 'section', text: title },
     { type: 'context', text: seats },
-    ...(taken > 0 ? [{ type: 'fields', fields: ordered(items).filter(item => holdsASeat(item.data)).map(item => ({ label: row(item).name, value: row(item).email })) }] : []),
+    ...(taken > 0
+      ? [
+          {
+            type: 'fields',
+            fields: ordered(items)
+              .filter((item) => holdsASeat(item.data))
+              .map((item) => ({ label: row(item).name, value: row(item).email })),
+          },
+        ]
+      : []),
   ]
 }

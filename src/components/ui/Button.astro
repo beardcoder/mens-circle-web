@@ -25,20 +25,9 @@ const { href, variant = 'primary', size = 'md', block = false, decorate = false,
 const Tag = href ? 'a' : 'button'
 ---
 
-<Tag
-  href={href}
-  type={href ? undefined : type}
-  class:list={[button({ variant, size, block }), className]}
-  {...attributes}
->
+<Tag href={href} type={href ? undefined : type} class:list={[button({ variant, size, block }), className]} {...attributes}>
   <span data-label>
     <slot />
   </span>
-  {decorate && (
-    <Icon
-      name="arrow"
-      aria-hidden="true"
-      class="size-[1.1em] shrink-0 transition-transform duration-180 group-hover/btn:translate-x-1"
-    />
-  )}
+  {decorate && <Icon name="arrow" aria-hidden="true" class="size-[1.1em] shrink-0 transition-transform duration-180 group-hover/btn:translate-x-1" />}
 </Tag>

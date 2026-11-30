@@ -20,19 +20,9 @@ interface Props {
 const { eyebrow, title, titleId, items, ground = 'alt' } = Astro.props
 ---
 
-<Section
-  ground={ground}
-  space="band"
-  labelledby={titleId}
->
+<Section ground={ground} space="band" labelledby={titleId}>
   <div class:list={[margin.grid, 'gap-y-8']}>
-    <SectionHead
-      eyebrow={eyebrow}
-      title={title}
-      titleId={titleId}
-      size="sub"
-      class={margin.side}
-    />
+    <SectionHead eyebrow={eyebrow} title={title} titleId={titleId} size="sub" class={margin.side} />
     <div class={margin.content}>
       <LinkList items={items} />
     </div>

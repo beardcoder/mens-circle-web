@@ -13,7 +13,7 @@ const css = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'u
 const tokens = parseTheme(css)
 
 const role = (name: string, mode: 'light' | 'dark'): string => {
-  const hex = tokens.colours.find(c => c.name === name)?.[mode].hex
+  const hex = tokens.colours.find((c) => c.name === name)?.[mode].hex
 
   expect(hex, `${name} (${mode}) has no hex`).toBeTruthy()
 
@@ -48,9 +48,9 @@ for (const mode of ['light', 'dark'] as const) {
 
 test('the dark ground re-declares each role with its dark value', () => {
   const squeeze = (value: string) => value.replace(/\s/g, '')
-  const theme = new Map(declarations(css.slice(css.indexOf('@theme'), css.indexOf('@utility'))).map(d => [d.name, d.value]))
+  const theme = new Map(declarations(css.slice(css.indexOf('@theme'), css.indexOf('@utility'))).map((d) => [d.name, d.value]))
   const start = css.indexOf('@utility surface-dark')
-  const dark = declarations(css.slice(start, css.indexOf('}', start))).filter(d => d.name !== '--color-surface')
+  const dark = declarations(css.slice(start, css.indexOf('}', start))).filter((d) => d.name !== '--color-surface')
 
   expect(dark.length).toBeGreaterThan(5)
 

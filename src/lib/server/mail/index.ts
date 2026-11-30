@@ -30,7 +30,7 @@ export interface Participant {
 const eventUrl = (ev: EventRecord): string => `${config.APP_URL}/event/${ev.slug}`
 
 /** "Donnerstag," and "26. November 2026": the templates keep each on one line, so a narrow mail breaks after the weekday. */
-const dateParts = (day: string): { dateWeekday: string, dateDay: string } => {
+const dateParts = (day: string): { dateWeekday: string; dateDay: string } => {
   const [weekday, ...rest] = formatDateLong(day).split(', ')
 
   return rest.length ? { dateWeekday: `${weekday},`, dateDay: rest.join(', ') } : { dateWeekday: '', dateDay: '' }
@@ -49,7 +49,7 @@ const eventDetail = (ev: EventRecord) => ({
   costBasis: ev.cost_basis,
 })
 
-const lines = (...parts: Array<string | false>): string => parts.filter(part => part !== false).join('\n')
+const lines = (...parts: Array<string | false>): string => parts.filter((part) => part !== false).join('\n')
 
 const textDetail = (ev: EventRecord): string => {
   const d = eventDetail(ev)
@@ -65,9 +65,7 @@ const textDetail = (ev: EventRecord): string => {
 }
 
 const cancelLine = (cancelUrl: string): string =>
-  cancelUrl
-    ? `Falls dir etwas dazwischenkommt, sag hier ab: ${cancelUrl}`
-    : `Falls dir etwas dazwischenkommt, schreib mir an ${config.CONTACT_EMAIL}.`
+  cancelUrl ? `Falls dir etwas dazwischenkommt, sag hier ab: ${cancelUrl}` : `Falls dir etwas dazwischenkommt, schreib mir an ${config.CONTACT_EMAIL}.`
 
 /** The participant's confirmation, with the calendar link and their cancel link. */
 export const registrationConfirmation = (ev: EventRecord, p: Participant, cancelUrl: string): Message => {

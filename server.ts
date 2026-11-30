@@ -15,7 +15,7 @@ interface Context {
 
 interface Entry {
   handler: (request: Request, context: Context) => Promise<Response>
-  options: { bodySizeLimit?: number, idleTimeout?: number, shutdownTimeout?: number }
+  options: { bodySizeLimit?: number; idleTimeout?: number; shutdownTimeout?: number }
 }
 
 process.env.ASTRO_BUN_AUTOSTART = 'disabled'
@@ -32,7 +32,7 @@ const REVALIDATE = 'public, max-age=0'
  * admin. A <meta> cannot forbid framing, so that part travels here as a second
  * policy; a browser enforces both.
  */
-const BASE_CSP = 'frame-ancestors \'none\'; object-src \'none\'; base-uri \'self\''
+const BASE_CSP = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
 
 const securityHeaders: Record<string, string> = {
   'content-security-policy': BASE_CSP,
@@ -68,7 +68,7 @@ const finish = (response: Response): Response => {
  */
 const HIT_TTL_MS = 1000
 const MAX_HITS = 64
-const hits = new Map<string, { until: number, headers: Headers, body: ArrayBuffer }>()
+const hits = new Map<string, { until: number; headers: Headers; body: ArrayBuffer }>()
 
 const hostname = process.env.HOST ?? 'localhost'
 

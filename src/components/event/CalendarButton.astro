@@ -23,13 +23,7 @@ const icsHref = `/api/public/events/${encodeURIComponent(event.slug)}/ics`
 
 {googleHref && (
   <>
-    <Button
-      variant="secondary"
-      size="lg"
-      popovertarget="calendar-modal"
-      data-umami-event="calendar-open"
-      class="max-sm:w-full"
-    >
+    <Button variant="secondary" size="lg" popovertarget="calendar-modal" data-umami-event="calendar-open" class="max-sm:w-full">
       In Kalender speichern
     </Button>
 
@@ -48,35 +42,18 @@ const icsHref = `/api/public/events/${encodeURIComponent(event.slug)}/ics`
           popovertargetaction="hide"
           class="absolute top-2 right-2 grid size-11 place-items-center text-fg-muted transition-colors duration-180 hover:bg-fg/6 hover:text-fg"
         >
-          <Icon
-            name="close"
-            aria-hidden="true"
-            class="size-5"
-          />
+          <Icon name="close" aria-hidden="true" class="size-5" />
         </button>
 
-        <h2
-          id="calendar-modal-title"
-          class="pr-10 text-sub text-fg"
-        >
+        <h2 id="calendar-modal-title" class="pr-10 text-sub text-fg">
           In Kalender speichern
         </h2>
         <p class="mt-2 mb-6 text-base text-fg-soft">Wähle deinen Kalender:</p>
         <div class="grid gap-3">
-          <Button
-            href={googleHref}
-            variant="secondary"
-            target="_blank"
-            rel="noopener"
-            data-umami-event="calendar-download-google"
-          >
+          <Button href={googleHref} variant="secondary" target="_blank" rel="noopener" data-umami-event="calendar-download-google">
             Google Calendar
           </Button>
-          <Button
-            href={icsHref}
-            variant="secondary"
-            data-umami-event="calendar-download-ics"
-          >
+          <Button href={icsHref} variant="secondary" data-umami-event="calendar-download-ics">
             Apple Kalender, Outlook (.ics)
           </Button>
         </div>

@@ -9,7 +9,23 @@ import PDFDocument from 'pdfkit'
 import site from '@data/site.json'
 import { BRAND, MAIL } from '@lib/shared/brand'
 import type { EventDTO } from '@lib/shared/dto'
-import { atSeat, figure, figureLit, FIRE, flames, freeSeat, ground, horizon, logs, seats, seatsBehind, seatsInFront, stars, stones, tones } from '@lib/shared/fire-scene'
+import {
+  atSeat,
+  figure,
+  figureLit,
+  FIRE,
+  flames,
+  freeSeat,
+  ground,
+  horizon,
+  logs,
+  seats,
+  seatsBehind,
+  seatsInFront,
+  stars,
+  stones,
+  tones,
+} from '@lib/shared/fire-scene'
 import { fullAddress } from '@lib/shared/format'
 import { formatDateLong, formatTimeRange } from '@lib/shared/time'
 
@@ -55,35 +71,46 @@ export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFont
       return [W / 2 + (x - FIRE.x) * k, sceneTop + y * k]
     })
   const poly = (points: string, fill: string, opacity = 1): void => {
-    doc.fillOpacity(opacity).polygon(...place(points)).fill(fill).fillOpacity(1)
+    doc
+      .fillOpacity(opacity)
+      .polygon(...place(points))
+      .fill(fill)
+      .fillOpacity(1)
   }
 
   doc.rect(0, 0, W, H).fill(BRAND.paper)
 
   doc.font('display').fontSize(17).fillColor(BRAND.ink).text(site.siteName, M, 36, { lineBreak: false })
-  doc.font('text').fontSize(10).fillColor(MAIL.muted).text('Straubing und Umgebung', M, 40, { width: W - 2 * M, align: 'right' })
+  doc
+    .font('text')
+    .fontSize(10)
+    .fillColor(MAIL.muted)
+    .text('Straubing und Umgebung', M, 40, { width: W - 2 * M, align: 'right' })
   doc.rect(M, 66, W - 2 * M, 2).fill(BRAND.ink)
 
   doc.font('display').fontSize(76).fillColor(BRAND.ink)
   ;['EINER REDET.', 'DIE ANDEREN', 'HÖREN ZU.'].forEach((line, i) => doc.text(line, M, 84 + i * 75, { lineBreak: false }))
 
-  stars.forEach(p => poly(p, MAIL.muted, 0.55))
-  horizon.forEach(layer => poly(layer.points, layer.fill))
-  ground.forEach(layer => poly(layer.points, layer.fill))
-  seats.forEach(s => poly(s.shadow, tones.shadow, 0.7))
+  stars.forEach((p) => poly(p, MAIL.muted, 0.55))
+  horizon.forEach((layer) => poly(layer.points, layer.fill))
+  ground.forEach((layer) => poly(layer.points, layer.fill))
+  seats.forEach((s) => poly(s.shadow, tones.shadow, 0.7))
   seatsBehind.forEach((s) => {
-    figure.forEach(part => poly(atSeat(part, s), MAIL.muted))
-    figureLit.forEach(facet => poly(atSeat(facet, s), BRAND.accent, 0.85))
+    figure.forEach((part) => poly(atSeat(part, s), MAIL.muted))
+    figureLit.forEach((facet) => poly(atSeat(facet, s), BRAND.accent, 0.85))
   })
-  stones.forEach(stone => poly(stone.points, stone.fill))
-  logs.forEach(p => poly(p, BRAND.ink))
+  stones.forEach((stone) => poly(stone.points, stone.fill))
+  logs.forEach((p) => poly(p, BRAND.ink))
   poly(flames.outer, tones.flameOuter)
   poly(flames.inner, BRAND.accent)
   poly(flames.core, tones.flameCore)
-  doc.polygon(...place(freeSeat)).lineWidth(1.4).stroke(BRAND.accent)
+  doc
+    .polygon(...place(freeSeat))
+    .lineWidth(1.4)
+    .stroke(BRAND.accent)
   seatsInFront.forEach((s) => {
-    figure.forEach(part => poly(atSeat(part, s), BRAND.ink))
-    figureLit.forEach(facet => poly(atSeat(facet, s), BRAND.accent))
+    figure.forEach((part) => poly(atSeat(part, s), BRAND.ink))
+    figureLit.forEach((facet) => poly(atSeat(facet, s), BRAND.accent))
   })
 
   const sceneBottom = sceneTop + SCENE_HEIGHT * k
@@ -94,17 +121,37 @@ export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFont
   const slab = { x: M, y: sceneBottom - 14, w: W - 2 * M, h: 160, cut: 26 }
 
   doc
-    .polygon([slab.x, slab.y], [slab.x + slab.w, slab.y], [slab.x + slab.w, slab.y + slab.h - slab.cut], [slab.x + slab.w - slab.cut, slab.y + slab.h], [slab.x, slab.y + slab.h])
+    .polygon(
+      [slab.x, slab.y],
+      [slab.x + slab.w, slab.y],
+      [slab.x + slab.w, slab.y + slab.h - slab.cut],
+      [slab.x + slab.w - slab.cut, slab.y + slab.h],
+      [slab.x, slab.y + slab.h],
+    )
     .fill(BRAND.ink)
   doc.rect(slab.x, slab.y, 8, slab.h).fill(BRAND.accent)
 
   const tx = slab.x + 32
   const tw = slab.w - 64
 
-  doc.font('bold').fontSize(11).fillColor(MAIL.linkOnInk).text(event.title, tx, slab.y + 18, { lineBreak: false })
-  doc.font('display').fontSize(44).fillColor(BRAND.paper).text(date, tx, slab.y + 32, { width: tw, lineBreak: false })
-  doc.font('display').fontSize(30).text(formatTimeRange(event.start_time, event.end_time), tx, slab.y + 80, { lineBreak: false })
-  doc.font('bold').fontSize(12.5).text(event.location, tx, slab.y + 118, { lineBreak: false })
+  doc
+    .font('bold')
+    .fontSize(11)
+    .fillColor(MAIL.linkOnInk)
+    .text(event.title, tx, slab.y + 18, { lineBreak: false })
+  doc
+    .font('display')
+    .fontSize(44)
+    .fillColor(BRAND.paper)
+    .text(date, tx, slab.y + 32, { width: tw, lineBreak: false })
+  doc
+    .font('display')
+    .fontSize(30)
+    .text(formatTimeRange(event.start_time, event.end_time), tx, slab.y + 80, { lineBreak: false })
+  doc
+    .font('bold')
+    .fontSize(12.5)
+    .text(event.location, tx, slab.y + 118, { lineBreak: false })
   doc
     .font('text')
     .fontSize(12.5)
@@ -133,10 +180,26 @@ export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFont
   const host = siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
   doc.rect(M, fy, W - 2 * M, 2).fill(BRAND.ink)
-  doc.font('text').fontSize(10).fillColor(MAIL.muted).text('Anmeldung', M, fy + 10, { lineBreak: false })
-  doc.font('bold').fontSize(14).fillColor(BRAND.ink).text(`${host}/event/${event.slug}`, M, fy + 23, { lineBreak: false })
-  doc.font('text').fontSize(10).fillColor(MAIL.muted).text('Fragen', M, fy + 10, { width: W - 2 * M, align: 'right' })
-  doc.font('bold').fontSize(14).fillColor(BRAND.ink).text(site.contactEmail, M, fy + 23, { width: W - 2 * M, align: 'right' })
+  doc
+    .font('text')
+    .fontSize(10)
+    .fillColor(MAIL.muted)
+    .text('Anmeldung', M, fy + 10, { lineBreak: false })
+  doc
+    .font('bold')
+    .fontSize(14)
+    .fillColor(BRAND.ink)
+    .text(`${host}/event/${event.slug}`, M, fy + 23, { lineBreak: false })
+  doc
+    .font('text')
+    .fontSize(10)
+    .fillColor(MAIL.muted)
+    .text('Fragen', M, fy + 10, { width: W - 2 * M, align: 'right' })
+  doc
+    .font('bold')
+    .fontSize(14)
+    .fillColor(BRAND.ink)
+    .text(site.contactEmail, M, fy + 23, { width: W - 2 * M, align: 'right' })
 
   doc.end()
 

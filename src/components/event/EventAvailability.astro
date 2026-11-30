@@ -16,11 +16,7 @@ const next = data?.events[0]
 ---
 
 {next ? (
-  <EventSummary
-    view={next.view}
-    location={location}
-    showAction={showAction}
-  />
+  <EventSummary view={next.view} location={location} showAction={showAction} />
 ) : (
   <div class="grid content-start justify-items-start gap-4">
     <p class={label}>Nächster Termin</p>
@@ -30,10 +26,7 @@ const next = data?.events[0]
         ? 'Sobald ein Termin feststeht, findest du ihn hier. Lass dich auf Wunsch per E-Mail informieren.'
         : 'Bitte lade die Seite erneut oder versuche es später noch einmal.'}
     </p>
-    <a
-      class={button({ variant: 'secondary' })}
-      href={data ? '/event#benachrichtigung' : Astro.url.pathname}
-    >
+    <a class={button({ variant: 'secondary' })} href={data ? '/event#benachrichtigung' : Astro.url.pathname}>
       {data ? 'Über neue Termine informieren' : 'Seite erneut laden'}
     </a>
   </div>

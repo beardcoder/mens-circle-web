@@ -13,13 +13,7 @@ const getHmacKey = (() => {
   let cached: Promise<CryptoKey> | null = null
 
   return () =>
-    (cached ??= crypto.subtle.importKey(
-      'raw',
-      encoder.encode(config.CANCEL_LINK_SECRET),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign', 'verify'],
-    ))
+    (cached ??= crypto.subtle.importKey('raw', encoder.encode(config.CANCEL_LINK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']))
 })()
 
 /** A token carrying `data`, expiring `ttlS` seconds from now. */
@@ -49,8 +43,7 @@ export const verifyToken = async <T extends Record<string, unknown>>(token: stri
     const data = JSON.parse(new TextDecoder().decode(fromBase64url(payload))) as T & { exp?: number }
 
     return typeof data.exp === 'number' && data.exp > Date.now() ? data : null
-  }
-  catch {
+  } catch {
     return null
   }
 }

@@ -40,15 +40,9 @@ if (posted) {
       .formData()
       .catch(() => null)
 
-    values = Object.fromEntries(
-      ['first_name', 'last_name', 'email', 'phone_number', 'privacy'].map(name => [
-        name,
-        String(form?.get(name) ?? ''),
-      ]),
-    )
+    values = Object.fromEntries(['first_name', 'last_name', 'email', 'phone_number', 'privacy'].map((name) => [name, String(form?.get(name) ?? '')]))
   }
-}
-else {
+} else {
   Astro.cache.set(PUBLIC_CACHE)
 }
 
@@ -57,20 +51,13 @@ const registration = posted?.data
   : posted?.error
     ? {
         error: posted.error.message,
-        fields: isInputError(posted.error)
-          ? Object.fromEntries(Object.entries(posted.error.fields).map(([key, list]) => [key, list?.[0] ?? '']))
-          : {},
+        fields: isInputError(posted.error) ? Object.fromEntries(Object.entries(posted.error.fields).map(([key, list]) => [key, list?.[0] ?? ''])) : {},
       }
     : null
 
 const siteUrl = Astro.site!
 
-const hasPlace = !!(
-  event.location
-  || event.street
-  || event.city
-  || (event.latitude !== null && event.longitude !== null)
-)
+const hasPlace = !!(event.location || event.street || event.city || (event.latitude !== null && event.longitude !== null))
 
 // This is the page people forward, so the preview answers "when, where, still a
 // seat?" without anyone opening the link.
@@ -86,7 +73,7 @@ const eventSchema = buildEventSchema(event, siteUrl, meta)
 const breadcrumbs = breadcrumbSchema(siteUrl, [
   ['Termine', new URL('/event', siteUrl).href],
   [meta.ogTitle, new URL(`/event/${event.slug}`, siteUrl).href],
-]);
+])
 ---
 
 <Layout
@@ -105,12 +92,7 @@ const breadcrumbs = breadcrumbSchema(siteUrl, [
 >
   {/* Invitation and date, the conversation beside the signup, then the meeting place. */}
   <EventIntro event={event}>
-    <EventRegister
-      event={publicEvent(event)}
-      contribution={splitFee(event.cost_basis)}
-      result={registration}
-      values={values}
-    />
+    <EventRegister event={publicEvent(event)} contribution={splitFee(event.cost_basis)} result={registration} values={values} />
   </EventIntro>
   <EventStory event={event} />
 

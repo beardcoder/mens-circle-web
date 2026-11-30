@@ -56,7 +56,7 @@ export const dateStatus = (status: NextEventStatus, event: EventDTO | null): Dat
  * becomes "Auf Spendenbasis" and "Empfehlung 15–25 €", so a long fee never blows
  * up a row of facts. Without a fee: the circle's standing rule.
  */
-export const splitFee = (costBasis = ''): { main: string, note: string } => {
+export const splitFee = (costBasis = ''): { main: string; note: string } => {
   const fee = costBasis.trim()
 
   if (!fee) return { main: 'Spendenbasis', note: 'Du gibst, was für dich machbar ist' }
@@ -98,9 +98,9 @@ export interface SummaryView {
   datetime: string
   facts: SummaryFacts
   /** The circle's seats, drawn around the date; `null` once the evening is past. */
-  seats: { total: number, free: number } | null
+  seats: { total: number; free: number } | null
   /** The situational action; `null` where the page already offers it. */
-  action: { label: string, href: string } | null
+  action: { label: string; href: string } | null
 }
 
 /** "Freitag, 16. Oktober 2026" → ["Freitag,", "16. Oktober 2026"]. */
@@ -110,8 +110,7 @@ const dateLines = (dateLabel: string): [string, string] => {
   return rest.length ? [`${weekday},`, rest.join(', ')] : [dateLabel, '']
 }
 
-const seatsText = (event: NextEventSummary): string =>
-  event.isFull ? 'Ausgebucht' : `${event.availableSpots} von ${event.maxParticipants} Plätzen frei`
+const seatsText = (event: NextEventSummary): string => (event.isFull ? 'Ausgebucht' : `${event.availableSpots} von ${event.maxParticipants} Plätzen frei`)
 
 /** Time, place, fee and seats of a dated summary. */
 const dateFacts = (next: NextEventSummary, seats = seatsText(next)): SummaryFacts => ({
@@ -132,12 +131,7 @@ export const eventView = (event: EventDTO, kicker: string, withAction = true): S
     title: dateLines(next.dateLabel),
     datetime: next.day,
     facts: dateFacts(next, event.is_past ? 'Hat stattgefunden' : undefined),
-    seats: event.is_past
-      ? null
-      : { total: next.maxParticipants, free: event.is_full ? 0 : Math.max(0, next.availableSpots) },
-    action:
-      withAction && !event.is_past
-        ? { label: event.is_full ? 'Zum Termin' : 'Zur Anmeldung', href: `/event/${event.slug}` }
-        : null,
+    seats: event.is_past ? null : { total: next.maxParticipants, free: event.is_full ? 0 : Math.max(0, next.availableSpots) },
+    action: withAction && !event.is_past ? { label: event.is_full ? 'Zum Termin' : 'Zur Anmeldung', href: `/event/${event.slug}` } : null,
   }
 }

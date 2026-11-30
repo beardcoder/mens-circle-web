@@ -10,7 +10,7 @@
 /** The actions these forms call; each takes the form's `FormData`. */
 type FormAction = 'subscribeNewsletter' | 'submitTestimonial' | 'register'
 
-type Outcome = { message: string, fields: Record<string, string> } | { error: string, fields: Record<string, string> }
+type Outcome = { message: string; fields: Record<string, string> } | { error: string; fields: Record<string, string> }
 
 const FAILED = 'Ein Fehler ist aufgetreten. Bitte versuche es erneut.'
 
@@ -27,13 +27,10 @@ async function send(name: FormAction, body: FormData): Promise<Outcome> {
 
     if (data) return { message: data.message, fields: {} }
 
-    const fields = isInputError(error)
-      ? Object.fromEntries(Object.entries(error.fields).map(([field, messages]) => [field, messages?.[0] ?? '']))
-      : {}
+    const fields = isInputError(error) ? Object.fromEntries(Object.entries(error.fields).map(([field, messages]) => [field, messages?.[0] ?? ''])) : {}
 
     return { error: error?.message || FAILED, fields }
-  }
-  catch {
+  } catch {
     // The client or the request failed (offline, timeout).
     client = undefined
 
@@ -45,8 +42,7 @@ async function send(name: FormAction, body: FormData): Promise<Outcome> {
 function trackEvent(eventName: string, eventData?: Record<string, string>): void {
   try {
     window.umami?.track(eventName, eventData)
-  }
-  catch {
+  } catch {
     // Ignored.
   }
 }
@@ -134,8 +130,7 @@ function enhance(form: HTMLFormElement, action: FormAction): void {
 
       if (form.dataset.onSuccess === 'replace') {
         for (const part of form.querySelectorAll<HTMLElement>('[data-hide-on-success]')) part.hidden = true
-      }
-      else {
+      } else {
         form.reset()
       }
 

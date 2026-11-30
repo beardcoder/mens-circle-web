@@ -77,7 +77,7 @@ export function createPlugin() {
           await ctx.cron?.schedule('retention', { schedule: '30 2 * * *' })
         },
       },
-      'cron': {
+      cron: {
         handler: async (event, ctx) => {
           if (event.name === 'reminders') await runReminders(store(ctx))
 
@@ -113,7 +113,7 @@ export function createPlugin() {
       register: {
         public: true,
         input: registrationInput,
-        handler: async ctx => register(store(ctx), ctx.input as z.infer<typeof registrationInput>),
+        handler: async (ctx) => register(store(ctx), ctx.input as z.infer<typeof registrationInput>),
       },
 
       testimonial: {

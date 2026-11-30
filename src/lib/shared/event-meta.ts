@@ -37,12 +37,10 @@ function truncate(text: string, limit = DESCRIPTION_LIMIT): string {
 export const eventName = (event: EventDTO): string => stripHtml(event.title) || site.siteName
 
 /** City, then venue name, then home town. */
-export const eventPlace = (event: EventDTO): string =>
-  event.city?.trim() || event.location?.trim() || site.geo.locality
+export const eventPlace = (event: EventDTO): string => event.city?.trim() || event.location?.trim() || site.geo.locality
 
 /** "Freitag, 16. Oktober 2026, 19:00–21:30 Uhr", or empty without a date and time. */
-const eventWhen = (event: EventDTO): string =>
-  [formatDateLong(event.event_date), formatTimeRange(event.start_time, event.end_time)].filter(Boolean).join(', ')
+const eventWhen = (event: EventDTO): string => [formatDateLong(event.event_date), formatTimeRange(event.start_time, event.end_time)].filter(Boolean).join(', ')
 
 /** The single line answering "when and where" for a forwarded link. */
 export const eventWhenWhere = (event: EventDTO): string => {
@@ -83,7 +81,7 @@ function tailSentence(event: EventDTO): string {
 }
 
 /** Two facts a card can render as labelled fields (Slack and X both do). */
-function shareDetails(event: EventDTO): { label: string, value: string }[] {
+function shareDetails(event: EventDTO): { label: string; value: string }[] {
   return [
     { label: event.is_past ? 'Termin (vorbei)' : 'Termin', value: eventWhen(event) || 'Termin folgt' },
     { label: 'Ort', value: eventPlace(event) },
@@ -100,8 +98,7 @@ function adminImage(event: EventDTO, siteUrl: URL): string | null {
     const resolved = new URL(raw, siteUrl)
 
     return resolved.protocol === 'https:' || resolved.protocol === 'http:' ? resolved.href : null
-  }
-  catch {
+  } catch {
     return null
   }
 }
@@ -117,7 +114,7 @@ export interface EventMeta {
   /** Structured data only, never the share card. */
   extraImage: string | null
   /** Fields for `twitter:label1/data1` and `label2/data2`. */
-  details: { label: string, value: string }[]
+  details: { label: string; value: string }[]
 }
 
 export function buildEventMeta(event: EventDTO, siteUrl: URL): EventMeta {
@@ -141,9 +138,7 @@ export function buildEventMeta(event: EventDTO, siteUrl: URL): EventMeta {
   return {
     title,
     ogTitle: longDate ? `${name} am ${longDate} in ${place}` : `${name} in ${place}`,
-    description: truncate(
-      [eventWhenWhere(event), statusSentence(event), tailSentence(event)].map(asSentence).join(' '),
-    ),
+    description: truncate([eventWhenWhere(event), statusSentence(event), tailSentence(event)].map(asSentence).join(' ')),
     image,
     imageAlt: site.siteName,
     extraImage: adminImage(event, siteUrl),

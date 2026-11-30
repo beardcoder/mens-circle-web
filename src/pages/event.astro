@@ -15,14 +15,13 @@ const events = await readPublicEvents()
 
 if (events) {
   Astro.cache.set(PUBLIC_CACHE)
-}
-else {
+} else {
   Astro.response.status = 503
   Astro.response.headers.set('Cache-Control', 'no-store')
 }
 
 const siteUrl = Astro.site!
-const canonical = new URL('/event', siteUrl).href;
+const canonical = new URL('/event', siteUrl).href
 ---
 
 <Layout
@@ -32,14 +31,8 @@ const canonical = new URL('/event', siteUrl).href;
 >
   <PageIntro eyebrow="Männerkreis · Straubing / Niederbayern" title="Termine und Anmeldung">
     <Fragment slot="lead">
-      Wir treffen uns alle zwei bis vier Wochen im Raum
-      {' '}
-      {site.geo.locality}
-      {' '}
-      in Niederbayern. Ein Abend dauert zwei bis
-      drei Stunden, läuft auf Spendenbasis und setzt keine Vorerfahrung voraus. Wenn du noch nicht weißt, was dich
-      erwartet, lies zuerst,
-      {' '}
+      Wir treffen uns alle zwei bis vier Wochen im Raum {site.geo.locality} in Niederbayern. Ein Abend dauert zwei bis drei Stunden, läuft auf Spendenbasis und
+      setzt keine Vorerfahrung voraus. Wenn du noch nicht weißt, was dich erwartet, lies zuerst,{' '}
       {/* The period follows the link directly. Inside an expression line breaks are no text (as in JSX); in the slot a
           line break before the period would set a space. */}
       {
@@ -58,31 +51,24 @@ const canonical = new URL('/event', siteUrl).href;
 
   <Faq anchor="fragen-zum-termin" title="Fragen zu Termin und Anmeldung" ground="alt" cut="up">
     <AccordionItem question="Wann findet der nächste Männerkreis statt?">
-      Die aktuellen Termine stehen oben auf dieser Seite. Sobald ein neuer Abend geplant ist, erfährst du es auch per
-      E-Mail oder über die WhatsApp-Gruppe.
+      Die aktuellen Termine stehen oben auf dieser Seite. Sobald ein neuer Abend geplant ist, erfährst du es auch per E-Mail oder über die WhatsApp-Gruppe.
     </AccordionItem>
     <AccordionItem question="Wie melde ich mich an?">
-      Wähle einen Termin aus. Dort siehst du den Treffpunkt und ob noch ein Platz frei ist. Für die Anmeldung
-      reichen dein Vorname, dein Nachname und deine E-Mail-Adresse. Die Bestätigung kommt per E-Mail.
+      Wähle einen Termin aus. Dort siehst du den Treffpunkt und ob noch ein Platz frei ist. Für die Anmeldung reichen dein Vorname, dein Nachname und deine
+      E-Mail-Adresse. Die Bestätigung kommt per E-Mail.
     </AccordionItem>
     <AccordionItem question="Was kostet die Teilnahme?">
-      Der Kreis läuft auf Spendenbasis. Du gibst, was dir der Abend wert ist und was für dich machbar ist. Es gibt
-      keinen festen Preis und keine Mitgliedschaft. Die Angaben zum jeweiligen Abend stehen beim Termin.
+      Der Kreis läuft auf Spendenbasis. Du gibst, was dir der Abend wert ist und was für dich machbar ist. Es gibt keinen festen Preis und keine Mitgliedschaft.
+      Die Angaben zum jeweiligen Abend stehen beim Termin.
     </AccordionItem>
     <AccordionItem question="Wo genau findet der Männerkreis statt?">
-      Wir treffen uns im Raum
-      {' '}
-      {site.geo.locality}
-      {' '}
-      in Niederbayern. Den Veranstaltungsort mit Adresse und Anfahrt findest
-      du auf der Seite des jeweiligen Termins. So kannst du schon vor der Anmeldung schauen, ob der Weg für dich passt.
+      Wir treffen uns im Raum {site.geo.locality} in Niederbayern. Den Veranstaltungsort mit Adresse und Anfahrt findest du auf der Seite des jeweiligen
+      Termins. So kannst du schon vor der Anmeldung schauen, ob der Weg für dich passt.
     </AccordionItem>
-    <AccordionItem question="Kann ich alleine kommen?">
-      Ja. Melde dich für den Abend an, der dir passt. Du brauchst vorher niemanden zu kennen.
-    </AccordionItem>
+    <AccordionItem question="Kann ich alleine kommen?">Ja. Melde dich für den Abend an, der dir passt. Du brauchst vorher niemanden zu kennen.</AccordionItem>
     <AccordionItem question="Gibt es Atemübungen oder Meditation?">
-      Je nach Abend kann eine einfache Übung mit Atem, Körperwahrnehmung oder Stille dazugehören. Ich erkläre die Übung vorher.
-      Du entscheidest selbst, ob du mitmachst.
+      Je nach Abend kann eine einfache Übung mit Atem, Körperwahrnehmung oder Stille dazugehören. Ich erkläre die Übung vorher. Du entscheidest selbst, ob du
+      mitmachst.
     </AccordionItem>
   </Faq>
 

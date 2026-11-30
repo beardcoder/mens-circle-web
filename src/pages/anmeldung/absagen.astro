@@ -55,16 +55,14 @@ let state: State = found ? (found.cancelled ? 'already' : 'confirm') : 'invalid'
 if (isPost && state === 'confirm') {
   if (!rateLimit('cancel', clientIp(Astro.request, peerAddress(Astro), config.TRUSTED_PROXY), 10, 3600)) {
     state = 'limited'
-  }
-  else {
+  } else {
     try {
       const { result } = await callPlugin<{ result: 'cancelled' | 'already' }>(Astro.locals, 'cancel', { token })
 
       state = result === 'cancelled' ? 'done' : 'already'
 
       if (result === 'cancelled') await purgePublicCache(Astro)
-    }
-    catch (err) {
+    } catch (err) {
       if (!(err instanceof PluginRefusal)) throw err
 
       state = 'invalid'
@@ -85,7 +83,7 @@ const titles: Record<State, string> = {
   already: 'Schon abgesagt',
   invalid: 'Dieser Link gilt nicht mehr',
   limited: 'Gerade zu viele Anfragen',
-};
+}
 ---
 
 <Layout title={`${titles[state]} – ${site.siteName}`} robots="noindex, nofollow">
@@ -93,30 +91,15 @@ const titles: Record<State, string> = {
     <Fragment slot="lead">
       {state === 'confirm' && event && (
         <>
-          Hallo
-          {' '}
-          {found?.firstName || 'du'}
-          , du bist für den Abend „
-          {event.title}
-          “ am
-          {' '}
-          {when}
-          {' '}
-          angemeldet. Wenn du nicht
-          kommen kannst, sag hier ab. Dein Platz wird dann wieder frei.
+          Hallo {found?.firstName || 'du'}, du bist für den Abend „{event.title}“ am {when} angemeldet. Wenn du nicht kommen kannst, sag hier ab. Dein Platz
+          wird dann wieder frei.
         </>
       )}
-      {state === 'done' && (
-        <>
-          Danke, dass du Bescheid gibst. Dein Platz ist wieder frei. Wenn es ein anderes Mal passt, freue ich mich auf
-          dich.
-        </>
-      )}
+      {state === 'done' && <>Danke, dass du Bescheid gibst. Dein Platz ist wieder frei. Wenn es ein anderes Mal passt, freue ich mich auf dich.</>}
       {state === 'already' && <>Diese Anmeldung ist bereits abgesagt. Du musst nichts weiter tun.</>}
       {state === 'invalid' && (
         <>
-          Der Link ist abgelaufen oder unvollständig. Wenn du absagen möchtest, schreib mir kurz an
-          {' '}
+          Der Link ist abgelaufen oder unvollständig. Wenn du absagen möchtest, schreib mir kurz an{' '}
           <a class={link} href={`mailto:${site.contactEmail}`}>
             {site.contactEmail}
           </a>
@@ -125,25 +108,23 @@ const titles: Record<State, string> = {
       )}
       {state === 'limited' && <>Bitte versuche es in einer Stunde noch einmal.</>}
     </Fragment>
-    {state === 'confirm'
-      ? (
-          <form method="post" action="/anmeldung/absagen" class="contents">
-            <input type="hidden" name="token" value={token} />
-            <Button type="submit" size="lg" class="max-sm:w-full">
-              Ja, ich sage ab
-            </Button>
-            {event && (
-              <Button href={`/event/${event.slug}`} variant="secondary" size="lg" class="max-sm:w-full">
-                Zum Termin
-              </Button>
-            )}
-          </form>
-        )
-      : (
-          <Button href="/event" variant="secondary" size="lg" class="max-sm:w-full">
-            Termine ansehen
+    {state === 'confirm' ? (
+      <form method="post" action="/anmeldung/absagen" class="contents">
+        <input type="hidden" name="token" value={token} />
+        <Button type="submit" size="lg" class="max-sm:w-full">
+          Ja, ich sage ab
+        </Button>
+        {event && (
+          <Button href={`/event/${event.slug}`} variant="secondary" size="lg" class="max-sm:w-full">
+            Zum Termin
           </Button>
         )}
+      </form>
+    ) : (
+      <Button href="/event" variant="secondary" size="lg" class="max-sm:w-full">
+        Termine ansehen
+      </Button>
+    )}
   </PageIntro>
   <div class="pb-section"></div>
 </Layout>

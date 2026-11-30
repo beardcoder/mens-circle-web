@@ -50,4 +50,7 @@ export default defineConfig([
   },
   { ...stylistic.configs.recommended, ignores: ['**/*.astro'] },
   eslintConfigPrettier,
+  // Prettier owns the layout. eslint-config-prettier does not know this newer stylistic rule
+  // yet, and it wants the opposite of Prettier's trailing commas in wrapped argument lists.
+  { rules: { '@stylistic/list-style': 'off' } },
 ])

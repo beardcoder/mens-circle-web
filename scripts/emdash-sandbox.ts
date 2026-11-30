@@ -72,9 +72,7 @@ export async function createSandbox(name: string) {
 
     /** EmDash reads a missing table as empty, so a broken one is a view that fails on every read. */
     breakTable(table: string): void {
-      sql(
-        `ALTER TABLE ${table} RENAME TO ${table}_old; CREATE VIEW ${table} AS SELECT * FROM ${table}_old WHERE broken(id)`,
-      )
+      sql(`ALTER TABLE ${table} RENAME TO ${table}_old; CREATE VIEW ${table} AS SELECT * FROM ${table}_old WHERE broken(id)`)
     },
 
     remove: () => rm(dir, { recursive: true, force: true }),

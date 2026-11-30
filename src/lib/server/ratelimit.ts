@@ -1,5 +1,5 @@
 /** In-process fixed-window rate limiting. */
-type Bucket = { count: number, resetAt: number }
+type Bucket = { count: number; resetAt: number }
 
 const buckets = new Map<string, Bucket>()
 
@@ -60,8 +60,7 @@ export const clientIp = (request: Request, clientAddress: string | undefined, tr
 export const peerAddress = (context: { clientAddress: string }): string | undefined => {
   try {
     return context.clientAddress
-  }
-  catch {
+  } catch {
     return undefined
   }
 }

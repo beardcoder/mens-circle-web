@@ -30,10 +30,7 @@ const PROSE = [
 ---
 
 {html !== undefined ? (
-  <div
-    class:list={[PROSE, className]}
-    set:html={html}
-  />
+  <div class:list={[PROSE, className]} set:html={html} />
 ) : (
   <div class:list={[PROSE, className]}>
     <slot />

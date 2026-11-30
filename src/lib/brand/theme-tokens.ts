@@ -47,7 +47,7 @@ interface Space {
 }
 
 export interface ThemeTokens {
-  primitives: Record<string, { light: string, dark: string }>
+  primitives: Record<string, { light: string; dark: string }>
   colours: Colour[]
   fonts: Declaration[]
   type: TypeRole[]
@@ -114,7 +114,7 @@ export const declarations = (body: string): Declaration[] => {
 const HEX = /#[0-9a-f]{6}\b/i
 
 /** `light-dark(a, b)` or one value into both modes; the comma that parts them is the one outside any bracket. */
-const splitModes = (value: string): { light: string, dark: string } => {
+const splitModes = (value: string): { light: string; dark: string } => {
   const inner = /^light-dark\((.*)\)$/.exec(value)?.[1]
 
   if (!inner) return { light: value, dark: value }
@@ -155,11 +155,11 @@ const colour = (decl: Declaration, primitives: ThemeTokens['primitives']): Colou
 }
 
 const typeRoles = (decls: Declaration[]): TypeRole[] => {
-  const byName = new Map(decls.map(d => [d.name, d]))
+  const byName = new Map(decls.map((d) => [d.name, d]))
 
   return decls
-    .filter(d => d.name.startsWith('--text-') && !d.name.includes('--', 2))
-    .map(d => ({
+    .filter((d) => d.name.startsWith('--text-') && !d.name.includes('--', 2))
+    .map((d) => ({
       name: d.name.replace('--text-', ''),
       size: d.value,
       lineHeight: byName.get(`${d.name}--line-height`)?.value ?? '',
@@ -174,7 +174,7 @@ const spaceSteps = (root: string): Map<string, Record<string, string>> => {
   const base = root.replace(/@media[^{]*\{[^}]*\}/g, '')
 
   const add = (step: string, body: string) => {
-    for (const d of declarations(body).filter(x => x.name.startsWith('--space-'))) {
+    for (const d of declarations(body).filter((x) => x.name.startsWith('--space-'))) {
       steps.set(d.name, { ...steps.get(d.name), [step]: d.value })
     }
   }
@@ -186,8 +186,7 @@ const spaceSteps = (root: string): Map<string, Record<string, string>> => {
   return steps
 }
 
-const prefixed = (decls: Declaration[], prefix: string): Declaration[] =>
-  decls.filter(d => d.name.startsWith(prefix) && !d.value.includes('initial'))
+const prefixed = (decls: Declaration[], prefix: string): Declaration[] => decls.filter((d) => d.name.startsWith(prefix) && !d.value.includes('initial'))
 
 export const parseTheme = (css: string): ThemeTokens => {
   const theme = declarations(block(css, css.indexOf('@theme')))
@@ -195,7 +194,7 @@ export const parseTheme = (css: string): ThemeTokens => {
   const root = block(css, rootStart)
   const primitives: ThemeTokens['primitives'] = {}
 
-  for (const d of declarations(root.replace(/@media[^{]*\{[^}]*\}/g, '')).filter(x => x.name.startsWith('--p-'))) {
+  for (const d of declarations(root.replace(/@media[^{]*\{[^}]*\}/g, '')).filter((x) => x.name.startsWith('--p-'))) {
     const modes = splitModes(d.value)
     const light = HEX.exec(modes.light)?.[0].toLowerCase()
     const dark = HEX.exec(modes.dark)?.[0].toLowerCase()
@@ -217,7 +216,7 @@ export const parseTheme = (css: string): ThemeTokens => {
 
   return {
     primitives,
-    colours: prefixed(theme, '--color-').map(d => colour(d, primitives)),
+    colours: prefixed(theme, '--color-').map((d) => colour(d, primitives)),
     fonts: prefixed(theme, '--font-'),
     type: typeRoles(theme),
     space,

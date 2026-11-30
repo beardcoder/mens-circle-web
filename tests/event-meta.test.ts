@@ -38,9 +38,9 @@ test('held outside the home town, the title names the place before the brand', (
   expect(meta.title).toBe('Männerkreis am 18. September 2026 in Geiselhöring')
   expect(meta.title.length).toBeLessThanOrEqual(60)
   // Short enough, both stay.
-  expect(
-    buildEventMeta(event({ title: 'Kreis', city: 'Bogen', event_date: '2026-05-02T00:00:00.000Z' }), SITE).title,
-  ).toBe('Kreis am 2. Mai 2026 in Bogen – Männerkreis Niederbayern')
+  expect(buildEventMeta(event({ title: 'Kreis', city: 'Bogen', event_date: '2026-05-02T00:00:00.000Z' }), SITE).title).toBe(
+    'Kreis am 2. Mai 2026 in Bogen – Männerkreis Niederbayern',
+  )
 })
 
 test('the share title and description carry date, time, place and seats', () => {
@@ -77,9 +77,7 @@ test('the brand is appended once, never twice', () => {
   const meta = buildEventMeta(event({ title: '   ' }), SITE)
 
   expect(meta.title).toBe('Männerkreis Niederbayern am 18. September 2026')
-  expect(buildEventMeta(event({ title: 'Wintersonnwende' }), SITE).title).toBe(
-    'Wintersonnwende am 18. September 2026 – Männerkreis Niederbayern',
-  )
+  expect(buildEventMeta(event({ title: 'Wintersonnwende' }), SITE).title).toBe('Wintersonnwende am 18. September 2026 – Männerkreis Niederbayern')
 })
 
 test('unknown/new events use a real static poster without transformation URLs', () => {
@@ -89,9 +87,7 @@ test('unknown/new events use a real static poster without transformation URLs', 
 })
 
 test('additional event images remain direct original URLs', () => {
-  expect(buildEventMeta(event({ image_url: 'https://cdn.example/abend.jpg' }), SITE).extraImage).toBe(
-    'https://cdn.example/abend.jpg',
-  )
+  expect(buildEventMeta(event({ image_url: 'https://cdn.example/abend.jpg' }), SITE).extraImage).toBe('https://cdn.example/abend.jpg')
 })
 
 test('missing or unparseable dates never produce a half-written line', () => {

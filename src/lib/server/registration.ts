@@ -38,10 +38,9 @@ export async function register(store: Store, input: RegistrationInput): Promise<
   const event = eventOf(item, seats.length)
   const email = input.email.trim().toLowerCase()
 
-  if (event.is_past)
-    return refuse(410, 'Diese Veranstaltung hat bereits stattgefunden. Eine Anmeldung ist nicht mehr möglich.')
+  if (event.is_past) return refuse(410, 'Diese Veranstaltung hat bereits stattgefunden. Eine Anmeldung ist nicht mehr möglich.')
 
-  if (seats.some(seat => String(seat.data.email).toLowerCase() === email)) {
+  if (seats.some((seat) => String(seat.data.email).toLowerCase() === email)) {
     return refuse(409, 'Du bist bereits für diese Veranstaltung angemeldet.')
   }
 

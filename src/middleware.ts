@@ -10,8 +10,7 @@ const withCacheControl = (response: Response, value: string): Response => {
     response.headers.set('Cache-Control', value)
 
     return response
-  }
-  catch {
+  } catch {
     const headers = new Headers(response.headers)
 
     headers.set('Cache-Control', value)

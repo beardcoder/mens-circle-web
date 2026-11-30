@@ -20,8 +20,7 @@ const PUBLIC_TAGS = ['events', 'registrations', 'testimonials']
 export const PUBLIC_CACHE = { maxAge: 300, swr: 300, tags: PUBLIC_TAGS }
 
 /** Called by the public forms after a registration took a seat. */
-export const purgePublicCache = ({ cache }: Pick<APIContext, 'cache'>): Promise<void> =>
-  cache.invalidate({ tags: PUBLIC_TAGS })
+export const purgePublicCache = ({ cache }: Pick<APIContext, 'cache'>): Promise<void> => cache.invalidate({ tags: PUBLIC_TAGS })
 
 export const publicEvent = (event: EventDTO): PublicEvent => ({
   id: event.id,

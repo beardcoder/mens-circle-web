@@ -9,15 +9,15 @@ type Schema = Record<string, unknown>
 const organizer = (siteUrl: URL): Schema => ({
   '@type': 'Organization',
   '@id': `${siteUrl.origin}/#organization`,
-  'name': site.siteName,
-  'url': siteUrl.origin,
+  name: site.siteName,
+  url: siteUrl.origin,
 })
 
 /** Meetings run on a donation basis, marked up as a free offer. */
 const freeOffer = (url: string, availability = 'https://schema.org/InStock'): Schema => ({
   '@type': 'Offer',
-  'price': '0',
-  'priceCurrency': 'EUR',
+  price: '0',
+  priceCurrency: 'EUR',
   availability,
   url,
 })
@@ -30,25 +30,25 @@ export function eventSeriesSchema(siteUrl: URL): Schema {
     '@context': 'https://schema.org',
     '@type': 'EventSeries',
     '@id': `${siteUrl.origin}/#series`,
-    'name': site.siteName,
-    'description':
+    name: site.siteName,
+    description:
       'Regelmäßiger Männerkreis in Straubing, Niederbayern: Männer sitzen zusammen, hören einander zu und sprechen über das, was sie gerade beschäftigt. Alle zwei bis vier Wochen, zwei bis drei Stunden, auf Spendenbasis und ohne Vorerfahrung.',
-    'url': seriesUrl,
-    'inLanguage': 'de-DE',
-    'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
-    'audience': { '@type': 'Audience', 'audienceType': 'Männer' },
-    'location': {
+    url: seriesUrl,
+    inLanguage: 'de-DE',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    audience: { '@type': 'Audience', audienceType: 'Männer' },
+    location: {
       '@type': 'Place',
-      'name': site.siteName,
-      'address': {
+      name: site.siteName,
+      address: {
         '@type': 'PostalAddress',
-        'addressLocality': site.geo.locality,
-        'addressRegion': site.geo.region,
-        'addressCountry': site.geo.country,
+        addressLocality: site.geo.locality,
+        addressRegion: site.geo.region,
+        addressCountry: site.geo.country,
       },
     },
-    'organizer': organizer(siteUrl),
-    'offers': freeOffer(seriesUrl),
+    organizer: organizer(siteUrl),
+    offers: freeOffer(seriesUrl),
   }
 }
 
@@ -57,9 +57,9 @@ export function breadcrumbSchema(siteUrl: URL, levels: [name: string, url: strin
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    'itemListElement': [['Startseite', siteUrl.origin], ...levels].map(([name, item], i) => ({
+    itemListElement: [['Startseite', siteUrl.origin], ...levels].map(([name, item], i) => ({
       '@type': 'ListItem',
-      'position': i + 1,
+      position: i + 1,
       name,
       item,
     })),
@@ -77,18 +77,16 @@ function buildPlace(event: EventDTO): Record<string, unknown> {
 
   return {
     '@type': 'Place',
-    'name': event.location || site.siteName,
-    'address': {
+    name: event.location || site.siteName,
+    address: {
       '@type': 'PostalAddress',
       ...(event.street ? { streetAddress: event.street } : {}),
       ...(event.postal_code ? { postalCode: event.postal_code } : {}),
-      'addressLocality': event.city || site.geo.locality,
-      'addressRegion': site.geo.region,
-      'addressCountry': site.geo.country,
+      addressLocality: event.city || site.geo.locality,
+      addressRegion: site.geo.region,
+      addressCountry: site.geo.country,
     },
-    ...(hasCoordinates
-      ? { geo: { '@type': 'GeoCoordinates', 'latitude': event.latitude, 'longitude': event.longitude } }
-      : {}),
+    ...(hasCoordinates ? { geo: { '@type': 'GeoCoordinates', latitude: event.latitude, longitude: event.longitude } } : {}),
   }
 }
 
@@ -103,11 +101,7 @@ function capacity(event: EventDTO): Record<string, number> {
   return { ...max, remainingAttendeeCapacity: Math.max(0, event.available_spots) }
 }
 
-export function buildEventSchema(
-  event: EventDTO,
-  siteUrl: URL,
-  meta: EventMeta = buildEventMeta(event, siteUrl),
-): Schema {
+export function buildEventSchema(event: EventDTO, siteUrl: URL, meta: EventMeta = buildEventMeta(event, siteUrl)): Schema {
   const startDate = localDateTime(event.event_date, event.start_time)
   const endDate = event.end_time ? localDateTime(event.event_date, event.end_time) : undefined
   const url = new URL(`/event/${event.slug}`, siteUrl).href
@@ -116,27 +110,27 @@ export function buildEventSchema(
     '@context': 'https://schema.org',
     '@type': 'Event',
     '@id': url,
-    'name': eventName(event),
-    'description': stripHtml(event.description) || meta.description,
+    name: eventName(event),
+    description: stripHtml(event.description) || meta.description,
     startDate,
     ...(endDate ? { endDate } : {}),
-    'eventStatus': 'https://schema.org/EventScheduled',
-    'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
-    'inLanguage': 'de-DE',
-    'isAccessibleForFree': true,
-    'location': buildPlace(event),
-    'image': [meta.image, ...(meta.extraImage ? [meta.extraImage] : [])],
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    inLanguage: 'de-DE',
+    isAccessibleForFree: true,
+    location: buildPlace(event),
+    image: [meta.image, ...(meta.extraImage ? [meta.extraImage] : [])],
     url,
     ...capacity(event),
-    'audience': { '@type': 'Audience', 'audienceType': 'Männer' },
-    'organizer': organizer(siteUrl),
-    'superEvent': {
+    audience: { '@type': 'Audience', audienceType: 'Männer' },
+    organizer: organizer(siteUrl),
+    superEvent: {
       '@type': 'EventSeries',
       '@id': `${siteUrl.origin}/#series`,
-      'name': site.siteName,
-      'url': new URL('/event', siteUrl).href,
+      name: site.siteName,
+      url: new URL('/event', siteUrl).href,
     },
-    'offers': {
+    offers: {
       // A past event cannot be booked either — "InStock" there gets the rich
       // result pulled.
       ...freeOffer(url, event.is_full || event.is_past ? 'https://schema.org/SoldOut' : undefined),

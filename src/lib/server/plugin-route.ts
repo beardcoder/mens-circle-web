@@ -19,11 +19,7 @@ export class PluginRefusal extends Error {
 /** Codes whose message the plugin wrote for the visitor; anything else is internal. */
 const VISITOR_FACING = new Set(['NOT_FOUND', 'CONFLICT'])
 
-export async function callPlugin<T>(
-  locals: APIContext['locals'],
-  route: string,
-  input: Record<string, unknown>,
-): Promise<T> {
+export async function callPlugin<T>(locals: APIContext['locals'], route: string, input: Record<string, unknown>): Promise<T> {
   const handle = locals.emdash?.handlePublicPluginApiRoute
 
   if (!handle) throw new Error('EmDash runtime is not available')

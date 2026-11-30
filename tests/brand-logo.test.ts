@@ -13,8 +13,8 @@ const master = read('brand/logo/logo.svg')
 
 const svgsIn = (dir: string): string[] =>
   readdirSync(resolve(ROOT, dir))
-    .filter(name => name.endsWith('.svg'))
-    .map(name => `${dir}/${name}`)
+    .filter((name) => name.endsWith('.svg'))
+    .map((name) => `${dir}/${name}`)
 
 describe('logo files', () => {
   const allowed = new Set<string>([...Object.values(BRAND), '#000000', '#ffffff'])
@@ -51,7 +51,7 @@ describe('logoVariant', () => {
 
 describe('ico', () => {
   test('writes an ICONDIR and entries that point at each PNG', () => {
-    const pngs = [16, 32, 48].map(size => ({ size, png: new Uint8Array(size).fill(size) }))
+    const pngs = [16, 32, 48].map((size) => ({ size, png: new Uint8Array(size).fill(size) }))
     const out = ico(pngs)
     const view = new DataView(out.buffer)
 

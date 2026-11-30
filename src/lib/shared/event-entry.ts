@@ -42,9 +42,9 @@ const wallClock = (date: Date): string => {
 export const portableTextToPlain = (blocks: unknown): string =>
   Array.isArray(blocks)
     ? (blocks as TextBlock[])
-        .filter(block => block?._type === 'block')
-        .map(block => (block.children ?? []).map(child => child.text ?? '').join(''))
-        .filter(line => line.trim())
+        .filter((block) => block?._type === 'block')
+        .map((block) => (block.children ?? []).map((child) => child.text ?? '').join(''))
+        .filter((line) => line.trim())
         .join('\n\n')
     : ''
 

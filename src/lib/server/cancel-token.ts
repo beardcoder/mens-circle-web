@@ -25,8 +25,7 @@ const createCancelToken = async (registrationId: string, eventDate: string): Pro
 
   try {
     return await signToken({ p: PURPOSE, r: registrationId }, ttlS)
-  }
-  catch {
+  } catch {
     // No CANCEL_LINK_SECRET: the mails fall back to "write to us".
     return null
   }
@@ -34,7 +33,7 @@ const createCancelToken = async (registrationId: string, eventDate: string): Pro
 
 /** The registration id a valid, unexpired cancel token names, else null. */
 export const readCancelToken = async (token: string | null | undefined): Promise<string | null> => {
-  const data = await verifyToken<{ p?: unknown, r?: unknown }>(token ?? undefined)
+  const data = await verifyToken<{ p?: unknown; r?: unknown }>(token ?? undefined)
 
   return data?.p === PURPOSE && typeof data.r === 'string' ? data.r : null
 }

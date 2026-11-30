@@ -35,7 +35,7 @@ export const reminderDue = (eventDate: string, startTime: string, now: Date): Re
 }
 
 /** The calendar days whose events may be due at `now`: today and tomorrow in Berlin. */
-export const candidateDays = (now: Date): { from: string, to: string } => {
+export const candidateDays = (now: Date): { from: string; to: string } => {
   const today = berlinClock(now).day
 
   return { from: today, to: addDays(today, 2) }

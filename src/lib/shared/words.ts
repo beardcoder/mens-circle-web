@@ -18,21 +18,16 @@ export const splitWords = (html: string): Words => {
   const wrapped = html
     .trim()
     .split(/(<[^>]+>)/)
-    .map(part =>
-      part.startsWith('<')
-        ? part
-        : part.replace(
-            /[^ \t\n\r]+/g,
-            word => `<span data-word class="inline-block" style="--i: ${count++}">${word}</span>`,
-          ))
+    .map((part) =>
+      part.startsWith('<') ? part : part.replace(/[^ \t\n\r]+/g, (word) => `<span data-word class="inline-block" style="--i: ${count++}">${word}</span>`),
+    )
     .join('')
 
   return { html: wrapped, count }
 }
 
 /** Word boxes for a plain-text title (escaped first). */
-export const splitText = (text: string): Words =>
-  splitWords(text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'))
+export const splitText = (text: string): Words => splitWords(text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'))
 
 /** `--enter-delay` for the `n`th piece (from 0) after a title; the title's length does not delay it. */
 export const afterWords = (_count: number, n: number): string => `--enter-delay: ${(0.08 + n * 0.08).toFixed(2)}s`
@@ -42,7 +37,7 @@ export const afterWords = (_count: number, n: number): string => `--enter-delay:
  * `<em>` does in the home opening ("Männerkreis in" / "Straubing"). A one-word title
  * has no accent. Content never decides layout: every title is set the same way.
  */
-export const accentLastWord = (title: string): { lead: string, accent: string } => {
+export const accentLastWord = (title: string): { lead: string; accent: string } => {
   const text = title.trim()
   const at = text.lastIndexOf(' ')
 

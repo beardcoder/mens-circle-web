@@ -20,7 +20,7 @@ export interface Item {
   updatedAt: string
 }
 
-type Filters = Record<string, string | number | null | { gte?: string, lt?: string } | { in: string[] }>
+type Filters = Record<string, string | number | null | { gte?: string; lt?: string } | { in: string[] }>
 
 /** The plugin context as far as these tasks read it (`ctx.content`, `ctx.email`). */
 export interface Store {
@@ -28,8 +28,8 @@ export interface Store {
     get(collection: string, id: string): Promise<Item | null>
     list(
       collection: string,
-      options: { limit?: number, cursor?: string, where?: { status?: string, fieldFilters?: Filters } },
-    ): Promise<{ items: Item[], cursor?: string, hasMore?: boolean }>
+      options: { limit?: number; cursor?: string; where?: { status?: string; fieldFilters?: Filters } },
+    ): Promise<{ items: Item[]; cursor?: string; hasMore?: boolean }>
     create(collection: string, data: Record<string, unknown>): Promise<Item>
     update(collection: string, id: string, data: Record<string, unknown>): Promise<Item>
     delete(collection: string, id: string): Promise<boolean>
@@ -40,11 +40,7 @@ export interface Store {
 }
 
 /** Every entry that matches, across pages. */
-export const listAll = async (
-  store: Store,
-  collection: string,
-  where: { status?: string, fieldFilters?: Filters },
-): Promise<Item[]> => {
+export const listAll = async (store: Store, collection: string, where: { status?: string; fieldFilters?: Filters }): Promise<Item[]> => {
   const items: Item[] = []
   let cursor: string | undefined
 
@@ -70,7 +66,7 @@ const participantOf = (item: Item): Participant => ({
 
 /** The registrations of one event that still hold a seat. */
 export const activeRegistrations = async (store: Store, eventId: string): Promise<Item[]> =>
-  (await listAll(store, 'registrations', { fieldFilters: { event: eventId } })).filter(item => holdsASeat(item.data))
+  (await listAll(store, 'registrations', { fieldFilters: { event: eventId } })).filter((item) => holdsASeat(item.data))
 
 /** Sends a message if a mail provider is configured; true when it left. */
 export const deliver = async (store: Store, message: Message): Promise<boolean> => {
@@ -84,8 +80,7 @@ export const deliver = async (store: Store, message: Message): Promise<boolean> 
     await store.email.send(message)
 
     return true
-  }
-  catch (err) {
+  } catch (err) {
     console.error('[mail] delivery failed', message.subject, String(err))
 
     return false
@@ -133,11 +128,7 @@ const ANONYMOUS_DOMAIN = '@anonymised.invalid'
  * name, address and phone and move to the trash (emptying the trash in the admin
  * removes them for good). Voices carry no address at all.
  */
-export async function runRetention(
-  store: Store,
-  now: Date = new Date(),
-  days = config.RETENTION_DAYS,
-): Promise<number> {
+export async function runRetention(store: Store, now: Date = new Date(), days = config.RETENTION_DAYS): Promise<number> {
   const cutoff = addDays(todayBerlin(now), -days)
   const expired = await listAll(store, 'events', { fieldFilters: { starts_at: { lt: `${cutoff}T00:00:00.000Z` } } })
   let done = 0

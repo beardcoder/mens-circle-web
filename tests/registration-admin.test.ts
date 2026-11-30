@@ -17,7 +17,14 @@ const registration = (id: string, eventId: string, first: string, cancelled = fa
   id,
   slug: null,
   status: 'published',
-  data: { event: eventId, first_name: first, last_name: 'Muster', email: `${first.toLowerCase()}@example.invalid`, phone: '', ...(cancelled ? { cancelled_at: '2099-01-01T10:00:00.000Z' } : {}) },
+  data: {
+    event: eventId,
+    first_name: first,
+    last_name: 'Muster',
+    email: `${first.toLowerCase()}@example.invalid`,
+    phone: '',
+    ...(cancelled ? { cancelled_at: '2099-01-01T10:00:00.000Z' } : {}),
+  },
   updatedAt: '',
 })
 
@@ -28,16 +35,16 @@ const items: Record<string, Item[]> = {
 
 const store = {
   content: {
-    get: async (collection: string, id: string) => items[collection]?.find(item => item.id === id) ?? null,
+    get: async (collection: string, id: string) => items[collection]?.find((item) => item.id === id) ?? null,
     list: async (collection: string, { where }: { where?: { fieldFilters?: Record<string, unknown> } }) => ({
-      items: (items[collection] ?? []).filter(item => !where?.fieldFilters?.event || item.data.event === where.fieldFilters.event),
+      items: (items[collection] ?? []).filter((item) => !where?.fieldFilters?.event || item.data.event === where.fieldFilters.event),
       hasMore: false,
     }),
   },
 } as unknown as Store
 
 const rows = (blocks: Record<string, unknown>[]) =>
-  blocks.filter(block => block.type === 'table').map(block => (block.rows as Record<string, string>[]).map(row => `${row.name} (${row.state})`))
+  blocks.filter((block) => block.type === 'table').map((block) => (block.rows as Record<string, string>[]).map((row) => `${row.name} (${row.state})`))
 
 test('the panel under an event lists its registrations, seat holders first', async () => {
   const blocks = await eventPanel(store, 'a')
@@ -48,7 +55,7 @@ test('the panel under an event lists its registrations, seat holders first', asy
 
 test('the admin page groups registrations under their evening, newest first', async () => {
   const blocks = await overviewPage(store)
-  const headers = blocks.filter(block => block.type === 'header').map(block => block.text)
+  const headers = blocks.filter((block) => block.type === 'header').map((block) => block.text)
 
   expect(headers).toEqual(['Sonntag, 1. Februar 2099 · 19:00–21:00 Uhr · Männerkreis', 'Donnerstag, 1. Januar 2099 · 19:00–21:00 Uhr · Männerkreis'])
   expect(rows(blocks)[0]).toEqual(['Dieter Muster (Angemeldet)'])

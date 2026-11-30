@@ -78,7 +78,7 @@ const writePngs = async (master: string): Promise<void> => {
   for (const [path, size, opts] of PNG_VARIANTS) write(path, await png(logoVariant(master, opts), size))
 
   const svg = logoVariant(master, TAB)
-  const images = await Promise.all(ICO_SIZES.map(async size => ({ size, png: await png(svg, size) })))
+  const images = await Promise.all(ICO_SIZES.map(async (size) => ({ size, png: await png(svg, size) })))
 
   write('public/favicon.ico', ico(images))
 }

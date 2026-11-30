@@ -28,7 +28,7 @@ const clockFormat = new Intl.DateTimeFormat('en-CA', {
 
 /** The day and time a clock on the wall in Berlin shows at `now`. */
 export const berlinClock = (now: Date = new Date()): BerlinClock => {
-  const parts = Object.fromEntries(clockFormat.formatToParts(now).map(p => [p.type, p.value]))
+  const parts = Object.fromEntries(clockFormat.formatToParts(now).map((p) => [p.type, p.value]))
 
   return {
     day: `${parts.year}-${parts.month}-${parts.day}`,
@@ -40,8 +40,7 @@ export const berlinClock = (now: Date = new Date()): BerlinClock => {
 export const todayBerlin = (now: Date = new Date()): string => berlinClock(now).day
 
 /** "2026-11-06" plus `n` calendar days. */
-export const addDays = (day: string, n: number): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)
+export const addDays = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)
 
 /** "19:30" as minutes since midnight, or null for anything else. */
 export const parseClockTime = (value: string | null | undefined): number | null => {
@@ -76,32 +75,28 @@ const formatDay = (day: string, options: Intl.DateTimeFormatOptions): string => 
 }
 
 /** "Donnerstag, 18. September 2026". */
-export const formatDateLong = (day: string): string =>
-  formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+export const formatDateLong = (day: string): string => formatDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 /** "18. September 2026". */
-export const formatDayMonthYear = (day: string): string =>
-  formatDay(day, { day: 'numeric', month: 'long', year: 'numeric' })
+export const formatDayMonthYear = (day: string): string => formatDay(day, { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** "18.09.2026". */
-export const formatDateShort = (day: string): string =>
-  formatDay(day, { day: '2-digit', month: '2-digit', year: 'numeric' })
+export const formatDateShort = (day: string): string => formatDay(day, { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 /** The date's seal: "18" and "Sept.". */
-export const daySeal = (day: string): { day: string, month: string } => ({
+export const daySeal = (day: string): { day: string; month: string } => ({
   day: formatDay(day, { day: '2-digit' }),
   month: formatDay(day, { month: 'short' }),
 })
 
 /** "19:00–21:30 Uhr", "19:00 Uhr", or '' without a start: the one spelling, on pages and in mails. */
-export const formatTimeRange = (start: string, end: string): string =>
-  start ? `${start}${end ? `–${end}` : ''} Uhr` : ''
+export const formatTimeRange = (start: string, end: string): string => (start ? `${start}${end ? `–${end}` : ''} Uhr` : '')
 
 const offsetFormat = new Intl.DateTimeFormat('en-US', { timeZone: TIME_ZONE, timeZoneName: 'longOffset' })
 
 /** Berlin's UTC offset in minutes at an instant (60 in winter, 120 in summer). */
 const offsetAt = (instant: number): number => {
-  const name = offsetFormat.formatToParts(new Date(instant)).find(p => p.type === 'timeZoneName')?.value ?? ''
+  const name = offsetFormat.formatToParts(new Date(instant)).find((p) => p.type === 'timeZoneName')?.value ?? ''
   const match = /GMT([+-])(\d{2}):(\d{2})/.exec(name)
 
   return match ? (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0
@@ -139,7 +134,7 @@ export const zonedTime = (day: string, time: string): ZonedTime | null => {
 }
 
 /** An event's start; without a start time, its day's midnight in Berlin. */
-export const eventStart = (ev: { eventDate: string, startTime: string }): Date | null =>
+export const eventStart = (ev: { eventDate: string; startTime: string }): Date | null =>
   (zonedTime(ev.eventDate, ev.startTime) ?? zonedTime(ev.eventDate, '00:00'))?.date ?? null
 
 /** Past once its calendar day is over in Berlin. */

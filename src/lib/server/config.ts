@@ -16,9 +16,7 @@ const parseIntList = (raw: string): number[] =>
 
           if (Number.isNaN(n) || String(n) !== token) {
             // eslint-disable-next-line no-console
-            console.warn(
-              `[config] ignoring non-numeric listmonk list id "${token}" — expected the numeric ID, not a UUID`,
-            )
+            console.warn(`[config] ignoring non-numeric listmonk list id "${token}" — expected the numeric ID, not a UUID`)
 
             return []
           }
@@ -67,7 +65,4 @@ export type Config = ReturnType<typeof loadConfig>
 export const config: Config = loadConfig()
 
 export const listmonkConfigured = (): boolean =>
-  config.LISTMONK_URL.length > 0
-  && config.LISTMONK_API_USER.length > 0
-  && config.LISTMONK_API_TOKEN.length > 0
-  && config.LISTMONK_LIST_IDS.length > 0
+  config.LISTMONK_URL.length > 0 && config.LISTMONK_API_USER.length > 0 && config.LISTMONK_API_TOKEN.length > 0 && config.LISTMONK_LIST_IDS.length > 0

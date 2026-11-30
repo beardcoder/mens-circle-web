@@ -12,8 +12,7 @@ interface ListmonkResponse {
 }
 
 /** An address as logs may show it: a short hash that matches across lines, never the address. */
-const logId = (email: string): string =>
-  `subscriber#${createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 10)}`
+const logId = (email: string): string => `subscriber#${createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 10)}`
 
 /** A request path without its query (the subscriber lookup carries the address there). */
 const logPath = (path: string): string => path.split('?')[0]
@@ -24,7 +23,7 @@ const request = async (method: string, path: string, body?: unknown): Promise<Li
   try {
     const res = await fetch(config.LISTMONK_URL + path, {
       method,
-      headers: { 'Content-Type': 'application/json', 'Authorization': authHeader() },
+      headers: { 'Content-Type': 'application/json', Authorization: authHeader() },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(15_000),
     })
@@ -33,14 +32,12 @@ const request = async (method: string, path: string, body?: unknown): Promise<Li
 
     try {
       parsed = await res.json()
-    }
-    catch {
+    } catch {
       // non-JSON / empty body
     }
 
     return { ok: res.ok, status: res.status, body: parsed }
-  }
-  catch (err) {
+  } catch (err) {
     console.error('[listmonk] request failed', logPath(path), String(err))
 
     return null
@@ -61,11 +58,7 @@ const failed = (): SubscribeResult => ({ ok: false, status: 'error' })
 const displayName = (name: string, email: string): string => (name ?? '').trim() || email
 
 /** Create an enabled subscriber; listmonk answers 409 when the address exists. */
-const postSubscriber = (
-  email: string,
-  name: string,
-  extra: { lists?: number[], preconfirm_subscriptions: boolean },
-): Promise<ListmonkResponse | null> =>
+const postSubscriber = (email: string, name: string, extra: { lists?: number[]; preconfirm_subscriptions: boolean }): Promise<ListmonkResponse | null> =>
   request('POST', '/api/subscribers', { email, name: displayName(name, email), status: 'enabled', ...extra })
 
 export const subscribeToNewsletter = async (email: string, name: string): Promise<SubscribeResult> => {

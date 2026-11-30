@@ -20,9 +20,7 @@ const probe = async (): Promise<boolean> => {
 }
 
 export const GET: APIRoute = async () =>
-  (await probe())
-    ? new Response('ok', { status: 200, headers })
-    : new Response('database unavailable', { status: 503, headers })
+  (await probe()) ? new Response('ok', { status: 200, headers }) : new Response('database unavailable', { status: 503, headers })
 
 // A HEAD probe (wget --spider, most orchestrators) must not fall through to the
 // 404 route just because only GET is exported.

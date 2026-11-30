@@ -9,11 +9,7 @@ import { validateForwardedHeaders } from '../node_modules/astro/dist/core/app/va
 const allowedDomains = config.security?.allowedDomains ?? []
 
 /** What Astro does per request: build the URL from the (plain HTTP) request, then let the forwarded headers correct it if `allowedDomains` permits. */
-function rejects(
-  host: string,
-  headers: Record<string, string>,
-  domains: typeof allowedDomains = allowedDomains,
-): boolean {
+function rejects(host: string, headers: Record<string, string>, domains: typeof allowedDomains = allowedDomains): boolean {
   const request = new Request(`http://${host}/_actions/register`, {
     method: 'POST',
     headers: { 'content-type': 'multipart/form-data; boundary=x', ...headers },
@@ -56,10 +52,10 @@ function proxiedPostBehaviour(host: string): void {
   // A genuine cross-site POST is still forbidden: by its Origin, and in modern
   // browsers by Sec-Fetch-Site, which Astro reads first (since 7.3.6).
   assert.equal(rejects(host, { origin: 'https://evil.example', ...proxied }), true)
-  assert.equal(rejects(host, { 'sec-fetch-site': 'cross-site', 'origin': 'https://evil.example', ...proxied }), true)
+  assert.equal(rejects(host, { 'sec-fetch-site': 'cross-site', origin: 'https://evil.example', ...proxied }), true)
   assert.equal(rejects(host, { 'sec-fetch-site': 'cross-site', ...proxied }), true)
   // A modern browser's own form POST passes on Sec-Fetch-Site.
-  assert.equal(rejects(host, { 'sec-fetch-site': 'same-origin', 'origin': `https://${host}`, ...proxied }), false)
+  assert.equal(rejects(host, { 'sec-fetch-site': 'same-origin', origin: `https://${host}`, ...proxied }), false)
   // Neither header: not a browser, so no cross-site forgery to stop; Astro lets
   // it through since 7.3.6, and so may this app.
   assert.equal(rejects(host, { ...proxied }), false)
@@ -68,7 +64,7 @@ function proxiedPostBehaviour(host: string): void {
   // host-header injection out once allowedDomains is in play.
   assert.equal(
     rejects(host, {
-      'origin': 'https://evil.example',
+      origin: 'https://evil.example',
       'x-forwarded-proto': 'https',
       'x-forwarded-host': 'evil.example',
     }),

@@ -50,8 +50,7 @@ await sandbox.seed({
 const listmonk = Bun.serve({
   hostname: '127.0.0.1',
   port: 0,
-  fetch: request =>
-    Response.json(new URL(request.url).pathname === '/api/subscribers' ? { data: { id: 1 } } : { data: true }),
+  fetch: (request) => Response.json(new URL(request.url).pathname === '/api/subscribers' ? { data: { id: 1 } } : { data: true }),
 })
 
 const reservation = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() })
@@ -87,7 +86,7 @@ const watch = (page: Page, label: string): void => {
       problems.push(`${label}: ${message.text().slice(0, 300)}`)
     }
   })
-  page.on('pageerror', error => problems.push(`${label}: ${error.message}`))
+  page.on('pageerror', (error) => problems.push(`${label}: ${error.message}`))
 }
 
 /** axe on the current state of the page; serious and critical findings fail. */
@@ -98,9 +97,9 @@ async function axe(page: Page, label: string): Promise<void> {
     // @ts-expect-error axe is injected above
     const result = await window.axe.run(document, { resultTypes: ['violations'] })
 
-    return (result.violations as { id: string, impact: string, nodes: { target: string[] }[] }[])
-      .filter(v => v.impact === 'serious' || v.impact === 'critical')
-      .map(v => `${v.id} (${v.impact}): ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)
+    return (result.violations as { id: string; impact: string; nodes: { target: string[] }[] }[])
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
   })
 
   for (const violation of violations) problems.push(`${label}: axe ${violation}`)
@@ -235,7 +234,7 @@ try {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (
       await fetch(`${origin}/health`).then(
-        r => r.ok,
+        (r) => r.ok,
         () => false,
       )
     )
@@ -249,15 +248,13 @@ try {
   try {
     await pages(browser)
     await interactions(browser)
-  }
-  finally {
+  } finally {
     await browser.close()
   }
 
   assert.deepEqual(problems, [], `\n${problems.join('\n')}`)
   console.info(`Browser checks passed: ${PAGES.length} pages in light and dark, axe clean, interactions work.`)
-}
-finally {
+} finally {
   server.kill()
   await server.exited
   await listmonk.stop(true)

@@ -34,9 +34,9 @@ async function checkCancelLink(origin: string): Promise<void> {
   const post = () =>
     fetch(`${origin}/anmeldung/absagen`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Origin': origin, 'Sec-Fetch-Site': 'same-origin' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
       body: new URLSearchParams({ token: link.searchParams.get('token')! }),
-    }).then(r => r.text())
+    }).then((r) => r.text())
 
   assert.match(await post(), /Du hast abgesagt/)
   assert.match(await post(), /Schon abgesagt/)
@@ -70,7 +70,7 @@ async function withServer(check: (origin: string) => Promise<void>): Promise<voi
     for (let attempt = 0; attempt < 100; attempt++) {
       if (
         await fetch(`${origin}/favicon.svg`)
-          .then(r => r.ok)
+          .then((r) => r.ok)
           .catch(() => false)
       ) {
         ready = true
@@ -84,8 +84,7 @@ async function withServer(check: (origin: string) => Promise<void>): Promise<voi
 
     assert(ready, 'Production server did not start')
     await check(origin)
-  }
-  finally {
+  } finally {
     child.kill()
     await child.exited
     await errors
@@ -138,7 +137,7 @@ async function checkSecurity(origin: string, path: string): Promise<void> {
   if (!html.includes('<html') || path.startsWith('/_emdash')) return
 
   const meta = /<meta http-equiv="content-security-policy" content="([^"]*)"/.exec(html)?.[1]
-  const policy = meta ?? csp.split(/,\s*(?=default-src)/).find(p => /script-src/.test(p) && /sha256/.test(p))
+  const policy = meta ?? csp.split(/,\s*(?=default-src)/).find((p) => /script-src/.test(p) && /sha256/.test(p))
 
   assert(policy, `${path}: page CSP`)
   assert.match(policy, /default-src 'self'/)
@@ -163,7 +162,7 @@ async function checkRegistration(origin: string, eventId: string): Promise<void>
   const post = (body: Record<string, string>) =>
     fetch(`${origin}/event/testabend?_action=register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Origin': origin, 'Sec-Fetch-Site': 'same-origin' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
       body: new URLSearchParams(body),
     })
 
@@ -200,8 +199,7 @@ async function checkAssets(origin: string, home: string): Promise<void> {
   assert(!home.includes('/_image'), 'SSR pages must not use the on-demand image endpoint')
   assert.equal((await fetch(`${origin}/_image?href=${encodeURIComponent(image)}&w=300&f=webp`)).status, 404)
 
-  const css
-    = /rel="stylesheet"[^>]*href="([^"]+)"/.exec(home)?.[1] ?? /href="([^"]+)"[^>]*rel="stylesheet"/.exec(home)?.[1]
+  const css = /rel="stylesheet"[^>]*href="([^"]+)"/.exec(home)?.[1] ?? /href="([^"]+)"[^>]*rel="stylesheet"/.exec(home)?.[1]
 
   assert(css, 'Shared CSS must be present')
   const asset = await fetch(new URL(css, origin))
@@ -226,8 +224,7 @@ try {
         assert.match(html, /Du warst dabei\? Schreib, wie es für dich war\./)
         assert.match(html, /Termin in Planung/)
         assert.match(html, /Termine per E-Mail erhalten/)
-      }
-      else {
+      } else {
         assert.match(html, /Der nächste Abend ist in Planung/)
         assert.match(html, /Über neue Termine informieren/)
       }
@@ -321,7 +318,7 @@ try {
     await checkRegistration(origin, openId)
 
     // The calendar file iOS opens: a real URL, text/calendar, inline, linked from the page.
-    const eventHtml = await fetch(`${origin}/event/testabend`).then(r => r.text())
+    const eventHtml = await fetch(`${origin}/event/testabend`).then((r) => r.text())
 
     assert.match(eventHtml, /href="\/api\/public\/events\/testabend\/ics"/)
     assert(!eventHtml.includes('data:text/calendar'), 'no data: link, iOS Safari cannot open it')
@@ -396,7 +393,7 @@ try {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'Origin': 'https://evil.example',
+        Origin: 'https://evil.example',
         'Sec-Fetch-Site': 'cross-site',
       },
       body: '',
@@ -405,7 +402,7 @@ try {
     assert.equal(crossSite.status, 403)
     const sameSite = await fetch(`${origin}/_actions/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Origin': origin, 'Sec-Fetch-Site': 'same-origin' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
       body: '',
     })
 
@@ -415,9 +412,9 @@ try {
     assert([301, 302, 308].includes(redirect.status))
     assert.match(redirect.headers.get('location') ?? '', /\/event$/)
 
-    const sitemap = await fetch(`${origin}/sitemap-0.xml`).then(r => r.text())
+    const sitemap = await fetch(`${origin}/sitemap-0.xml`).then((r) => r.text())
 
-    const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]).pathname)
+    const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname)
 
     assert(paths.includes('/'))
     assert(paths.includes('/event'))
@@ -426,16 +423,14 @@ try {
       assert(paths.includes(path), `${path} is public and belongs in the sitemap`)
     }
 
-    assert(!paths.some(path => path.startsWith('/_emdash')))
+    assert(!paths.some((path) => path.startsWith('/_emdash')))
 
-    const events = await fetch(`${origin}/sitemap-events.xml`).then(r => r.text())
+    const events = await fetch(`${origin}/sitemap-events.xml`).then((r) => r.text())
 
     assert.match(events, /\/event\/testabend</)
     assert.doesNotMatch(events, /\/event\/private</)
 
-    console.info(
-      `Public HTML: home ${Buffer.byteLength(home)} bytes, overview ${Buffer.byteLength(overview)} bytes; zero hydrated islands.`,
-    )
+    console.info(`Public HTML: home ${Buffer.byteLength(home)} bytes, overview ${Buffer.byteLength(overview)} bytes; zero hydrated islands.`)
   })
 
   // A malformed disposable database exercises unavailable-data states on a fresh server/cache.
@@ -473,10 +468,7 @@ try {
     }
   })
 
-  console.info(
-    'Public page checks passed: empty, scheduled, full, private, unavailable, images, sitemap, security and health.',
-  )
-}
-finally {
+  console.info('Public page checks passed: empty, scheduled, full, private, unavailable, images, sitemap, security and health.')
+} finally {
   await sandbox.remove()
 }

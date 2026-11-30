@@ -15,25 +15,15 @@ interface Props {
 const { event } = Astro.props
 ---
 
-<Section
-  ground="alt"
-  labelledby="ueber-den-abend"
-  innerClass="grid items-start gap-x-grid gap-y-8 lg:grid-cols-12"
->
+<Section ground="alt" labelledby="ueber-den-abend" innerClass="grid items-start gap-x-grid gap-y-8 lg:grid-cols-12">
   {/* The question stays beside the text while it is read. */}
   <div class="min-w-0 lg:sticky lg:top-[calc(var(--spacing-header)+5.5rem)] lg:col-span-5">
-    <h2
-      id="ueber-den-abend"
-      class="max-w-[10em] scroll-mt-14 text-section text-fg"
-    >
+    <h2 id="ueber-den-abend" class="max-w-[10em] scroll-mt-14 text-section text-fg">
       Was beschäftigt dich gerade?
     </h2>
     <p class="mt-6 text-base text-fg-muted lg:mt-8">
       Noch eine Frage vor dem Abend?{' '}
-      <a
-        class={link}
-        href={`mailto:${site.contactEmail}`}
-      >
+      <a class={link} href={`mailto:${site.contactEmail}`}>
         Schreib mir.
       </a>
       <span class="mt-2 block">Markus</span>
@@ -46,12 +36,8 @@ const { event } = Astro.props
       </Prose>
     ) : (
       <Prose>
-        <p>
-          Du kannst etwas ansprechen, das dich nach der Arbeit noch beschäftigt, oder erzählen, worüber du dich gerade freust.
-        </p>
-        <p>
-          Wir vereinbaren zu Beginn, dass Persönliches im Kreis bleibt. Wer spricht, kann ausreden. Einen Rat geben wir nur, wenn jemand darum bittet.
-        </p>
+        <p>Du kannst etwas ansprechen, das dich nach der Arbeit noch beschäftigt, oder erzählen, worüber du dich gerade freust.</p>
+        <p>Wir vereinbaren zu Beginn, dass Persönliches im Kreis bleibt. Wer spricht, kann ausreden. Einen Rat geben wir nur, wenn jemand darum bittet.</p>
       </Prose>
     )}
     <div class="mt-10 border-l-4 border-accent pl-5">
