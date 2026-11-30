@@ -3,10 +3,10 @@
  * The fire circle: a wide evening plain with a fire in the middle and men sitting
  * in a circle around it; the place at the front stays free, for the visitor. The
  * horizon's ridges drift with the scroll (`data-ridge`), smoke rises, the flames
- * breathe, and with `sparks` embers rise from the fire (global.css, "Fire, breath
- * and land"). Decorative. With people it is never lower than a fifth of the
- * window's width: the box crops the drawing from the top, and lower than that it
- * would cut the heads of the men behind the fire. Geometry in lib/shared/fire-scene.ts.
+ * flicker, and with `sparks` embers rise from the fire (global.css, "Fire, breath
+ * and land"). Decorative. It is never lower than a fifth of the window's width:
+ * the box crops the drawing from the top, and lower than that it would cut the
+ * flames and the heads of the men behind the fire. Geometry in lib/shared/fire-scene.ts.
  */
 import { atSeat, tones, figure, figureLit, flames, freeSeat, ground, horizon, logs, seats, seatsBehind, seatsInFront, stars, stones } from '@lib/shared/fire-scene'
 
@@ -35,7 +35,7 @@ const sparkList = [
 ]
 ---
 
-<div aria-hidden="true" class:list={['relative w-full overflow-hidden', people && 'min-h-[20vw]', className]}>
+<div aria-hidden="true" class:list={['relative w-full overflow-hidden', 'min-h-[20vw]', className]}>
   <svg class="block size-full" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
     {stars.map((points) => (
       <polygon class="fill-fg-muted" opacity="0.55" points={points} />
@@ -72,8 +72,10 @@ const sparkList = [
     <g data-flame="outer">
       <polygon fill={tones.flameOuter} points={flames.outer} />
     </g>
-    <g data-flame>
+    <g data-flame="inner">
       <polygon class="fill-accent" points={flames.inner} />
+    </g>
+    <g data-flame="core">
       <polygon fill={tones.flameCore} points={flames.core} />
     </g>
     {people && (

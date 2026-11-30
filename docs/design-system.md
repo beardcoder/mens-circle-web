@@ -132,7 +132,7 @@ Physical and slow; transforms and opacity only; everything rests under reduced
 motion.
 
 - The opening arrives once on load (`data-opening`, `data-enter`).
-- The fire: sparks rise, three shards of smoke drift up, the flames breathe.
+- The fire: sparks rise, three shards of smoke drift up, the flames flicker (three layers at their own pace).
 - The breath: the pacer's hexagon and the ember segment on the curve, 10s a breath.
 - Scroll (scroll and view timelines, no script): an ember line at the left edge
   grows with the page, the horizon's ridges drift at their depth, titles and
