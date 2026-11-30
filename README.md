@@ -54,31 +54,6 @@ it in `sessions/`. In `astro dev` mails go to the terminal (EmDash's console pro
    Invite further people under Users.
 5. No scheduled task: the plugin's cron runs inside the server.
 
-### Moving from the old database
-
-The previous backend kept its data in `/data/mens-circle.db`. Once, after the first
-deploy of this version:
-
-```bash
-docker exec -u bun <container> bun scripts/migrate-to-emdash.ts /data/mens-circle.db /data/migration.json
-docker exec -u bun -w /data <container> bunx --bun emdash seed /data/migration.json --database /data/emdash.db --skip-media
-```
-
-It brings over every event (descriptions become Portable Text), the registrations of
-upcoming events under their old ids (cancel links in mails already sent keep working)
-and the voices without their addresses. Waitlisted, cancelled and past registrations stay
-behind. Restart the application afterwards (the route cache still holds the empty pages).
-Keep `mens-circle.db` until the site looks right, then delete it.
-
-To bring over the registrations of recent evenings too (still inside the retention
-period), pass the first day as a third argument and seed again; events and voices that
-exist are skipped, so a second run is safe:
-
-```bash
-docker exec -u bun <container> bun scripts/migrate-to-emdash.ts /data/mens-circle.db /data/migration.json 2026-11-20
-docker exec -u bun -w /data <container> bunx --bun emdash seed /data/migration.json --database /data/emdash.db --skip-media
-```
-
 ## Operations
 
 | When (UTC)   | What                                                                                           |

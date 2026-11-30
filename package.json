@@ -20,8 +20,7 @@
     "test:browser": "bun run build && bun --no-env-file scripts/check-browser.ts",
     "brand:export": "bun scripts/brand-export.ts",
     "brand:logo": "bun scripts/brand-logo.ts",
-    "brand": "bun run brand:export && bun run brand:logo",
-    "migrate:emdash": "bun scripts/migrate-to-emdash.ts"
+    "brand": "bun run brand:export && bun run brand:logo"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

@@ -67,8 +67,7 @@ before building around them. What collections cannot do lives in the one native 
 tasks; its logic is in `lib/server/registration.ts` and `registration-tasks.ts`, written
 against `Store` (the slice of the plugin context it uses) so tests pass a fake. The
 plugin API writes no reference links, so `registrations.event` is a reference field
-without a relation (a text column holding the event id, filterable). The old database
-moves over once with `scripts/migrate-to-emdash.ts` (README).
+without a relation (a text column holding the event id, filterable).
 
 **Tests.** Nothing opens or reads on import: `loadConfig(env)` is pure. In-process tests
 pass their own env to `loadConfig` or assign `config` fields. The plugin logic is tested
@@ -193,8 +192,7 @@ every label, comparison, `.ics` and JSON-LD time comes from `lib/shared/time.ts`
 registrations of events `RETENTION_DAYS` past (≤ `DEFAULT_RETENTION_DAYS`, the number
 `/datenschutz` prints) and moves them to the trash; change the period in
 `lib/shared/retention.ts` and the policy together. Logs never carry an address
-(`logId()` in `listmonk.ts`). Beside `dist/`, the Docker image keeps the migration
-script with `seed/` and `src/lib/shared/`, `src/data/`, the mail fonts
+(`logId()` in `listmonk.ts`). Beside `dist/`, the Docker image keeps `seed/`, the mail fonts
 (`src/assets/mail`) and the production `dependencies`.
 
 **Email.** Participant mails (confirmation with the calendar link, reminder) and the

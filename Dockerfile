@@ -38,11 +38,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/server.ts ./server.ts
-# The one-off move from the old database (scripts/migrate-to-emdash.ts) and the seed it reads.
-COPY --from=build /app/scripts/migrate-to-emdash.ts ./scripts/
+# The collections EmDash applies on first start.
 COPY --from=build /app/seed ./seed
-COPY --from=build /app/src/lib/shared ./src/lib/shared
-COPY --from=build /app/src/data ./src/data
 # Read by the mail font route at request time.
 COPY --from=build /app/src/assets/mail ./src/assets/mail
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
