@@ -1,24 +1,18 @@
 /**
  * The design system's tokens, variants, surfaces and the few rules Tailwind
- * utilities cannot express. Three colours and nothing else: paper and ink, the two
- * grounds, each the other's text, and one accent, the glow in the middle of the
- * circle, for the mark, the one thing to do and what is marked. Every other tone
- * (a band, a line, quieter text) is paper and ink mixed; every ground is flat:
- * no gradient, no shadow. Titles in Cormorant (the accent phrase in italic)
- * beside calm running text (Geist); open, full-bleed grounds, lines instead of
- * boxes. docs/design-system.md describes the system.
+ * utilities cannot express. Rock, wide land, fire: stone and basalt as the
+ * grounds, each the other's text, moss for the land, one ember accent for the
+ * fire, the one thing to do and what is marked. Every other tone is mixed from
+ * these; every ground is flat: no gradient, no glow, no shadow. Titles in Big
+ * Shoulders Display (tall, condensed, heavy) beside Public Sans; straight edges,
+ * cut corners and diagonal section edges, thick rules instead of boxes.
+ * docs/design-system.md describes the system.
  */
 
 /* ── Variants ─────────────────────────────────────────────────────────────── */
 
 /* The mode toggle picks its label from the mode the boot script resolved. */
 @custom-variant dark (&:where([data-mode-resolved='dark'], [data-mode-resolved='dark'] *));
-
-/* On a page that opens on the dark ground (`data-over-hero` on the bar, set by
-   the page): the header starts clear with light text over it. An attribute, not
-   `body:has([data-hero])`: that would restyle the whole page whenever nodes are
-   added to it (the parser, an island, the event dock). */
-@custom-variant over-hero (&:where([data-over-hero], [data-over-hero] *));
 
 /* Inside an open FAQ item (`AccordionItem`). */
 @custom-variant item-open (&:where(details[open] *));
@@ -46,96 +40,71 @@
   --breakpoint-nav: 68.75rem;
   --breakpoint-xl: 80rem;
 
-  /* Colour roles, built from the three primitives on :root (base layer below):
-     a role is paper, ink, the accent, or paper and ink mixed. `light-dark()`
-     follows the page's color-scheme; the dark ground re-declares the roles. */
-  --color-ground: light-dark(var(--p-paper), color-mix(in srgb, var(--p-paper) 4%, var(--p-ink))); /* the page */
-  --color-ground-alt: light-dark(
-    color-mix(in srgb, var(--p-ink) 6%, var(--p-paper)),
-    color-mix(in srgb, var(--p-paper) 9%, var(--p-ink))
-  ); /* a quiet band */
-  --color-surface: light-dark(var(--p-paper), color-mix(in srgb, var(--p-paper) 4%, var(--p-ink))); /* the ground of the current block */
+  /* Colour roles, built from the primitives on :root (base layer below): a role
+     is a primitive or two of them mixed. `light-dark()` follows the page's
+     color-scheme; the dark ground re-declares the roles. */
+  --color-ground: light-dark(var(--p-paper), color-mix(in srgb, var(--p-ink) 70%, var(--p-char))); /* the page */
+  --color-ground-alt: light-dark(color-mix(in srgb, var(--p-ink) 5%, var(--p-paper)), color-mix(in srgb, var(--p-paper) 4%, var(--p-ink))); /* the stone band */
+  --color-surface: light-dark(var(--p-paper), color-mix(in srgb, var(--p-ink) 70%, var(--p-char))); /* the ground of the current block */
   --color-fg: light-dark(var(--p-ink), var(--p-paper));
-  --color-fg-soft: light-dark(
-    color-mix(in srgb, var(--p-ink) 84%, var(--p-paper)),
-    color-mix(in srgb, var(--p-paper) 84%, var(--p-ink))
-  ); /* running text */
+  --color-fg-soft: light-dark(color-mix(in srgb, var(--p-ink) 90%, var(--p-paper)), color-mix(in srgb, var(--p-paper) 90%, var(--p-ink))); /* running text */
   --color-fg-muted: light-dark(
-    color-mix(in srgb, var(--p-ink) 66%, var(--p-paper)),
-    color-mix(in srgb, var(--p-paper) 66%, var(--p-ink))
-  ); /* secondary information */
-  /* The one accent, the same on every ground: the mark, the one thing to do, the
-     italic phrase of a title, an index number, a link's underline, the focus ring.
-     Large or drawn only (3:1); never the colour of small text. */
+    color-mix(in srgb, var(--p-ink) 72%, var(--p-paper)),
+    color-mix(in srgb, var(--p-paper) 68%, var(--p-ink))
+  ); /* notes, captions */
+  /* The ember, the same on every ground: the fire, the one thing to do, numerals,
+     strike marks, the focus ring. Large or drawn only (3:1); never small text. */
   --color-accent: var(--p-accent);
-  --color-accent-strong: color-mix(in srgb, var(--p-accent) 86%, var(--p-paper)); /* the filled button under the pointer */
-  --color-on-accent: var(--p-ink); /* the label on the accent */
-  /* Lines: `line` parts things quietly and never alone outlines a control;
-     `line-bold` outlines inputs and controls (3:1). */
-  --color-line: light-dark(
-    color-mix(in srgb, var(--p-ink) 13%, transparent),
-    color-mix(in srgb, var(--p-paper) 14%, transparent)
-  );
-  --color-line-strong: light-dark(
-    color-mix(in srgb, var(--p-ink) 24%, transparent),
-    color-mix(in srgb, var(--p-paper) 24%, transparent)
-  );
-  --color-line-bold: light-dark(
-    color-mix(in srgb, var(--p-ink) 50%, var(--p-paper)),
-    color-mix(in srgb, var(--p-paper) 50%, var(--p-ink))
-  );
-  --color-overlay: color-mix(in srgb, var(--p-ink) 60%, transparent); /* behind a dialog */
-  /* A refusal, always with words and a mark: the accent, deepened until it reads as small text. */
-  --color-danger: light-dark(
-    color-mix(in srgb, var(--p-accent) 70%, var(--p-ink)),
-    color-mix(in srgb, var(--p-accent) 78%, var(--p-paper))
-  );
+  --color-accent-strong: color-mix(in srgb, var(--p-accent) 88%, var(--p-paper)); /* a lighter ember under the pointer */
+  --color-on-accent: var(--p-char); /* the label on the ember: deeper than ink, which reads only 4.2:1 there */
+  /* A text link: the ember deepened until it reads as small text. */
+  --color-link: light-dark(color-mix(in srgb, var(--p-accent) 66%, var(--p-ink)), color-mix(in srgb, var(--p-accent) 62%, var(--p-paper)));
+  /* Lines: `line` parts things quietly; `line-bold` is the thick rule and the
+     outline of a control (3:1). */
+  --color-line: light-dark(color-mix(in srgb, var(--p-ink) 18%, transparent), color-mix(in srgb, var(--p-paper) 16%, transparent));
+  --color-line-strong: light-dark(color-mix(in srgb, var(--p-ink) 32%, transparent), color-mix(in srgb, var(--p-paper) 30%, transparent));
+  --color-line-bold: light-dark(var(--p-ink), var(--p-paper));
+  --color-moss: light-dark(var(--p-moss), color-mix(in srgb, var(--p-moss) 70%, var(--p-paper))); /* the land in drawings, quiet lines on the dark ground */
+  --color-overlay: color-mix(in srgb, var(--p-char) 70%, transparent); /* behind a dialog */
+  /* A refusal, always with words and a mark: the ember, deepened. */
+  --color-danger: light-dark(color-mix(in srgb, var(--p-accent) 60%, var(--p-ink)), color-mix(in srgb, var(--p-accent) 50%, var(--p-paper)));
   --color-paper: var(--p-paper); /* the light text over the dark opening, where the bar lies on it */
 
   /* Fonts — loaded by the Astro Fonts API (astro.config.mjs). */
-  --font-sans: var(--font-geist);
-  --font-display: var(--font-cormorant); /* Cormorant, variable: weight 500–700, upright and italic, lining figures */
-  --font-display--font-feature-settings: 'lnum';
+  --font-sans: var(--font-public-sans);
+  --font-display: var(--font-big-shoulders); /* Big Shoulders Display, variable: 800 for titles, 900 for the opening */
 
   /* Type scale. Small sizes for labels and data, the reading size, then the
      titles by role: `sub` (subheadings), `section` (section titles), `page` (a
-     sub-page's title), `hero` (the home statement) and `poster` (one word or
-     number, as on a poster). Titles are Cormorant 500, the hero and the poster word
-     600; it is a light, narrow face with a small x-height, so its sizes run a step
-     larger than a sturdier serif's would. Figures lining (`lnum`). */
+     sub-page's title), `hero` (the home statement, upper case) and `poster` (one
+     line across the window). Titles are Big Shoulders Display 800, a tall,
+     condensed face, so its sizes run large and its lines tight. */
   --text-xs: 0.8125rem; /* 13px: the small print */
   --text-xs--line-height: 1.45;
-  --text-sm: 0.875rem; /* 14px: labels, hints, captions */
+  --text-sm: 0.9375rem; /* 15px: labels, hints, captions */
   --text-sm--line-height: 1.5;
-  --text-base: 1rem; /* 16px: controls, data, buttons */
-  --text-base--line-height: 1.55;
-  --text-md: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem); /* 17–19px: running text */
-  --text-md--line-height: 1.65;
-  --text-lg: clamp(1.125rem, 1.04rem + 0.35vw, 1.3125rem); /* 18–21px: a lead */
-  --text-lg--line-height: 1.55;
-  --text-xl: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem); /* 18–22px: FAQ questions, data values */
-  --text-xl--line-height: 1.4;
-  --text-quote: clamp(1.75rem, 1.45rem + 1.2vw, 2.625rem); /* 28–42px: one short quote */
-  --text-quote--line-height: 1.2;
-  --text-quote--letter-spacing: -0.01em;
-  --text-sub: clamp(1.625rem, 1.4rem + 0.9vw, 2.25rem); /* 26–36px */
-  --text-sub--line-height: 1.15;
-  --text-sub--letter-spacing: -0.01em;
-  --text-section: clamp(2.25rem, 1.4rem + 3.4vw, 4.5rem); /* 36–72px: a section's title */
-  --text-section--line-height: 1.02;
-  --text-section--letter-spacing: -0.015em;
-  --text-page: clamp(2.75rem, 1.6rem + 4.6vw, 6rem); /* 44–96px: a sub-page's title */
-  --text-page--line-height: 0.98;
-  --text-page--letter-spacing: -0.02em;
-  --text-hero: clamp(3rem, 1.6rem + 5.2vw, 5.625rem); /* 48–90px: the home statement */
-  --text-hero--line-height: 0.96;
-  --text-hero--letter-spacing: -0.02em;
-  --text-index: clamp(3rem, 1.9rem + 4.4vw, 6.5rem); /* 48–104px: an index number in the margin */
-  --text-index--line-height: 0.9;
-  --text-index--letter-spacing: -0.04em;
-  --text-poster: clamp(4.5rem, 1.4rem + 12.4vw, 13.5rem); /* 72–216px: one poster word or number */
-  --text-poster--line-height: 0.86;
-  --text-poster--letter-spacing: -0.05em;
+  --text-base: 1rem; /* 16px: controls, data */
+  --text-base--line-height: 1.5;
+  --text-md: 1.125rem; /* 18px: running text */
+  --text-md--line-height: 1.55;
+  --text-lg: clamp(1.25rem, 1.15rem + 0.4vw, 1.375rem); /* 20–22px: a lead */
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.25rem; /* 20px: FAQ questions, data values */
+  --text-xl--line-height: 1.25;
+  --text-quote: clamp(1.75rem, 1.2rem + 2.2vw, 3rem); /* 28–48px: one short quote */
+  --text-quote--line-height: 1.02;
+  --text-sub: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem); /* 28–40px */
+  --text-sub--line-height: 1;
+  --text-section: clamp(2.6rem, 1.4rem + 4.8vw, 5.5rem); /* 42–88px: a section's title */
+  --text-section--line-height: 0.92;
+  --text-page: clamp(2.6rem, 1.3rem + 5.6vw, 5.25rem); /* 42–84px: a sub-page's title */
+  --text-page--line-height: 1;
+  --text-hero: clamp(3.4rem, 0.8rem + 10.4vw, 11rem); /* 54–176px: the home statement, upper case */
+  --text-hero--line-height: 1.04;
+  --text-index: clamp(5rem, 2rem + 11vw, 15rem); /* 80–240px: a numeral, a step or a letter */
+  --text-index--line-height: 0.8;
+  --text-poster: clamp(2.75rem, 0.5rem + 10.5vw, 12.5rem); /* 44–200px: one line across the window */
+  --text-poster--line-height: 0.9;
 
   /* Space. `section` the vertical space of a section, `band` that of a compact
      band, `group` from an explanation to the module after it, `grid` the column
@@ -152,20 +121,17 @@
   --spacing-header: 4.5rem; /* the fixed bar, 72px */
   --spacing-clearance: 6rem; /* the bar plus air, for anchors and sticky columns */
 
-  /* 1200px of content between the side margins: every section, the header and the
-     footer share these edges. */
-  --container-page: calc(75rem + 2 * var(--space-gutter));
+  /* 1280px of content between the side margins: every section, the header and the
+     footer share these edges. `--edge` (on :root) is the distance from the content
+     to the window's edge, for what breaks out. */
+  --container-page: calc(80rem + 2 * var(--space-gutter));
   --container-form: 42rem; /* a form's column */
   --container-column: 45rem; /* a reading column (legal pages, essays) */
   --container-measure: 38rem; /* a line of running text, ~62 characters */
 
-  /* Open and square: grounds, bands, the registration and the map have no radius.
-     `full` is what you press (buttons, chips, toggles) and the circle; single-line fields are pills too.
-     Multiline fields and dialogs use `xl`. No rounded card on a
-     public page. */
-  --radius-md: 0.5rem;
-  --radius-xl: 1.75rem;
-  --radius-2xl: 2.5rem;
+  /* Straight edges: no radius anywhere. What you press and the photographs are
+     cut at one corner instead (`cut` and `cut-lg` below). */
+  --radius-none: 0; /* the one radius */
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* For what leaves: a slow start, then away (the page a transition leaves behind). */
@@ -272,17 +238,41 @@
 @utility surface-dark {
   --color-surface: var(--p-ink);
   --color-fg: var(--p-paper);
-  --color-fg-soft: color-mix(in srgb, var(--p-paper) 84%, var(--p-ink));
-  --color-fg-muted: color-mix(in srgb, var(--p-paper) 66%, var(--p-ink));
-  --color-line: color-mix(in srgb, var(--p-paper) 14%, transparent);
-  --color-line-strong: color-mix(in srgb, var(--p-paper) 24%, transparent);
-  --color-line-bold: color-mix(in srgb, var(--p-paper) 50%, var(--p-ink));
-  --color-danger: color-mix(in srgb, var(--p-accent) 78%, var(--p-paper));
+  --color-fg-soft: color-mix(in srgb, var(--p-paper) 90%, var(--p-ink));
+  --color-fg-muted: color-mix(in srgb, var(--p-paper) 68%, var(--p-ink));
+  --color-link: color-mix(in srgb, var(--p-accent) 62%, var(--p-paper));
+  --color-line: color-mix(in srgb, var(--p-paper) 16%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--p-paper) 30%, transparent);
+  --color-line-bold: var(--p-paper);
+  --color-moss: color-mix(in srgb, var(--p-moss) 70%, var(--p-paper));
+  --color-danger: color-mix(in srgb, var(--p-accent) 50%, var(--p-paper));
   color-scheme: dark;
   color: var(--color-fg);
   background-color: var(--color-surface);
 }
 
+/* Cut corners: buttons at 0.7rem, photographs and slabs at 2.5rem. */
+@utility cut {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.7rem), calc(100% - 0.7rem) 100%, 0 100%);
+}
+
+@utility cut-lg {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2.5rem), calc(100% - 2.5rem) 100%, 0 100%);
+}
+
+/* Diagonal section edges: the section climbs over the one before it. Its own
+   space (`py-section`) starts below the edge. */
+@utility cut-up {
+  clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+  margin-top: calc(var(--cut) * -1);
+  padding-top: calc(var(--cut) + var(--spacing-section));
+}
+
+@utility cut-down {
+  clip-path: polygon(0 0, 100% var(--cut), 100% 100%, 0 100%);
+  margin-top: calc(var(--cut) * -1);
+  padding-top: calc(var(--cut) + var(--spacing-section));
+}
 /* ── Base ─────────────────────────────────────────────────────────────────── */
 
 @layer base {
@@ -290,47 +280,52 @@
     /* `data-mode` absent follows the OS; "light"/"dark" pins it (Layout.astro). */
     color-scheme: light dark;
 
-    /* The primitives: three colours. Paper and ink are the two grounds and each
-       other's text; the accent is the glow in the middle of the circle. Nothing
-       else has a hex: every other tone is mixed from these (the roles in @theme).
-       Every text pair is ≥ 4.5:1, every control line and the accent ≥ 3:1
+    /* The primitives. Stone (paper) and basalt (ink) are the two grounds and each
+       other's text; char is the deepest basalt (the label on the ember, the dark
+       mode's page); moss is the land; the ember is the fire. Nothing else has a
+       hex: every other tone is mixed from these (the roles in @theme). Every text
+       pair is ≥ 4.5:1, every control line and the ember ≥ 3:1
        (tests/contrast.test.ts). */
-    --p-paper: #f4f1ea;
-    --p-ink: #141210;
-    --p-accent: #c8603a;
+    --p-paper: #efece6;
+    --p-ink: #1a1d1c;
+    --p-char: #0b0d0c;
+    --p-moss: #3b4a3a;
+    --p-accent: #e2491b;
 
-    /* Space per width. The content's edge sits 28 / 40 / 56px from the window in
-       every section; grounds run from edge to edge. Sections 88px on phones, 144px
-       on the desktop: room to breathe. Cards 24 → 32px inside, the registration
-       panel 28 → 48px. */
-    --space-gutter: 1.75rem;
-    --space-section: 5.5rem;
-    --space-band: 3.5rem;
+    /* The height of a diagonal section edge. */
+    --cut: clamp(1.25rem, 4vw, 4.5rem);
+    /* From the content's edge to the window's, for what breaks out. */
+    --edge: max(var(--space-gutter), calc((100vw - 80rem) / 2));
+
+    /* Space per width. Sections 56px on phones, 128px on the desktop: wide and
+       open. */
+    --space-gutter: 1.25rem;
+    --space-section: 3.5rem;
+    --space-band: 3rem;
     --space-group: 2.5rem;
     --space-grid: 2rem;
     --space-card: 1.5rem;
-    --space-panel: 1.75rem;
+    --space-panel: 1.5rem;
 
     @media (width >= 48rem) {
       --space-gutter: 2.5rem;
-      --space-section: 7rem;
+      --space-section: 6rem;
       --space-band: 4rem;
       --space-group: 3rem;
-      --space-card: 1.75rem;
-      --space-panel: 2.5rem;
+      --space-grid: 3rem;
+      --space-card: 2rem;
+      --space-panel: 2rem;
     }
 
     @media (width >= 64rem) {
-      --space-section: 9rem;
+      --space-gutter: 4rem;
+      --space-section: 8rem;
       --space-band: 5rem;
       --space-group: 4rem;
-      --space-card: 2rem;
-      --space-panel: 3rem;
     }
 
     @media (width >= 80rem) {
-      --space-gutter: 3.5rem;
-      --space-grid: 3rem;
+      --space-gutter: 5rem;
     }
   }
 
@@ -367,7 +362,7 @@
     overflow-x: clip;
     font-family: var(--font-sans);
     font-size: var(--text-md);
-    line-height: 1.65;
+    line-height: 1.55;
     color: var(--color-fg);
     background-color: var(--color-ground);
     font-kerning: normal;
@@ -375,7 +370,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Titles in Cormorant 500 with lining figures; sizes come from the components.
+  /* Titles in Big Shoulders Display 800, tight; sizes come from the components.
      Plain selectors, not :where(): preflight's `font-weight: inherit` on headings
      has element specificity and would win over a zero-specificity rule. */
   h1,
@@ -385,15 +380,10 @@
   h5,
   h6 {
     font-family: var(--font-display);
-    font-feature-settings: 'lnum';
-    font-weight: 500;
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: 0.005em;
     text-wrap: balance;
-  }
-
-  /* A highlighted phrase in a title: Cormorant's italic, in the accent. */
-  :where(h1, h2, h3) em {
-    font-style: italic;
-    color: var(--color-accent);
   }
 
   p {
@@ -411,7 +401,7 @@
 
   /* The focus ring: the accent, offset, on every ground. */
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 3px solid var(--color-accent);
     outline-offset: 3px;
   }
 

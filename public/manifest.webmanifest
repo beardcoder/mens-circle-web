@@ -56,6 +56,6 @@
     "scope": "/",
     "start_url": "/",
     "display": "standalone",
-    "theme_color": "#130e0a",
-    "background_color": "#130e0a"
+    "theme_color": "#1a1d1c",
+    "background_color": "#1a1d1c"
 }

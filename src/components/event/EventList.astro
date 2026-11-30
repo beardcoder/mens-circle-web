@@ -32,32 +32,20 @@ const whatsapp = site.whatsappCommunityLink
   innerClass="grid items-start gap-x-grid gap-y-12 lg:grid-cols-12"
 >
   <div class="min-w-0 lg:col-span-6">
-    <h2
-      id="termine-liste-title"
-      class="text-sub text-fg"
-    >
+    <h2 id="termine-liste-title" class="text-section">
       Kommende Termine
     </h2>
     {events?.events.length ? (
-      <ul
-        role="list"
-        class="mt-10 grid gap-y-20"
-      >
+      <ul role="list" class="mt-8 grid gap-y-16 border-t-4 border-line-bold pt-8">
         {events.events.map((event, i) => (
           <li>
-            <EventSummary
-              view={{ ...event.view, kicker: i === 0 ? 'Nächster Termin' : 'Weiterer Termin' }}
-              location="event-landing"
-            />
+            <EventSummary view={{ ...event.view, kicker: i === 0 ? 'Nächster Termin' : 'Weiterer Termin' }} location="event-landing" />
           </li>
         ))}
       </ul>
     ) : (
       <div class="mt-6">
-        <EventAvailability
-          data={events}
-          location="event-landing"
-        />
+        <EventAvailability data={events} location="event-landing" />
       </div>
     )}
   </div>
@@ -67,34 +55,15 @@ const whatsapp = site.whatsappCommunityLink
     aria-labelledby="benachrichtigung-title"
     class="scroll-mt-(--spacing-clearance) max-lg:mt-8 lg:sticky lg:top-(--spacing-clearance) lg:col-span-5 lg:col-start-8"
   >
-    <h2
-      id="benachrichtigung-title"
-      class="text-sub text-fg"
-    >
+    <h2 id="benachrichtigung-title" class="text-section">
       Termine per E-Mail erhalten
     </h2>
-    <p class="mt-3 text-base text-fg-soft">
-      Du bekommst eine kurze Nachricht, sobald ein neuer Termin feststeht. Mehr wird über diesen Verteiler nicht verschickt.
-    </p>
-    <NewsletterForm
-      id="event-newsletter"
-      context={{ page: 'event-landing' }}
-      class="mt-6"
-    />
+    <p class="mt-4 text-md">Du bekommst eine kurze Nachricht, sobald ein neuer Termin feststeht. Mehr wird über diesen Verteiler nicht verschickt.</p>
+    <NewsletterForm id="event-newsletter" context={{ page: 'event-landing' }} class="mt-6" />
     {whatsapp && (
-      <p
-        class="mt-8 text-base text-fg-soft"
-        id="whatsapp-community"
-      >
+      <p class="mt-8" id="whatsapp-community">
         Lieber zwischendurch austauschen? Es gibt außerdem eine{' '}
-        <a
-          class={link}
-          href={whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-umami-event="whatsapp-click"
-          data-umami-event-type="community-join"
-        >
+        <a class={link} href={whatsapp} target="_blank" rel="noopener noreferrer" data-umami-event="whatsapp-click" data-umami-event-type="community-join">
           WhatsApp-Gruppe
           <span class="sr-only"> (öffnet WhatsApp in einem neuen Tab)</span>
         </a>

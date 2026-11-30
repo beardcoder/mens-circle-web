@@ -173,9 +173,8 @@ and `sizes`), `position` for the crop, Tailwind for the box (`image.responsiveSt
 stays off). Photos live in `src/assets/images/`. SSR pages never use `<Image />`: it
 would run sharp per request through `/_image`, which the middleware answers with 404 in
 production. The home page uses pre-sized files beside the original with a written
-`srcset`: the opening's photograph (`markus-kreis-{480,720,960}.avif`, square, AVIF q52)
-and Markus's avatar (`markus-avatar-192.webp`); regenerate them when the photo
-changes. Sharp is a build-time dev
+`srcset`: Markus's photograph (`markus-kreis-{480,720,960}.avif`, square, AVIF q52);
+regenerate them when the photo changes. Sharp is a build-time dev
 dependency. All events use `/images/og-default.png`.
 
 **Cron.** The plugin's cron, in process (EmDash's scheduler, UTC; scheduled on
@@ -205,9 +204,9 @@ listmonk keeps only the newsletter (sign-up form, double opt-in, campaigns); its
 campaign template is versioned in `listmonk-templates/` (edit there, paste into
 listmonk). Mail colours come from `lib/shared/brand.ts`, which `tests/brand.test.ts`
 holds equal to the `--p-*` primitives and to every hex in both template folders. The
-brand name comes from `src/data/site.json` only. The templates load the mail mark from
-`/images/logo-mail.png` by URL; mails already sent still load `/images/logo-flame.png`,
-so keep both files.
+brand name comes from `src/data/site.json` only. The templates show the word mark only
+and load Big Shoulders Display and Public Sans from `/fonts/mail/`; mails already sent
+still load `/images/logo-mail.png` and `/images/logo-flame.png`, so keep both files.
 
 **Map.** The BayernAtlas web component (`<bayern-atlas>`, `atlas.bayern.de/wc.js`,
 an iframe; keyless). Its script loads only near the viewport, as a classic script:
@@ -221,7 +220,8 @@ tokens, variants, surfaces and keyframes; `global.css` (public, one shared hashe
 is the entry. It reads classes from `src/` only (`source('..')`, so words in docs, mail
 templates and tests never become utilities) and skips server-only code and the plugin
 with `@source not`; EmDash's admin brings its own styles. Printing a page of the site (`@media print`) lives in `global.css`.
-Reading text stays sharp as the page scrolls. The two scroll-linked bars use CSS view
+Reading text stays sharp as the page scrolls. Everything tied to the scroll (the
+ember line, the horizon's drift, the reveal, the event dock) uses CSS scroll and view
 timelines (`animation-timeline`); the FAQ is native `<details>`; no animation
 script ships to the browser. The opening, page transitions, loops and
 state transitions are the theme's own keyframes and `--animate-*` tokens (`rise`,
@@ -235,134 +235,73 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
 
 ## Design
 
-- `docs/design-system.md` is the reference. The idea: the circle of chairs. A centre, things turned towards
-  each other, much air; poster-sized type where the site invites, calm reading where
-  it explains. The look is three colours and nothing else: paper (`#F4F1EA`) and
-  ink (`#141210`), the two grounds and each other's text, and one accent
-  (`#C8603A`, the glow in the middle of the circle: the mark, the one action, the
-  italic phrase, an index number, a link's underline). Every other tone is paper
-  and ink mixed (`color-mix`); every ground is flat, no gradient and no
-  shadow, with one exception: the home opening, where four pale circles of the accent
-  drift over the ink (`data-hero-glow`). Cormorant with its italic. Open and
-  full-bleed: grounds from edge to edge, content between lines, no rounded card.
-  The circle is the one motif, in four
-  forms: the mark, the seat ring, the stamp, the index number. Same function, same
-  component.
-- Stance and voice (design-system.md): the page acts like a circle leader who holds
-  the space instead of performing. Quiet, the frame visible (course, five
-  agreements, consent, no therapy), grounded, open to every man. Copy: "du", plain
-  German, no jargon, no "brother" tone, no promises of healing; no dashes for effect,
-  slogan contrasts, triads or therapy phrases; each point once per page.
-- Colours are roles (`ground`, `ground-alt`, `fg`, `fg-soft`, `fg-muted`,
-  `line`, `line-strong`, `line-bold`, `accent`, `accent-strong` (the filled
-  button under the pointer), `on-accent`, `danger` for a refusal only); the three
-  hex primitives (`--p-paper`, `--p-ink`, `--p-accent`) live on `:root` only,
-  mirrored in `lib/shared/brand.ts` (`tests/brand.test.ts`), never in markup.
-  Never add a fourth hex: a new tone is a mix of these. The accent is one hex on
-  every ground and holds 3:1, so it is large or drawn, never the colour of small
-  text: a link is the text's colour on an accent underline, a filled button the
-  accent under an ink label. Day and night follow the system
-  (`light-dark()`); `ModeToggle` pins Auto · Hell · Dunkel as `data-mode`
-  (`mc-appearance`). Every text pair ≥ 4.5:1 on every ground in both modes, control
-  lines and the accent ≥ 3:1 (`tests/contrast.test.ts`, read from `theme.css`);
-  `line` never outlines a control alone. Check new pairs in both modes.
-- Grounds: `Section ground` is `default` (paper), `alt` (the band, paper with a
-  little ink: facts, course, dates) or `dark`
-  (`surface-dark`, ink in both modes, flat; it re-declares the roles with their
-  night values: opening, agreements, voices, registration,
-  menu, last band, footer). The site has these three grounds. Grounds
-  run from edge to edge; `Section` clips horizontally what bleeds.
-- Type: Cormorant variable, upright and italic (`font-display`, two files in
-  `src/assets/fonts/`, local provider, from weight 500, figures lining via `lnum`;
-  both faces `font-display: optional` with every file preloaded, never `swap` or
-  `block`: a font arriving after the first paint re-lays the page out and flickers)
-  for titles, dates, numbers, poster words; a light, narrow face, so its sizes run
-  a step larger; Geist (`font-sans`, static regular and semibold) for text,
-  navigation, forms, data. Role tokens
-  `text-poster`, `text-hero`, `text-index`, `text-page`, `text-section`, `text-sub`,
-  `text-quote`, `text-md` (body), `text-base` (controls). `<em>` in
-  a title is Cormorant's italic in the accent. Labels in sentence
-  case. Running text on `max-w-measure`. A dash in running copy is bound to the word
-  before it (`\u00a0–`).
-- The four moves, the only ways to break the 12-column grid, each at most once per
-  section: the margin column (`margin` recipes in `lib/ui.ts`: side 1–3, content
-  4–12, reading 4–10, a crossing title 1–10), the overlap (an opening's poster line
-  across the foot of its photograph, where the photograph has run into the
-  ground), the bleed (a photograph, the stamp or a ground runs to the window's
-  edge) and the poster word (`Poster`, one per screen). Never: staircases,
-  rotation, shadows, boxes or cards around content, text over a face, the sky or a
-  busy part of a photograph.
-- Shapes: open and square. Grounds, bands, the registration and the map have no
-  radius. `rounded-full` for what you press and for circles (people's photographs,
-  seat ring, stamp, avatar); single-line fields are pills at the buttons' heights; textareas use `rounded-xl`;
-  only what floats (a dialog) takes `rounded-xl`. No rounded
-  cards on public pages: facts, FAQ and voices are rows between
-  lines. No shadow anywhere; what floats has a line and the dimmed page behind it. Images: a photograph has no
-  frame, it runs to the window's edge and softly into the ground
-  (`data-hero-frame`); a small portrait stands in a circle; no caption.
-- Skills are vendored in `.claude/skills/` (sources in `skills-lock.json`):
-  `web-design-engineer`, `tailwind-animations` and the three animation skills named
-  under Motion.
-- Against the generated look (the `web-design-engineer` skill's failure patterns,
-  `skills-lock.json`): no label above every heading (`Eyebrow` only where it adds the
-  place or the kind of page), no decorative numbers, no drawn shape standing in for
-  a picture (no empty rings), no gradient, glow or texture on a ground but the home opening's glows, one label for one action, nothing invented.
-- Shared components: `EventSummary` (every date: date, facts, `SeatRing`, action;
-  fed by `lib/shared/event-status.ts`), `SeatRing` (`lib/shared/seats.ts`:
-  `seatFill`, `seatDots`), `Stamp`, `Lockup` (`src/components/brand/`), `PageIntro`,
-  `SectionHead`, `Poster`, `Index`, `Eyebrow`, `Fact`, `Button`, `Field` + `FormStatus`,
-  `TestimonialList`, `Accordion`. Use them; do not restyle a copy.
-- Home: the dark opening, one screen tall on desktop, set like a poster and without a picture
-  (four pale circles of the accent on the ink, high and to the right, drifting:
-  `data-hero-glow` in `Hero.astro`, its rules and keyframes `glow-a` to `glow-d` in
-  `global.css`, "The opening"; the statement at poster size across the whole
-  width, on plain ink, so keep the glows out of its lower left where the accent
-  phrase stands; under it one row on the grid: explanation and the one action on
-  the left, the next date as open lines on the right; the bar's action outlined
-  over it; on phones date, time and place precede the action), Markus with a short introduction and portrait, intro
-  (one opening question in the margin, four facts and a short closing line), course (four stages along
-  a vertical line on the band), agreements (the confidentiality pledge and short paragraphs on dark),
-  voices (published quotes in full, a compact link while empty), FAQ, the next evening (`#termine`), staying in touch (dark, the stamp), the footer.
-  Open and wide: no box or card on a public page, the opening included.
-- Sub-pages open with `PageIntro`: on paper with the stamp, or, given a photograph
-  (the personal page), as the home page's poster opening on the dark ground (`overHero`
-  on the layout). Section titles are `text-section` everywhere on the home page.
-- Header 72px: links from `nav`, one action; over the home opening clear with light
-  text until the page moves (`data-scrolled`), then the opaque page ground. The phone menu is a native modal `<dialog>` on
-  the dark ground, opening as a circle.
-- Motion (design-system.md, "Motion"): calm, and every piece has a reason. What
-  moves: the change of page, a fade and nothing else (cross-document view
-  transitions, `@view-transition`); every page's opening arriving once on load, in about a
-  second (`data-opening`: the title's words rise, the lead, actions and date fade
-  up, a photograph settles from 1.05 and is never hidden: it is the LCP; CSS
-  only, `global.css`, "The opening"; the seat ring's taken chairs fill in); the home opening's four pale circles drifting (`glow-a` to `glow-d`, translate and scale on layers of their own); the stamp's ring of words turning
-  once in two minutes; the mark turning a quarter when the logo is hovered; what
-  answers the hand (buttons press to 0.97 in 150ms, links, the native `<details>`
-  of the FAQ unfolding and fading, the phone menu, the calendar popover growing
-  from 0.97); what answers a form (its result and a field's message arrive 4px up
-  via `@starting-style`; after a registration the next free chair of the seat ring
-  is taken, `form:success`); the change of colour mode (a same-document view
-  transition); and two bars whose place depends on the scroll (the event page's
-  dock, the phone `ActionBar`: view timelines lifted by `timeline-scope` on `body`,
-  an observer and a CSS transition where those are missing). Build motion with the
-  vendored skills (`animate`, `animation-performance`,
-  `find-animation-opportunities`, refined for Astro and vanilla CSS/JS, and
-  `tailwind-animations` for the package's classes): transforms and opacity, CSS first, then WAAPI, no animation script, UI
-  under 300ms,
-  the theme's own curves. Never add: a rise or slide on arriving at a page other than its opening's one arrival, a second
-  scroll-linked effect on the same piece, pinning or scroll-jacking,
-  anything that follows the pointer, anything that starts invisible on the first
-  screen. Under reduced motion
+- `docs/design-system.md` is the reference. The idea: fire and rock. Men sit in a
+  circle by a fire on a wide evening plain, the place at the front free for the
+  visitor. Stone and basalt as the grounds, moss for the land, one ember accent;
+  tall, heavy, condensed titles on wide, open bands; thick rules instead of boxes;
+  straight edges, cut corners and diagonal section edges; breath as a visible motif
+  (four seconds in, six out). The direction came from the `mens-circle-redesign`
+  prototype (2026-11-30).
+- Voice (design-system.md): lower the threshold first (what a man does not have to
+  do), then the offer. "du", plain German, short sentences, the host in the first
+  person; Kreis, Abend, zuhören, reden, atmen, Grundregeln, Platz; never Reise,
+  Transformation, Energie, Heilung, Raum halten, Safe Space, Community; no promises,
+  never therapy; testimonials verbatim; no dashes for effect, slogan contrasts,
+  triads or therapy phrases; each point once per page.
+- Colours are roles (`ground`, `ground-alt`, `fg`, `fg-soft`, `fg-muted`, `link`,
+  `line`, `line-strong`, `line-bold`, `moss`, `accent`, `accent-strong`, `on-accent`,
+  `danger`), mixed from five primitives on `:root` only (`--p-paper #efece6`,
+  `--p-ink #1a1d1c`, `--p-char #0b0d0c`, `--p-moss #3b4a3a`, `--p-accent #e2491b`),
+  mirrored in `lib/shared/brand.ts` (`tests/brand.test.ts`), never in markup. The
+  fire circle drawing alone keeps its land palette in `fire-scene.ts` and
+  `FireCircle.astro`. The ember is large or drawn (≥ 3:1), never small text: small
+  links are `link`; the label on the ember is `char`. Every text pair ≥ 4.5:1 on
+  every ground in both modes, control lines and the ember ≥ 3:1
+  (`tests/contrast.test.ts`). Day and night follow the system (`light-dark()`);
+  `ModeToggle` pins Auto · Hell · Dunkel. Grounds are flat: no gradient, glow,
+  texture or shadow.
+- Grounds: `Section ground` is `default` (stone), `alt` (the stone band) or `dark`
+  (`surface-dark`, basalt in both modes). `Section cut="up" | "down"` gives the
+  diagonal top edge; alternate grounds along the page.
+- Type: Big Shoulders Display (`font-display`, 800; the home statement 900 in upper
+  case) and Public Sans (`font-sans`), both variable in `src/assets/fonts/`, local
+  provider, preloaded, `font-display: optional` (never `swap` or `block`). Roles
+  `text-hero`, `text-poster`, `text-page`, `text-section`, `text-sub`,
+  `text-index`, `text-quote`, `text-lg`, `text-md` (body), `text-base` (controls).
+  Upper case only in the home statement; no tracked small caps.
+- Shapes: no radius anywhere. Buttons `cut` (0.7rem corner), photographs and the
+  next-evening slab `cut-lg`; outline buttons draw their cut edge. Fields square,
+  2px `line-bold`, 3px `danger` when refused. No card or box around content: rows
+  between thick rules. No shadow.
+- Motifs, each one component: `FireCircle` (with sparks in an opening, without
+  people at a page's foot), `BreathPacer`, the strike (`data-strike`), `SeatBar`
+  (every chair a slot), `Lockup` (the word mark alone; the favicon is the breath
+  hexagon from `brand/logo/logo.svg`). Not used: mandalas, lotus, chakras, pastel
+  palettes, mountains as the main motif, stock photos.
+- Shared components: `EventSummary` (every date: date, facts, `SeatBar`, action;
+  fed by `lib/shared/event-status.ts`), `SeatBar` (`lib/shared/seats.ts`), `PageIntro`,
+  `Fact`, `Button`, `Field` + `FormStatus`, `Accordion`. Use them; do not restyle a
+  copy.
+- Home: the opening (statement, pacer, lead, two actions, the fire circle), the next
+  evening as a basalt slab over the fire's foot (`#termine`), four facts, "Das musst
+  du nicht" (`#musst-du-nicht`), "So läuft ein Abend" (`#abend`), the breath
+  (`#atmen`, dark), the ground rules (`#grundregeln`, CHAOS and the host's terms),
+  Markus (`#markus`), voices (`#stimmen`), questions (`#fragen`), the dates by mail
+  (`#benachrichtigung`), the footer.
+- Sub-pages open with `PageIntro` on the stone above a thick rule. Header 72px on
+  the stone with a thick rule: the word mark, links from `nav`, the one action. The
+  phone menu is a native modal `<dialog>` on the dark ground, opening as a circle.
+- Motion (design-system.md): physical and slow. The opening arrives once on load
+  (`data-opening`); the fire's sparks, smoke and flames and the breath loop; scroll
+  and view timelines drive the ember line, the horizon's drift and the one-time
+  reveal of titles and numerals (`data-reveal`); buttons move 2px up the diagonal;
+  the page change wipes in behind a slanted edge; after a registration the next
+  slot of the seat bar fills. Transforms and opacity only, CSS first, no animation
+  script. Never: pinning or scroll-jacking, anything that follows the pointer,
+  anything that starts invisible on the first screen. Under reduced motion
   everything rests.
-- Lighthouse on every motion change (design-system.md): CLS 0, no forced reflow,
-  only opacity and transforms move.
-  Never set a state attribute on `<html>` while the page moves; never read layout
-  or `scrollY` at load (use an `IntersectionObserver`); nothing that holds the LCP
-  waits for a script. No `content-visibility`.
-- No layout shift: summary dates wrap on narrow screens; a title's measure is in
-  `em`, never `ch`.
-- Page transitions are a native cross-document cross-fade (`@view-transition`,
-  `plus-lighter`, one duration, linear). No `:has()` on `body` or `html`.
+- Lighthouse on every motion change: CLS 0, no forced reflow. Never read layout or
+  `scrollY` at load. No `content-visibility`. No `:has()` on `body` or `html`.
 - Styles live in the component's markup as utilities. `global.css` is one stylesheet
   for every public page, so keep one-off arbitrary values few.
 - A token carries a trailing comment in `theme.css` (the token export reads it).

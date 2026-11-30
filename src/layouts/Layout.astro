@@ -13,11 +13,9 @@ import { bootScript, fontScript, speculationRules } from '../scripts/inline'
 type Props = ComponentProps<typeof SeoHead> & {
   headerEventTime?: ComponentProps<typeof Header>['eventTime']
   headerAction?: ComponentProps<typeof Header>['action']
-  /** The page opens on the dark ground (the home opening): the bar starts clear over it. */
-  overHero?: boolean
 }
 
-const { headerAction, headerEventTime, overHero = false, ...props } = Astro.props;
+const { headerAction, headerEventTime, ...props } = Astro.props
 ---
 
 <!doctype html>
@@ -27,9 +25,9 @@ const { headerAction, headerEventTime, overHero = false, ...props } = Astro.prop
     {/* Viewport and title first, then the scripts that must run before the first paint. */}
     <SeoHead {...props} />
     <script is:inline set:html={bootScript} />
-    {/* Both upright faces are in the first viewport; the italic loads when used. */}
-    <Font cssVariable="--font-cormorant" preload />
-    <Font cssVariable="--font-geist" preload />
+    {/* Both faces are in the first viewport. */}
+    <Font cssVariable="--font-big-shoulders" preload />
+    <Font cssVariable="--font-public-sans" preload />
     <script is:inline set:html={fontScript} />
     <script is:inline type="speculationrules" set:html={speculationRules} />
   </head>
@@ -38,14 +36,14 @@ const { headerAction, headerEventTime, overHero = false, ...props } = Astro.prop
         takes the focus there, so the next Tab starts at the top (BackToTop.astro). */}
     <span id="top" tabindex="-1"></span>
 
-    <a
-      href="#main"
-      class="fixed -top-full left-4 z-50 rounded-full bg-accent px-5 py-3 text-base font-semibold text-on-accent transition-[top] duration-180 focus:top-2 print:hidden"
-    >
+    <a href="#main" class="fixed -top-full left-4 z-50 bg-fg px-5 py-3 text-base font-bold text-surface transition-[top] duration-180 focus:top-2 print:hidden">
       Zum Inhalt springen
     </a>
 
-    <Header eventTime={headerEventTime} action={headerAction} overHero={overHero} />
+    {/* An ember line at the left edge that grows with the scroll (global.css, "Motion: scroll"). */}
+    <div data-scroll-line aria-hidden="true" class="pointer-events-none fixed inset-y-0 left-0 z-20 w-[5px] origin-top scale-y-0 bg-accent print:hidden"></div>
+
+    <Header eventTime={headerEventTime} action={headerAction} />
 
     <main id="main" tabindex="-1">
       <slot />

@@ -20,20 +20,14 @@ const OPTIONS = [
 ] as const
 ---
 
-<div
-  role="group"
-  aria-label="Darstellung"
-  data-mode-picker
-  hidden
-  class:list={['flex w-fit items-center gap-1 rounded-full border border-line-strong p-1 text-sm', className]}
->
+<div role="group" aria-label="Darstellung" data-mode-picker hidden class:list={['flex w-fit items-center border-2 border-current text-base', className]}>
   {OPTIONS.map((option) => (
     <button
       type="button"
       data-mode-option={option.mode}
       aria-pressed={option.mode === 'auto' ? 'true' : 'false'}
       title={option.title}
-      class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-fg-muted transition-[color,background-color,scale] duration-150 ease-out hover:bg-fg/6 hover:text-fg active:scale-[0.97] aria-pressed:bg-fg aria-pressed:text-surface motion-reduce:active:scale-100"
+      class="inline-flex min-h-11 items-center gap-1.5 px-3 font-semibold text-fg transition-colors duration-150 ease-out hover:bg-fg/10 aria-pressed:bg-fg aria-pressed:text-surface"
     >
       <Icon
         name={option.icon}

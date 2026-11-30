@@ -4,8 +4,10 @@ import { resolve } from 'node:path'
 
 import type { APIRoute } from 'astro'
 
-// Cormorant 500 and Geist for the current templates; the others stay for mails already sent.
+// Big Shoulders Display and Public Sans for the current templates; the others stay for mails already sent.
 const fonts = new Set([
+  'big-shoulders-display.woff2',
+  'public-sans.woff2',
   'cormorant-500.woff2',
   'geist.woff2',
   'ibm-plex-sans.woff2',

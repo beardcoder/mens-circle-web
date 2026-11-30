@@ -7,26 +7,16 @@ interface Props {
 const { title, number } = Astro.props
 ---
 
-<li
-  itemprop="itemListElement"
-  itemscope
-  itemtype="https://schema.org/ListItem"
-  class="relative pb-8 pl-7 last:pb-0 sm:pl-9 before:absolute before:top-[0.75em] before:left-0 before:size-2 before:rounded-full before:bg-accent after:absolute after:top-[calc(0.75em+0.5rem)] after:-bottom-[0.75em] after:left-[3.5px] after:w-px after:bg-line-strong last:after:hidden"
->
-  <meta
-    itemprop="position"
-    content={String(number)}
-  />
-  <h3
-    itemprop="name"
-    class="text-sub text-fg"
-  >
+{/* A numeral in the ember standing on a thick rule, the step's name and words under it. */}
+<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" class="border-t-4 border-line-bold pr-6">
+  <meta itemprop="position" content={String(number)} />
+  <span aria-hidden="true" data-reveal class="-mt-[0.55em] block w-max bg-surface pr-3 font-display text-index font-extrabold text-accent">
+    {number}
+  </span>
+  <h3 itemprop="name" class="mt-5 text-sub">
     {title}
   </h3>
-  <p
-    itemprop="description"
-    class="mt-2 max-w-measure text-md text-fg-soft"
-  >
+  <p itemprop="description" class="mt-3">
     <slot />
   </p>
 </li>

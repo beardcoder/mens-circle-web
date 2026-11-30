@@ -6,12 +6,7 @@ interface Props {
 const { class: className } = Astro.props
 ---
 
-{/* Each item carries its top line and the closing line is its own element, so an
-    opening answer moves the lines below it rather than making one jump. */}
-<div class:list={['grid', className]}>
+{/* A thick rule over the first question; each item closes with its own rule. */}
+<div class:list={['grid border-t-2 border-line-bold', className]}>
   <slot />
-  <span
-    aria-hidden="true"
-    class="border-t border-line"
-  ></span>
 </div>

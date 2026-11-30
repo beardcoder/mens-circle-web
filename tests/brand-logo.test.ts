@@ -41,9 +41,9 @@ describe('logoVariant', () => {
     const [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number)
 
     expect(w).toBe(h!)
-    expect(w! * 0.8).toBeCloseTo(397, 2)
-    expect(x! + w! / 2).toBeCloseTo(198, 2)
-    expect(y! + h! / 2).toBeCloseTo(198.5, 2)
+    expect(w! * 0.8).toBeCloseTo(54.928, 2)
+    expect(x! + w! / 2).toBeCloseTo(32, 2)
+    expect(y! + h! / 2).toBeCloseTo(32, 2)
     expect(svg).toContain(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${BRAND.paper}"/>`)
     expect(svg).not.toContain('currentColor')
   })

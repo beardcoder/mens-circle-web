@@ -23,33 +23,20 @@ const title = accentLastWord(event.title)
   aria-hidden="true"
   class="pointer-events-none fixed inset-x-0 top-header z-30 -translate-y-2 overflow-clip text-fg opacity-0 transition-[opacity,translate] duration-300 ease-out max-lg:hidden print:hidden data-visible:translate-y-0 data-visible:opacity-100 motion-reduce:transition-none"
 >
-  <div
-    data-event-dock-ground
-    class="absolute inset-0 border-b border-line bg-ground"
-  ></div>
+  <div data-event-dock-ground class="absolute inset-0 border-b-2 border-line-bold bg-ground"></div>
   <Container class="relative flex min-h-14 items-center justify-between gap-4 py-2">
-    <p
-      data-event-dock-title
-      class="min-w-0 truncate font-display text-sub leading-[1.02] tracking-[-0.045em]"
-    >
+    <p data-event-dock-title class="min-w-0 truncate font-display text-sub leading-none font-extrabold">
       <span>
         {title.lead}
         {title.accent && <span class="text-accent">{` ${title.accent}`}</span>}
       </span>
     </p>
     <p class="shrink-0 text-right text-xs leading-snug sm:text-sm">
-      <time
-        data-event-dock-date
-        datetime={eventDay(event.event_date)}
-        class="inline-block text-fg"
-      >
+      <time data-event-dock-date datetime={eventDay(event.event_date)} class="inline-block text-fg">
         {dateLabel}
       </time>
       {hours && (
-        <span
-          data-event-dock-hours
-          class="mt-0.5 block text-fg-muted sm:mt-0 sm:ml-5 sm:inline-block"
-        >
+        <span data-event-dock-hours class="mt-0.5 block text-fg-muted sm:mt-0 sm:ml-5 sm:inline-block">
           {hours}
         </span>
       )}
@@ -72,10 +59,13 @@ const title = accentLastWord(event.title)
 
     const header = document.getElementById('header')
     // The same threshold drives the mobile header and the desktop dock's CSS fallback.
-    new IntersectionObserver(([entry]) => {
-      const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
-      header?.toggleAttribute('data-event-visible', passed)
-      dock.toggleAttribute('data-visible', passed)
-    }, { rootMargin: '-72px 0px 0px 0px' }).observe(title)
+    new IntersectionObserver(
+      ([entry]) => {
+        const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)
+        header?.toggleAttribute('data-event-visible', passed)
+        dock.toggleAttribute('data-visible', passed)
+      },
+      { rootMargin: '-72px 0px 0px 0px' },
+    ).observe(title)
   }
 </script>

@@ -1,49 +1,26 @@
 ---
-import { margin } from '@lib/ui'
-
 import Section from '../ui/Section.astro'
-import SectionHead from '../ui/SectionHead.astro'
 
 interface Props {
   anchor: string
-  eyebrow?: string
   title: string
   subtitle: string
 }
 
-const { anchor, eyebrow, title, subtitle } = Astro.props
+const { anchor, title, subtitle } = Astro.props
 ---
 
-<Section
-  id={anchor}
-  ground="alt"
-  labelledby="ablauf-title"
->
-  <div
-    itemscope
-    itemtype="https://schema.org/ItemList"
-    class:list={[margin.grid, 'gap-y-group']}
-  >
-    <meta
-      itemprop="name"
-      content={title}
-    />
-    <meta
-      itemprop="description"
-      content={subtitle}
-    />
-    <SectionHead
-      eyebrow={eyebrow}
-      title={title}
-      titleId="ablauf-title"
-      lead={subtitle}
-      class="lg:col-span-5"
-    />
-
-    <ol
-      role="list"
-      class="min-w-0 lg:col-span-6 lg:col-start-7"
-    >
+<Section id={anchor} cut="down" labelledby="ablauf-title">
+  <div itemscope itemtype="https://schema.org/ItemList">
+    <meta itemprop="name" content={title} />
+    <meta itemprop="description" content={subtitle} />
+    <div class="grid gap-6 md:grid-cols-12">
+      <h2 id="ablauf-title" data-reveal class="text-section md:col-span-6">
+        {title}
+      </h2>
+      <p class="text-lg md:col-span-5 md:col-start-8">{subtitle}</p>
+    </div>
+    <ol role="list" class="mt-24 grid gap-x-10 gap-y-20 sm:grid-cols-2 lg:mt-48 lg:-mr-(--edge) lg:grid-cols-4">
       <slot name="steps" />
     </ol>
   </div>

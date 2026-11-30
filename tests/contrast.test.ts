@@ -7,7 +7,7 @@ import { BRAND } from '../src/lib/shared/brand'
 
 // The design system's promise (CLAUDE.md, "Design"): every text pair ≥ 4.5:1 on every
 // ground in both modes, control lines and the accent (large or drawn) ≥ 3:1. Read
-// from theme.css itself: the roles, resolved from the three primitives.
+// from theme.css itself: the roles, resolved from the primitives.
 
 const css = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8')
 const tokens = parseTheme(css)
@@ -29,7 +29,7 @@ const GROUNDS = {
 for (const mode of ['light', 'dark'] as const) {
   test(`${mode}: text ≥ 4.5:1, control lines and the accent ≥ 3:1 on every ground`, () => {
     for (const ground of GROUNDS[mode]()) {
-      for (const text of ['fg', 'fg-soft', 'fg-muted', 'danger']) {
+      for (const text of ['fg', 'fg-soft', 'fg-muted', 'link', 'danger']) {
         expect(ratio(role(text, mode), ground), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
       }
 

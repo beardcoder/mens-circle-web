@@ -9,11 +9,9 @@ import ModeToggle from './ModeToggle.astro'
 import Container from './ui/Container.astro'
 
 /**
- * The bar, 72px: the mark on the left; from `nav` (1100px) the content links
+ * The bar, 72px: the word mark on the left; from `nav` (1100px) the content links
  * and the one filled action on the right, below that the action and a menu
- * button. Over a dark opening (the home page, the personal page; `over-hero:`) it starts clear with light text
- * and turns to the page's opaque paper once the page moves (`data-scrolled`, set
- * by its script); elsewhere it is paper from the start. The phone menu is
+ * button. It stands on the page's stone with a thick rule under it. The phone menu is
  * a native modal `<dialog>`: Escape closes it, the focus returns to the button.
  * Opening focuses the dialog itself, not its first link, so no ring lands on the
  * mark; Tab moves on from there.
@@ -22,15 +20,14 @@ import Container from './ui/Container.astro'
 interface Props {
   eventTime?: { day: string; date: string; hours: string }
   action?: { href: string; label: string }
-  /** The page opens on the dark ground: the bar starts clear over it (`over-hero:`). */
-  overHero?: boolean
 }
 
-const { action, eventTime, overHero = false } = Astro.props
+const { action, eventTime } = Astro.props
 const links = nav.header.links
 const cta = action ? { url: action.href, label: action.label, umamiTarget: 'event-registration' } : nav.header.cta
-/** The word mark gives way on narrow phones, a little earlier beside an event's longer action. */
-const wordmark = action ? 'max-[23.5rem]:sr-only' : 'max-[22rem]:sr-only'
+/** The word mark keeps its first word on narrow phones, a little earlier beside an event's longer action. */
+const region = action ? 'max-[30rem]:sr-only' : 'max-[24rem]:sr-only'
+const [name, ...rest] = site.siteName.split(' ')
 
 const isCurrentPage = (url: string): boolean => {
   const target = new URL(url, Astro.url)
@@ -40,59 +37,45 @@ const isCurrentPage = (url: string): boolean => {
 
 // A line slides in under a link from its start edge on hover and focus.
 const linkClass =
-  'relative inline-flex min-h-11 items-center px-3 text-base font-medium after:absolute after:inset-x-3 after:bottom-2 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100 focus-visible:after:scale-x-100 aria-[current=page]:text-accent aria-[current=page]:after:scale-x-100 [[data-over-hero]:not([data-scrolled])_&]:aria-[current=page]:text-accent'
+  'inline-flex min-h-12 items-center px-3 text-base font-semibold underline-offset-[0.2em] hover:underline hover:decoration-2 aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-[3px]'
 
-/** What you press is round. */
-const roundButton =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-current/50 px-4 text-base font-medium transition-[border-color,background-color,scale] duration-150 ease-out hover:border-current/60 hover:bg-current/6 active:scale-[0.97] motion-reduce:active:scale-100'
+/** What you press is square, with a 2px edge. */
+const squareButton =
+  'inline-flex min-h-11 items-center justify-center gap-2 border-2 border-current px-4 text-base font-bold transition-colors duration-150 ease-out hover:bg-fg hover:text-surface'
 ---
 
-{/* 24px down the page: once it has scrolled out of view, the bar turns to the paper. */}
-<span
-  data-scroll-sentinel
-  aria-hidden="true"
-  class="pointer-events-none absolute top-6 left-0 size-px"
-></span>
 <header
   id="header"
-  data-over-hero={overHero || undefined}
+  data-site-header
   class:list={[
     'group/header fixed inset-x-0 top-0 z-40 h-header text-fg print:hidden',
     // The opaque ground keeps scrolled titles from showing through the wordmark.
-    'before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:border-b before:border-line before:bg-ground',
-    // Over the dark opening: clear with light text until the page moves.
-    'over-hero:text-paper over-hero:before:opacity-0 over-hero:data-[scrolled]:text-fg over-hero:data-[scrolled]:before:opacity-100',
+    'before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:border-b-2 before:border-line-bold before:bg-ground',
   ]}
 >
   <Container class="flex h-full items-center gap-2 sm:gap-4 max-sm:group-data-[event-visible]/header:px-3">
     <a
       href="/"
       aria-label={`${site.siteName} – Startseite`}
-      class="group/logo flex min-h-11 min-w-0 items-center gap-2 font-display text-[1.25rem] font-semibold sm:gap-3 sm:text-[1.5rem]"
+      class="flex min-h-11 min-w-0 items-center font-display text-[1.35rem] leading-none font-extrabold md:text-[1.6rem]"
     >
-      <Icon
-        name="logo"
-        aria-hidden="true"
-        class="size-8 shrink-0 text-accent transition-[rotate] duration-700 ease-(--ease-spring) sm:size-9 hover-device:group-hover/logo:rotate-90 motion-reduce:transition-none"
-      />
-      <span class:list={[wordmark, 'max-lg:group-data-[event-visible]/header:hidden']}>Männerkreis</span>
+      <span class="max-lg:group-data-[event-visible]/header:hidden">
+        {name}
+        <span class={region}> {rest.join(' ')}</span>
+      </span>
     </a>
 
     {eventTime && (
       <div class="hidden min-w-0 text-xs leading-tight max-lg:group-data-[event-visible]/header:grid">
-        <time datetime={eventTime.day} class="font-semibold tabular-nums">{eventTime.date}</time>
+        <time datetime={eventTime.day} class="font-semibold tabular-nums">
+          {eventTime.date}
+        </time>
         {eventTime.hours && <span class="text-fg-muted tabular-nums">{eventTime.hours}</span>}
       </div>
     )}
 
-    <nav
-      aria-label="Hauptnavigation"
-      class="ml-auto max-nav:hidden"
-    >
-      <ul
-        role="list"
-        class="flex items-center gap-1"
-      >
+    <nav aria-label="Hauptnavigation" class="ml-auto max-nav:hidden">
+      <ul role="list" class="flex items-center gap-1">
         {links.map((link) => (
           <li>
             <a
@@ -116,11 +99,7 @@ const roundButton =
       data-umami-event="cta-click"
       data-umami-event-location="header"
       data-umami-event-target={cta.umamiTarget}
-      class:list={[
-        button({ variant: 'primary', size: 'sm' }),
-        // Over the opening, whose own action is the one filled button, the bar's action is outlined.
-        'max-nav:ml-auto [[data-over-hero]:not([data-scrolled])_&]:border-paper/45 [[data-over-hero]:not([data-scrolled])_&]:bg-transparent [[data-over-hero]:not([data-scrolled])_&]:text-paper [[data-over-hero]:not([data-scrolled])_&]:hover:border-paper',
-      ]}
+      class:list={[button({ variant: 'primary', size: 'sm' }), 'max-nav:ml-auto']}
     >
       {cta.label}
     </a>
@@ -131,13 +110,9 @@ const roundButton =
       aria-controls="nav"
       aria-haspopup="dialog"
       aria-expanded="false"
-      class:list={[roundButton, 'nav:hidden max-sm:size-11 max-sm:p-0']}
+      class:list={[squareButton, 'nav:hidden max-sm:size-11 max-sm:p-0']}
     >
-      <Icon
-        name="menu"
-        aria-hidden="true"
-        class="size-5"
-      />
+      <Icon name="menu" aria-hidden="true" class="size-5" />
       <span class="max-sm:sr-only">Menü</span>
     </button>
   </Container>
@@ -160,20 +135,11 @@ const roundButton =
         }
       }
     </style>
-    <nav
-      aria-label="Seitennavigation"
-      class="border-b border-line bg-ground px-gutter py-2 text-fg nav:hidden"
-    >
-      <ul
-        role="list"
-        class="flex gap-4 overflow-x-auto"
-      >
+    <nav aria-label="Seitennavigation" class="border-b border-line bg-ground px-gutter py-2 text-fg nav:hidden">
+      <ul role="list" class="flex gap-4 overflow-x-auto">
         {links.map((link) => (
           <li class="shrink-0">
-            <a
-              href={link.url}
-              class="inline-flex min-h-11 items-center text-base underline underline-offset-4"
-            >
+            <a href={link.url} class="inline-flex min-h-11 items-center text-base underline underline-offset-4">
               {link.label}
             </a>
           </li>
@@ -199,58 +165,32 @@ const roundButton =
   >
     {/* The line sits on a pseudo-element: a border would take a pixel from the bar's height
         and lift the mark and the word mark by half of it as the menu opens. */}
-    <Container class="relative flex h-header items-center gap-4 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b after:border-line">
-      <a
-        href="/"
-        class="flex min-h-11 min-w-0 items-center gap-2 font-display text-[1.25rem] font-semibold sm:gap-3 sm:text-[1.5rem]"
-        data-nav-link
-      >
-        {/* The bar's own sizes: the mark must not change as the menu opens over it. */}
-        <Icon
-          name="logo"
-          aria-hidden="true"
-          class="size-8 shrink-0 text-accent sm:size-9"
-        />
-        <span class={wordmark}>Männerkreis</span>
+    <Container class="relative flex h-header items-center gap-4 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-line-bold">
+      <a href="/" class="flex min-h-11 min-w-0 items-center font-display text-[1.35rem] leading-none font-extrabold md:text-[1.6rem]" data-nav-link>
+        {/* The bar's own sizes: the word mark must not change as the menu opens over it. */}
+        {name}
+        <span class={region}> {rest.join(' ')}</span>
       </a>
-      <button
-        type="button"
-        data-nav-close
-        class:list={[roundButton, 'ml-auto']}
-      >
-        <Icon
-          name="close"
-          aria-hidden="true"
-          class="size-5"
-        />
+      <button type="button" data-nav-close class:list={[squareButton, 'ml-auto']}>
+        <Icon name="close" aria-hidden="true" class="size-5" />
         <span>Schließen</span>
       </button>
     </Container>
     <Container class="grid gap-8 py-8">
       <nav aria-label="Hauptnavigation">
-        <ul
-          role="list"
-          class="grid border-t border-line"
-        >
+        <ul role="list" class="grid border-t-2 border-line-bold">
           {links.map((link, i) => (
-            <li
-              class="border-b border-line"
-              style={`--i: ${i}`}
-            >
+            <li class="border-b-2 border-line-bold" style={`--i: ${i}`}>
               <a
                 href={link.url}
                 aria-current={isCurrentPage(link.url) ? 'page' : undefined}
                 data-nav-link
                 data-umami-event="nav-click"
                 data-umami-event-target={link.umamiTarget}
-                class="group/link flex min-h-16 items-center justify-between font-display text-sub transition-colors duration-180 hover:text-accent group-open/menu:animate-rise group-open/menu:[animation-delay:calc(180ms+var(--i)*60ms)] aria-[current=page]:text-accent"
+                class="group/link flex min-h-16 items-center justify-between font-display text-sub font-extrabold transition-colors duration-180 hover:text-accent group-open/menu:animate-rise group-open/menu:[animation-delay:calc(180ms+var(--i)*60ms)] aria-[current=page]:text-accent"
               >
                 {link.label}
-                <Icon
-                  name="arrow"
-                  aria-hidden="true"
-                  class="size-5 text-accent transition-transform duration-180 group-hover/link:translate-x-1"
-                />
+                <Icon name="arrow" aria-hidden="true" class="size-5 text-accent transition-transform duration-180 group-hover/link:translate-x-1" />
               </a>
             </li>
           ))}
@@ -272,7 +212,7 @@ const roundButton =
 </header>
 
 <script>
-  /** Site header — its tone over the home opening, the phone menu (a modal `<dialog>`) and the way back to the top. */
+  /** Site header — the phone menu (a modal `<dialog>`) and the way back to the top. */
 
   /** Smooth scrolling, unless the reader asked for reduced motion. */
   const scrollBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth')
@@ -283,23 +223,6 @@ const roundButton =
     const samePage = url.origin === location.origin && url.pathname === location.pathname
 
     return samePage && url.hash.length > 1 ? url.hash : null
-  }
-
-  /**
-   * Over the home opening (`[data-hero]`) the bar starts clear with light text and
-   * turns to the page's paper once the page moves (`data-scrolled`, styled in
-   * Header.astro). A script, not a scroll timeline, so every engine gets a readable bar.
-   * It watches a point 24px down the page instead of reading the scroll position,
-   * so it never forces a layout.
-   */
-  const initHeaderTone = (header: HTMLElement): void => {
-    const sentinel = document.querySelector('[data-scroll-sentinel]')
-
-    if (!sentinel) return
-
-    new IntersectionObserver(([entry]) => {
-      header.toggleAttribute('data-scrolled', !entry.isIntersecting)
-    }).observe(sentinel)
   }
 
   /**
@@ -361,10 +284,6 @@ const roundButton =
   }
 
   function initSiteHeader(): void {
-    const header = document.getElementById('header')
-
-    if (header) initHeaderTone(header)
-
     const menu = document.getElementById('nav')
 
     if (menu instanceof HTMLDialogElement) initMenu(menu)

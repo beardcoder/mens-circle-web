@@ -1,68 +1,53 @@
 ---
 import { link } from '@lib/ui'
 
-import Stamp from '../brand/Stamp.astro'
+import FireCircle from '../brand/FireCircle.astro'
 import NewsletterForm from '../forms/NewsletterForm.astro'
-import Section from '../ui/Section.astro'
+import Container from '../ui/Container.astro'
 
+/**
+ * The last band: the fire without the men on the stone, then the dark ground with
+ * the dates by mail and the WhatsApp group, running into the footer.
+ */
 interface Props {
   title: string
   text: string
-  whatsappTitle: string
   whatsappText: string
   whatsappLink: string
   whatsappLabel: string
+  location: string
 }
 
-const { title, text, whatsappTitle, whatsappText, whatsappLink, whatsappLabel } = Astro.props
+const { title, text, whatsappText, whatsappLink, whatsappLabel, location } = Astro.props
 ---
 
-{/* The last band, on the dark ground, running into the footer: the dates by mail and, parted
-    by a line, the WhatsApp group; the stamp large and cut by the window's right edge. */}
-<Section
-  id="newsletter"
-  ground="dark"
-  labelledby="newsletter-title"
->
-  <div
-    aria-hidden="true"
-    class="pointer-events-none absolute top-1/2 right-[-12rem] hidden w-[34rem] -translate-y-1/2 text-line-strong lg:block xl:right-[-8rem]"
-  >
-    <Stamp />
-  </div>
-  <div class="relative grid gap-x-grid gap-y-10 lg:grid-cols-12">
-    <div class="lg:col-span-7">
-      <h2
-        id="newsletter-title"
-        class="text-section text-fg"
-      >
+<section id="benachrichtigung" aria-labelledby="newsletter-title" class="surface-alt">
+  <FireCircle people={false} class="h-[28vh] max-h-72 min-h-44" />
+  <div class="surface-dark">
+    <Container class="grid gap-8 py-12 md:grid-cols-12 md:py-24">
+      <h2 id="newsletter-title" data-reveal class="text-section md:col-span-6">
         {title}
       </h2>
-      <p class="mt-5 max-w-measure text-md text-fg-soft">{text}</p>
-      <NewsletterForm
-        context={{ location: 'home-dates' }}
-        variant="primary"
-        class="mt-10"
-      />
-    </div>
-    {whatsappLink && (
-      <div class="grid content-start gap-3 border-t border-line pt-10 lg:col-span-7 lg:max-w-measure">
-        <h2 class="font-sans text-base font-semibold text-fg">{whatsappTitle}</h2>
-        <p class="text-md text-fg-soft">
-          {whatsappText}{' '}
-          <a
-            href={whatsappLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            class:list={[link, 'font-semibold']}
-            data-umami-event="whatsapp-click"
-            data-umami-event-type="community-join"
-          >
-            {whatsappLabel}
-            <span class="sr-only"> (öffnet WhatsApp in einem neuen Tab)</span>
-          </a>
-        </p>
+      <div class="md:col-span-5 md:col-start-8">
+        <p class="mb-6">{text}</p>
+        <NewsletterForm context={{ location }} />
+        {whatsappLink && (
+          <p class="mt-8">
+            {whatsappText}{' '}
+            <a
+              href={whatsappLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              class:list={[link, 'font-bold']}
+              data-umami-event="whatsapp-click"
+              data-umami-event-type="community-join"
+            >
+              {whatsappLabel}
+              <span class="sr-only"> (öffnet WhatsApp in einem neuen Tab)</span>
+            </a>
+          </p>
+        )}
       </div>
-    )}
+    </Container>
   </div>
-</Section>
+</section>

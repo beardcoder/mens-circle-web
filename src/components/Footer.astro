@@ -1,8 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components'
 
-import { label } from '@lib/ui'
-
 import nav from '../data/navigation.json'
 import site from '../data/site.json'
 import Lockup from './brand/Lockup.astro'
@@ -10,8 +8,8 @@ import ModeToggle from './ModeToggle.astro'
 import Container from './ui/Container.astro'
 
 /**
- * The compact footer on the dark ground, the same on every page: the mark and word
- * mark with one line about the circle, the navigation, the contact, then the
+ * The compact footer on the dark ground, the same on every page: the word mark
+ * with one line about the circle, the navigation, the contact, then the
  * legal links and the display option. No invitation of its own: a page that ends
  * on one sets it itself. After the home page's last band (also the dark ground) a
  * line parts the two.
@@ -27,42 +25,26 @@ const socialLinks = site.socialLinks.map((link) => {
   return { ...link, href: `${scheme}${link.value}`, internal, text }
 })
 
-const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg transition-colors duration-180 hover:text-accent sm:min-h-10'
+const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg hover:underline'
 ---
 
 {/* Bottom space keeps the last row clear of the fixed back-to-top button. */}
-<footer
-  id="footer"
-  class="surface-dark relative overflow-clip pt-band pb-24 print:hidden"
->
+<footer id="footer" class="surface-dark relative overflow-clip pt-band pb-24 print:hidden">
   <Container class="relative">
-    <div class="grid gap-x-grid gap-y-10 border-t border-line pt-group pb-group sm:grid-cols-2 lg:grid-cols-12">
+    <div class="grid gap-x-grid gap-y-10 pb-group sm:grid-cols-2 lg:grid-cols-12">
       <div class="max-w-[38ch] sm:col-span-2 lg:col-span-5">
-        <a
-          href="/"
-          class="mb-6 inline-flex min-h-11 items-center text-sub"
-        >
-          <Lockup variant="full" />
+        <a href="/" class="mb-4 inline-flex min-h-11 items-center text-sub">
+          <Lockup />
         </a>
         <p class="text-base text-fg-muted">{site.footerDescription}</p>
       </div>
 
-      <nav
-        aria-label="Fußnavigation"
-        class="lg:col-span-3 lg:col-start-7"
-      >
-        <h2 class:list={[label, 'mb-3']}>Navigation</h2>
-        <ul
-          role="list"
-          class="grid grid-cols-2 gap-x-5 sm:grid-cols-1"
-        >
+      <nav aria-label="Fußnavigation" class="lg:col-span-3 lg:col-start-7">
+        <h2 class="mb-2 font-bold">Seiten</h2>
+        <ul role="list" class="grid grid-cols-2 gap-x-5 sm:grid-cols-1">
           {nav.footerPrimary.map((item) => (
             <li>
-              <a
-                href={item.url}
-                class={footerLink}
-                data-umami-event="footer-link"
-              >
+              <a href={item.url} class={footerLink} data-umami-event="footer-link">
                 {item.label}
               </a>
             </li>
@@ -71,7 +53,7 @@ const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg tr
       </nav>
 
       <div class="lg:col-span-3 lg:col-start-10">
-        <h2 class:list={[label, 'mb-3']}>Kontakt</h2>
+        <h2 class="mb-2 font-bold">Kontakt</h2>
         <ul role="list">
           {socialLinks.map((link) => (
             <li>
@@ -83,11 +65,7 @@ const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg tr
                 data-umami-event-platform={link.type}
                 class={footerLink}
               >
-                <Icon
-                  name={`social-${link.type}`}
-                  aria-hidden="true"
-                  class="size-4.5 shrink-0 text-fg-muted"
-                />
+                <Icon name={`social-${link.type}`} aria-hidden="true" class="size-4.5 shrink-0 text-fg-muted" />
                 <span>
                   {link.text}
                   {!link.internal && <span class="sr-only"> (öffnet in neuem Tab)</span>}
@@ -97,11 +75,7 @@ const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg tr
           ))}
           {nav.footerContact.map((item) => (
             <li>
-              <a
-                href={item.url}
-                class={footerLink}
-                data-umami-event="footer-link"
-              >
+              <a href={item.url} class={footerLink} data-umami-event="footer-link">
                 {item.label}
               </a>
             </li>
@@ -113,16 +87,9 @@ const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg tr
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-6">
       <p class="text-sm text-fg-muted">{site.footerText}</p>
       <div class="flex flex-wrap items-center gap-x-6">
-        <nav
-          aria-label="Rechtliches"
-          class="flex flex-wrap gap-x-6"
-        >
+        <nav aria-label="Rechtliches" class="flex flex-wrap gap-x-6">
           {nav.footerLegal.map((item) => (
-            <a
-              href={item.url}
-              data-umami-event="footer-link"
-              class="inline-flex min-h-11 items-center text-sm text-fg-muted transition-colors duration-180 hover:text-fg"
-            >
+            <a href={item.url} data-umami-event="footer-link" class="inline-flex min-h-11 items-center text-base text-fg-muted underline hover:text-fg">
               {item.label}
             </a>
           ))}

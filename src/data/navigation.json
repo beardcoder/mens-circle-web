@@ -2,24 +2,24 @@
   "header": {
     "links": [
       {
-        "label": "Markus",
-        "url": "/#moderator",
-        "umamiTarget": "markus"
+        "label": "Der Abend",
+        "url": "/#abend",
+        "umamiTarget": "abend"
       },
       {
-        "label": "Der Kreis",
-        "url": "/#ueber",
-        "umamiTarget": "ueber"
-      },
-      {
-        "label": "Ablauf",
-        "url": "/#reise",
-        "umamiTarget": "ablauf"
+        "label": "Atmen",
+        "url": "/#atmen",
+        "umamiTarget": "atmen"
       },
       {
         "label": "Fragen",
-        "url": "/#faq",
-        "umamiTarget": "faq"
+        "url": "/#fragen",
+        "umamiTarget": "fragen"
+      },
+      {
+        "label": "Markus",
+        "url": "/warum-ich-den-maennerkreis-leite",
+        "umamiTarget": "markus"
       }
     ],
     "cta": {
@@ -30,30 +30,30 @@
   },
   "footerPrimary": [
     {
+      "label": "Der Abend",
+      "url": "/#abend"
+    },
+    {
+      "label": "Fragen",
+      "url": "/#fragen"
+    },
+    {
       "label": "Markus",
-      "url": "/#moderator"
-    },
-    {
-      "label": "Der Kreis",
-      "url": "/#ueber"
-    },
-    {
-      "label": "Ablauf",
-      "url": "/#reise"
-    },
-    {
-      "label": "Häufige Fragen",
-      "url": "/#faq"
+      "url": "/warum-ich-den-maennerkreis-leite"
     },
     {
       "label": "Termine",
       "url": "/event"
+    },
+    {
+      "label": "Erfahrung teilen",
+      "url": "/teile-deine-erfahrung"
     }
   ],
   "footerContact": [
     {
       "label": "Termine per E-Mail erhalten",
-      "url": "/#newsletter"
+      "url": "/#benachrichtigung"
     }
   ],
   "footerLegal": [

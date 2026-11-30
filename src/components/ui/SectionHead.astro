@@ -15,30 +15,18 @@ interface Props {
 
 const { eyebrow, title, titleId, lead, leadHtml = false, size = 'section', class: className }: Props = Astro.props
 
-const leadClass = 'mt-6 max-w-measure text-lg text-fg-soft [&_a]:text-fg [&_a]:underline [&_a]:decoration-accent [&_a]:decoration-2 [&_a]:underline-offset-4 [&_a:hover]:decoration-fg'
+const leadClass =
+  'mt-6 max-w-measure text-lg text-fg-soft [&_a]:text-link [&_a]:underline [&_a]:decoration-2 [&_a]:underline-offset-[0.2em] [&_a:hover]:decoration-[3px]'
 
-const titleClass = ['max-w-[14.4em] text-fg wrap-anywhere hyphens-auto', size === 'sub' ? 'text-sub' : 'text-section']
+const titleClass = ['max-w-[16em] text-fg wrap-anywhere hyphens-auto', size === 'sub' ? 'text-sub' : 'text-section']
 ---
 
-<div
-  class:list={['grid content-start justify-items-start', className]}
->
+<div class:list={['grid content-start justify-items-start', className]}>
   {eyebrow && <Eyebrow class="mb-4">{eyebrow}</Eyebrow>}
   {title && (
-    <h2
-      id={titleId}
-      class:list={titleClass}
-    >
+    <h2 id={titleId} class:list={titleClass}>
       {title}
     </h2>
   )}
-  {lead &&
-    (leadHtml ? (
-      <p
-        class:list={leadClass}
-        set:html={lead}
-      />
-    ) : (
-      <p class:list={leadClass}>{lead}</p>
-    ))}
+  {lead && (leadHtml ? <p class:list={leadClass} set:html={lead} /> : <p class:list={leadClass}>{lead}</p>)}
 </div>

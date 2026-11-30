@@ -92,7 +92,7 @@ export default defineConfig({
   redirects: {
     '/events': '/event',
     '/events/[slug]': '/event/[slug]',
-    '/ueber-uns': '/#ueber',
+    '/ueber-uns': '/#abend',
     '/admin': '/_emdash/admin',
     '/home': '/',
     '/atemuebung': '/',
@@ -104,28 +104,22 @@ export default defineConfig({
   },
   fonts: [
     {
-      name: 'Cormorant',
+      name: 'Big Shoulders Display',
       display: 'optional',
-      cssVariable: '--font-cormorant',
+      cssVariable: '--font-big-shoulders',
       provider: fontProviders.local(),
       options: {
-        variants: [
-          { src: ['./src/assets/fonts/cormorant-variable-latin.woff2'], weight: '500 700', style: 'normal' },
-          { src: ['./src/assets/fonts/cormorant-variable-latin-italic.woff2'], weight: '500 700', style: 'italic' },
-        ],
+        variants: [{ src: ['./src/assets/fonts/big-shoulders-display.woff2'], weight: '100 900', style: 'normal' }],
       },
-      fallbacks: ['Georgia', 'Times New Roman', 'serif'],
+      fallbacks: ['Arial Narrow', 'sans-serif'],
     },
     {
-      name: 'Geist',
+      name: 'Public Sans',
       display: 'optional',
-      cssVariable: '--font-geist',
+      cssVariable: '--font-public-sans',
       provider: fontProviders.local(),
       options: {
-        variants: [
-          { src: ['./src/assets/fonts/geist-400-latin.woff2'], weight: '400 500', style: 'normal' },
-          { src: ['./src/assets/fonts/geist-600-latin.woff2'], weight: '600 700', style: 'normal' },
-        ],
+        variants: [{ src: ['./src/assets/fonts/public-sans.woff2'], weight: '100 900', style: 'normal' }],
       },
       fallbacks: ['system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
     },

@@ -3,17 +3,21 @@ import site from '@data/site.json'
 import { PUBLIC_CACHE, readPublicEvents, readPublicTestimonials } from '@lib/server/public-data'
 import { eventSeriesSchema } from '@lib/shared/event-schema'
 
-import ActionBar from '../components/blocks/ActionBar.astro'
-import Dates from '../components/blocks/Dates.astro'
+import Agreement from '../components/blocks/Agreement.astro'
+import Agreements from '../components/blocks/Agreements.astro'
+import Breath from '../components/blocks/Breath.astro'
 import Fact from '../components/blocks/Fact.astro'
+import Facts from '../components/blocks/Facts.astro'
 import Faq from '../components/blocks/Faq.astro'
-import Frame from '../components/blocks/Frame.astro'
 import Hero from '../components/blocks/Hero.astro'
-import Intro from '../components/blocks/Intro.astro'
 import JourneyStep from '../components/blocks/JourneyStep.astro'
 import JourneySteps from '../components/blocks/JourneySteps.astro'
 import Moderator from '../components/blocks/Moderator.astro'
 import Newsletter from '../components/blocks/Newsletter.astro'
+import NextEvening from '../components/blocks/NextEvening.astro'
+import NotRequired from '../components/blocks/NotRequired.astro'
+import NotRequiredItem from '../components/blocks/NotRequiredItem.astro'
+import Term from '../components/blocks/Term.astro'
 import Testimonials from '../components/blocks/Testimonials.astro'
 import AccordionItem from '../components/ui/AccordionItem.astro'
 import Layout from '../layouts/Layout.astro'
@@ -26,170 +30,179 @@ if (!events) Astro.response.status = 503
 // A partial page is shown, but never stored.
 if (events && testimonials) {
   Astro.cache.set(PUBLIC_CACHE)
-}
-else {
+} else {
   Astro.response.headers.set('Cache-Control', 'no-store')
 }
 ---
 
 <Layout
   title="Männerkreis Niederbayern · Straubing und Umgebung"
-  description="Männerkreis in Straubing, Niederbayern: Männer sitzen im Kreis, hören zu und sprechen offen, dazu einfache Atemübungen. Auf Spendenbasis, ohne Vorerfahrung."
+  description="Männerkreis in Straubing, Niederbayern: Einer redet, die anderen hören zu. Dazu einfache Atemübungen. Alle zwei bis vier Wochen, auf Spendenbasis, ohne Vorerfahrung."
   schemas={[eventSeriesSchema(Astro.site!)]}
-  overHero
 >
-  <Hero
-    events={events}
-    kicker="Männerkreis in Straubing · Niederbayern"
-    secondaryLabel="Wie ein Abend abläuft"
-    secondaryLink="#reise"
-  >
+  <Hero primary={{ href: '/event', label: 'Termine ansehen' }} secondary={{ href: '#abend', label: 'So läuft ein Abend' }} breathLink="#atmen">
     <Fragment slot="title">
-      Ein Abend, an dem du
-      {' '}
-      <em>nichts darstellen</em>
-      {' '}
-      musst.
+      Einer redet.
+      <br />
+      Die anderen
+      <br />
+      hören zu.
     </Fragment>
-    Wir sitzen im Kreis und sprechen über das, was uns gerade beschäftigt. Die anderen hören zu, ohne zu bewerten.
+    Der Männerkreis in Straubing ist ein Abend unter Männern, an dem du nichts darstellen musst. Wir atmen, sitzen zusammen und sprechen über das, was uns
+    gerade beschäftigt. Keiner bewertet, keiner gibt ungefragt Ratschläge.
   </Hero>
 
-  <Moderator />
+  <NextEvening events={events} />
 
-  <Intro
-    anchor="ueber"
-    title="Worum es an so einem Abend geht"
-    promptLabel="Eine Frage aus der ersten Runde"
-    prompt="Wie geht es dir gerade wirklich?"
-    factsLabel="Auf einen Blick"
-  >
-    <p>
-      Über die Arbeit oder den Sport kommen wir leicht ins Gespräch. Wie es gerade in der Familie oder in der
-      Beziehung läuft, behalten viele von uns eher für sich.
-    </p>
-    <p>
-      Im Kreis nehmen wir uns Zeit dafür. Du kannst auch etwas ansprechen, auf das du selbst noch keine Antwort hast.
-    </p>
-    <Fragment slot="facts">
-      <Fact label="Wo">
-        <Fragment slot="value">{events?.next?.place || site.geo.locality}</Fragment>
-        Adresse und Anfahrt stehen beim jeweiligen Termin
-      </Fact>
-      <Fact label="Rhythmus">
-        <Fragment slot="value">{'2–\u20604\u00a0Wochen'}</Fragment>
-        Du kommst, wann es dir passt, ohne Mitgliedschaft
-      </Fact>
-      <Fact label="Dauer">
-        <Fragment slot="value">2–3 Stunden</Fragment>
-        {events?.next?.timeRange ? `z.\u00a0B. ${events.next.timeRange}` : 'Ein Abend, kein Seminar'}
-      </Fact>
-      <Fact label="Beitrag">
-        <Fragment slot="value">{events?.fee.main.replace(/^Auf /, '') || 'Spendenbasis'}</Fragment>
-        {events?.fee.note ?? 'Du gibst, was für dich machbar ist'}
-      </Fact>
-    </Fragment>
-    <Fragment slot="close">Manchmal reicht <em>Neugier.</em></Fragment>
-  </Intro>
+  <Facts>
+    <Fact label="Wo">
+      <Fragment slot="value">Raum {site.geo.locality}</Fragment>
+      Die Adresse steht beim Termin.
+    </Fact>
+    <Fact label="Wie oft">
+      <Fragment slot="value">{'Alle 2\u2060–\u20604 Wochen'}</Fragment>
+      Du kommst, wann es dir passt.
+    </Fact>
+    <Fact label="Wie lang">
+      <Fragment slot="value">2–3 Stunden</Fragment>
+      Ein Abend, kein Seminar.
+    </Fact>
+    <Fact label="Was es kostet">
+      <Fragment slot="value">Eine Spende</Fragment>
+      Du gibst, was für dich machbar ist.
+    </Fact>
+  </Facts>
+
+  <NotRequired anchor="musst-du-nicht" title="Das musst du nicht">
+    <NotRequiredItem title="Etwas erzählen" indent={0}>
+      Wenn du in der Runde nichts sagen magst, ist der Nächste dran. Du kannst den ganzen Abend zuhören.
+    </NotRequiredItem>
+    <NotRequiredItem title="Vorerfahrung haben" indent={14}>
+      Ich erkläre am Anfang, wie der Abend läuft. Vorbereiten musst du nichts.
+    </NotRequiredItem>
+    <NotRequiredItem title="Bei Übungen mitmachen" indent={5}>
+      Die Atem- und Körperübungen sind einfach und ein Angebot. Du kannst auch sitzen bleiben.
+    </NotRequiredItem>
+    <NotRequiredItem title="An etwas glauben" indent={22}>
+      Es geht bodenständig zu. Es gibt keine Lehre und kein festes Bild davon, wie ein Mann zu sein hat.
+    </NotRequiredItem>
+    <NotRequiredItem title="Mitglied werden" indent={9}>
+      Es gibt keine Mitgliedschaft. Du meldest dich für den Abend an, der dir passt.
+    </NotRequiredItem>
+    <NotRequiredItem title="Jemanden kennen" indent={17}>
+      Viele kommen beim ersten Mal allein. Du brauchst vorher niemanden zu kennen, auch mich nicht.
+    </NotRequiredItem>
+  </NotRequired>
 
   <JourneySteps
-    anchor="reise"
-    title="Wie ein Abend abläuft"
-    subtitle="Wir beginnen und enden mit einer Runde. Was dazwischen zur Sprache kommt, entscheiden wir an dem Abend. Du kannst ohne Vorerfahrung kommen und musst nichts vorbereiten."
+    anchor="abend"
+    title="So läuft ein Abend"
+    subtitle="Wir beginnen und enden mit einer Runde. Was dazwischen zur Sprache kommt, entscheiden wir an dem Abend."
   >
     <Fragment slot="steps">
       <JourneyStep number={1} title="Ankommen">
-        Wir setzen uns zusammen und gehen unsere Absprachen durch. Oft nehmen wir uns dann einen Moment, um ruhig zu atmen und die Füße auf dem Boden zu spüren.
+        Wir setzen uns zusammen und gehen die Grundregeln durch. Oft atmen wir einen Moment ruhig und spüren die Füße auf dem Boden.
       </JourneyStep>
-      <JourneyStep number={2} title="Die erste Runde">
-        Wir gehen reihum. Wer mag, erzählt kurz, wie es ihm geht. Du kannst die Runde auch weitergeben.
+      <JourneyStep number={2} title="Erste Runde">
+        Reihum sagt jeder kurz, wie es ihm gerade geht. Wer nichts sagen mag, gibt weiter.
       </JourneyStep>
-      <JourneyStep number={3} title="Teilen und zuhören">
-        Manchmal beschäftigt einen Mann etwas aus der ersten Runde noch länger. Dann nehmen wir uns Zeit dafür. Wer erzählt, kann ausreden.
+      <JourneyStep number={3} title="Zeit für ein Thema">
+        Beschäftigt einen Mann etwas länger, nehmen wir uns Zeit dafür. Wer erzählt, kann ausreden.
       </JourneyStep>
       <JourneyStep number={4} title="Abschlussrunde">
-        Zum Schluss geht die Runde noch einmal herum. Wer möchte, sagt kurz, was ihm vom Gespräch geblieben ist.
+        Zum Schluss sagt jeder, der mag, was ihm vom Abend geblieben ist.
       </JourneyStep>
     </Fragment>
   </JourneySteps>
 
-  <Frame
-    anchor="rahmen"
-    title="Was wir vereinbaren"
-    intro="Bevor jemand etwas Persönliches erzählt, sprechen wir darüber, wie wir miteinander umgehen wollen. Jeder sagt, ob er die Absprachen mitträgt."
-    pledge="Was im Kreis erzählt wird, bleibt im Kreis."
-    boundaryTitle="Gut zu wissen"
-    boundaryText="Der Männerkreis ersetzt weder Therapie noch Coaching. Wenn du therapeutische Unterstützung brauchst, wende dich an eine Fachperson. Im Kreis gibt es keine Lehre und kein festes Bild davon, wie ein Mann zu sein hat."
+  <Breath
+    anchor="atmen"
+    title="Erst atmen, dann reden."
+    note="Jede Übung ist ein Angebot. Du kannst auch einfach sitzen bleiben."
+    byline="Andy, Teilnehmer seit Okt. 2024"
   >
+    Oft beginnen wir mit einer einfachen Atemübung. Du spürst die Füße auf dem Boden und kommst an.
+    <Fragment slot="points">
+      <li>Atem, Körperwahrnehmung oder ein Moment Stille, je nach Abend.</li>
+      <li>Ich erkläre jede Übung, bevor wir anfangen.</li>
+      <li>Du machst mit, soweit es für dich passt.</li>
+    </Fragment>
+    <Fragment slot="quote">„Ich schätze und mag seine Atemarbeit. Der Kreis findet sich dadurch schnell mit dem nötigen Abstand zum Alltag ein.“</Fragment>
+  </Breath>
+
+  <Agreements
+    anchor="grundregeln"
+    title="Grundregeln"
+    intro="Bevor jemand etwas Persönliches erzählt, klären wir, wie wir miteinander umgehen. Jeder sagt, ob er die Grundregeln mitträgt."
+  >
+    <Agreement letter="C" title="Vertraulichkeit" english="Confidentiality">
+      Was im Kreis erzählt wird, bleibt im Kreis. Das ist eine Zusage unter den Anwesenden, keine Garantie.
+    </Agreement>
+    <Agreement letter="H" title="Ehrlichkeit" english="Honesty">
+      Du sagst, wie es dir wirklich geht. Auch „Heute möchte ich nur zuhören“ ist ehrlich.
+    </Agreement>
+    <Agreement letter="A" title="Akzeptanz" english="Acceptance">
+      Wir nehmen ernst, was einer sagt, auch wenn wir die Dinge anders sehen. Rat gibt es nur auf Wunsch.
+    </Agreement>
+    <Agreement letter="O" title="Eigenverantwortung" english="Ownership">
+      Wir sprechen in Ich-Aussagen: von dem, was wir selbst erlebt haben.
+    </Agreement>
+    <Agreement letter="S" title="Heilig" english="Sacred">
+      Der Kreis ist ein geschützter Rahmen. Wir gehen achtsam mit ihm und miteinander um.
+    </Agreement>
+    <Fragment slot="terms">
+      <Term title="Ich bitte um Zustimmung, den Kreis zu führen.">Zu Beginn frage ich, ob alle einverstanden sind, dass ich den Abend leite.</Term>
+      <Term title="Der Kreis ist keine Therapie und kein Ersatz dafür.">Wenn es nötig ist, verweise ich an einen Therapeuten.</Term>
+      <Term title="Ich bitte um Zustimmung, die Arbeit online zu teilen.">So erfahren mehr Männer, was gesunde Männlichkeit sein kann.</Term>
+    </Fragment>
+  </Agreements>
+
+  <Moderator anchor="markus" title="Ich bin Markus und leite die Abende.">
     <p>
-      Wir sprechen von dem, was wir selbst erlebt haben. Du kannst ehrlich sagen, wie es dir geht.
-      Auch „Heute möchte ich nur zuhören“ hat Platz. Bei jeder Übung entscheidest du selbst, ob du mitmachst.
+      Ich bin in Niederbayern geboren. Mir hilft es, draußen zu sein, meinen Atem zu spüren und zur Ruhe zu kommen. Mir hat in Straubing ein Ort gefehlt, an dem
+      Männer über das sprechen können, was sie sonst mit sich allein ausmachen. Deshalb habe ich den Kreis gegründet.
     </p>
-    <p>
-      Wenn einer erzählt, lassen wir ihn ausreden. Wir nehmen ernst, was er sagt, auch wenn wir die Dinge anders sehen.
-      Einen Rat geben wir nur, wenn er darum bittet.
-    </p>
-  </Frame>
+    <p>Ich habe keine Anleitung dafür, wie du leben sollst. Meine Aufgabe ist, den Abend zu leiten und darauf zu achten, dass wir einander zuhören.</p>
+  </Moderator>
 
   <Testimonials
     items={testimonials}
     anchor="stimmen"
-    title="Was Teilnehmer geschrieben haben"
+    title="Das sagen Männer, die da waren"
     linkUrl="/teile-deine-erfahrung"
-    linkLabel="Du warst dabei? Teile deine Erfahrung"
+    linkLabel="Du warst dabei? Schreib, wie es für dich war."
     errorText="Die Erfahrungen lassen sich gerade nicht laden. Bitte schau später noch einmal vorbei."
   />
 
-  <Faq anchor="faq" title="Was Männer vorher wissen wollen">
+  <Faq anchor="fragen" title="Noch Fragen?" ground="alt" cut="up">
     <AccordionItem question="Was ist ein Männerkreis?">
-      Ein Männerkreis ist eine feste Runde von Männern, die sich regelmäßig trifft, im Kreis sitzt und offen über das
-      spricht, was sie gerade beschäftigt. Einer spricht, die anderen hören zu, ohne zu bewerten oder Ratschläge zu
-      geben. In Straubing treffen wir uns alle zwei bis vier Wochen für zwei bis drei Stunden, auf Spendenbasis und ohne
-      Vorerfahrung.
+      Ein Männerkreis ist eine feste Runde von Männern, die sich regelmäßig trifft, im Kreis sitzt und offen über das spricht, was sie gerade beschäftigt. Einer
+      spricht, die anderen hören zu, ohne zu bewerten oder Ratschläge zu geben. In Straubing treffen wir uns alle zwei bis vier Wochen für zwei bis drei
+      Stunden, auf Spendenbasis und ohne Vorerfahrung.
     </AccordionItem>
     <AccordionItem question="Für wen ist der Männerkreis?">
-      Für Männer, die sich ehrlichere Gespräche mit anderen Männern wünschen. Alter, Herkunft, Glaube, Beruf und mit wem
-      du dein Leben teilst, spielen keine Rolle. Mitbringen musst du nur die Bereitschaft, zuzuhören und die anderen
-      respektvoll zu behandeln.
+      Für Männer, die sich ehrlichere Gespräche mit anderen Männern wünschen. Alter, Herkunft, Glaube, Beruf und mit wem du dein Leben teilst, spielen keine
+      Rolle. Mitbringen musst du nur die Bereitschaft, zuzuhören und die anderen respektvoll zu behandeln.
     </AccordionItem>
-    <AccordionItem question="Muss ich etwas erzählen?">
-      Nein. Wenn du in der Runde nichts sagen möchtest, ist der Nächste dran. Du kannst den ganzen Abend zuhören.
+    <AccordionItem question="Wie melde ich mich an?">
+      Such dir bei den Terminen einen Abend aus. Dort siehst du den Treffpunkt und ob noch ein Platz frei ist. Für die Anmeldung reichen Vorname, Nachname und
+      E-Mail-Adresse. Die Bestätigung kommt per E-Mail.
     </AccordionItem>
-    <AccordionItem question="Muss ich bei den Atem- und Körperübungen mitmachen?">
-      Nein. Die Übungen sind einfach und ein Angebot. Du machst mit, soweit es für dich passt, oder bleibst einfach
-      sitzen.
-    </AccordionItem>
-    <AccordionItem question="Ich war noch nie in einem Männerkreis. Ist das ein Problem?">
-      Nein. Du musst nichts vorbereiten. Ich erkläre zu Beginn, wie der Abend abläuft. Wenn dir etwas unklar ist, frag mich gern.
-    </AccordionItem>
-    <AccordionItem question="Ist das spirituell?">
-      Nein, eher bodenständig. Wir sitzen zusammen, atmen, sprechen und hören zu, manchmal halten wir auch einen Moment
-      Stille. Es gibt keine Lehre und keinen Glauben, dem du folgen musst.
+    <AccordionItem question="Wo genau treffen wir uns?">
+      Im Raum Straubing. Adresse und Anfahrt stehen beim jeweiligen Termin. So kannst du schon vor der Anmeldung schauen, ob der Weg für dich passt.
     </AccordionItem>
     <AccordionItem question="Gibt es Körperkontakt?">
-      Nur, wenn du zustimmst. Wenn wir etwas mit Berührung machen, etwa den Kreis zum Schluss Schulter an Schulter im
-      Stehen schließen, frage ich vorher, ob das für alle passt. Du kannst jederzeit Nein sagen oder einfach
-      dabeistehen.
-    </AccordionItem>
-    <AccordionItem question="Wie vertraulich ist das, was ich erzähle?">
-      Vertraulichkeit ist die erste Absprache jedes Abends: Was hier erzählt wird, bleibt hier. Sie ist eine Zusage
-      unter den Anwesenden, keine Garantie. Wie viel du erzählst, entscheidest deshalb immer du.
+      Nur, wenn du zustimmst. Wenn wir etwas mit Berührung machen, etwa den Kreis zum Schluss Schulter an Schulter im Stehen schließen, frage ich vorher, ob das
+      für alle passt. Du kannst jederzeit Nein sagen oder einfach dabeistehen.
     </AccordionItem>
   </Faq>
 
-  <Dates
-    events={events}
-    anchor="termine"
-    title="Der nächste Männerkreis"
-  />
-
   <Newsletter
-    title="Termine per E‑Mail erhalten"
-    text="Du bekommst eine kurze Nachricht, sobald der nächste Männerkreis feststeht. Mehr wird über diesen Verteiler nicht verschickt."
-    whatsappTitle="Zwischen den Abenden"
-    whatsappText="Für den Austausch zwischen den Abenden gibt es außerdem eine WhatsApp-Gruppe."
-    whatsappLabel="Zur WhatsApp-Gruppe"
+    title="Erfahr, wann der nächste Abend ist."
+    text="Eine kurze E-Mail, sobald ein neuer Termin feststeht. Mehr wird über diesen Verteiler nicht verschickt."
+    whatsappText="Für den Austausch zwischen den Abenden gibt es eine"
+    whatsappLabel="WhatsApp-Gruppe"
     whatsappLink={site.whatsappCommunityLink}
+    location="home-newsletter"
   />
-
-  <ActionBar events={events} />
 </Layout>

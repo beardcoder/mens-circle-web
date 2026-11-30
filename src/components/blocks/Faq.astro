@@ -1,59 +1,47 @@
 ---
+import type { ComponentProps } from 'astro/types'
+
 import site from '@data/site.json'
-import { link, margin } from '@lib/ui'
+import { link } from '@lib/ui'
 
 import Accordion from '../ui/Accordion.astro'
 import Section from '../ui/Section.astro'
-import SectionHead from '../ui/SectionHead.astro'
+
+type SectionProps = ComponentProps<typeof Section>
 
 interface Props {
   anchor: string
-  eyebrow?: string
   title: string
-  intro?: string
+  ground?: SectionProps['ground']
+  cut?: SectionProps['cut']
 }
 
 /**
- * Questions people ask before they come: the title across the margin, the way to
- * ask what is not there in the margin, the questions as one Accordion beside it.
+ * Questions people ask before they come: the title and the way to ask what is not
+ * there on the left, the questions as one Accordion beside it.
  */
 
-const { anchor, eyebrow, title, intro } = Astro.props
+const { anchor, title, ground, cut } = Astro.props
 ---
 
-<Section
-  id={anchor}
-  labelledby={`${anchor}-title`}
->
-  <div
-    itemscope
-    itemtype="https://schema.org/FAQPage"
-    class:list={[margin.grid, 'gap-y-10']}
-  >
-    <SectionHead
-      eyebrow={eyebrow}
-      title={title}
-      titleId={`${anchor}-title`}
-      lead={intro}
-      leadHtml
-      class={margin.cross}
-    />
-    {site.contactEmail && (
-      <p class:list={[margin.side, 'text-base text-fg-muted max-lg:order-last lg:sticky lg:top-(--spacing-clearance) lg:self-start']}>
-        Deine Frage ist nicht dabei? Schreib mir an{' '}
-        <a
-          class={link}
-          href={`mailto:${site.contactEmail}`}
-        >
-          {site.contactEmail}
-        </a>
-        .
-      </p>
-    )}
-    <div class={margin.content}>
-      <Accordion>
-        <slot />
-      </Accordion>
+<Section id={anchor} ground={ground} cut={cut} labelledby={`${anchor}-title`}>
+  <div itemscope itemtype="https://schema.org/FAQPage" class="grid gap-10 md:grid-cols-12">
+    <div class="md:col-span-5">
+      <h2 id={`${anchor}-title`} data-reveal class="text-section">
+        {title}
+      </h2>
+      {site.contactEmail && (
+        <p class="mt-5 max-w-[34ch] text-fg-muted">
+          Wenn deine nicht dabei ist, schreib mir an{' '}
+          <a class={link} href={`mailto:${site.contactEmail}`}>
+            {site.contactEmail}
+          </a>
+          .
+        </p>
+      )}
     </div>
+    <Accordion class="md:col-span-7">
+      <slot />
+    </Accordion>
   </div>
 </Section>

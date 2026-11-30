@@ -12,6 +12,7 @@ import Container from './Container.astro'
 
 type Ground = 'default' | 'alt' | 'dark'
 type Space = 'default' | 'band' | 'none'
+type Cut = 'up' | 'down'
 
 interface Props {
   id?: string
@@ -20,12 +21,14 @@ interface Props {
   space?: Space
   labelledby?: string
   class?: string
+  /** A diagonal top edge that climbs over the section before it. */
+  cut?: Cut
   /** Classes for the inner container (grid, etc.). */
   innerClass?: string
 }
 
 const GROUNDS: Record<Ground, string> = {
-  default: '',
+  default: 'bg-ground',
   alt: 'surface-alt',
   dark: 'surface-dark',
 }
@@ -36,14 +39,15 @@ const SPACES: Record<Space, string> = {
   none: '',
 }
 
-const { id, ground = 'default', space = 'default', labelledby, class: className, innerClass } = Astro.props
+const CUTS: Record<Cut, string> = {
+  up: 'cut-up',
+  down: 'cut-down',
+}
+
+const { id, ground = 'default', space = 'default', cut, labelledby, class: className, innerClass } = Astro.props
 ---
 
-<section
-  id={id}
-  aria-labelledby={labelledby}
-  class:list={['relative overflow-x-clip', GROUNDS[ground], SPACES[space], className]}
->
+<section id={id} aria-labelledby={labelledby} class:list={['relative overflow-x-clip', GROUNDS[ground], SPACES[space], cut && CUTS[cut], className]}>
   <Container class={innerClass}>
     <slot />
   </Container>

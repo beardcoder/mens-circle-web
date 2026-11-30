@@ -1,37 +1,49 @@
 ---
 import type { TestimonialDTO } from '@lib/shared/dto'
-import { margin } from '@lib/ui'
+import { link } from '@lib/ui'
 
 import Section from '../ui/Section.astro'
-import SectionHead from '../ui/SectionHead.astro'
-import TextLink from '../ui/TextLink.astro'
-import TestimonialList from './TestimonialList.astro'
 
+/**
+ * What men who were there wrote: every voice in full, up to three side by side,
+ * each under an ember rule with its author. While none is published only the
+ * link to share one; a failed read says so.
+ */
 interface Props {
   items: TestimonialDTO[] | null
   anchor: string
-  eyebrow?: string
   title: string
   errorText: string
   linkUrl: string
   linkLabel: string
 }
 
-const { items, anchor, eyebrow, title, errorText, linkUrl, linkLabel } = Astro.props
+const { items, anchor, title, errorText, linkUrl, linkLabel } = Astro.props
 ---
 
-{items?.length ? (
-  <Section id={anchor} ground="dark" labelledby="testimonials-title">
-    <div class:list={[margin.grid, 'gap-y-group']}>
-      <SectionHead eyebrow={eyebrow} title={title} titleId="testimonials-title" class={margin.cross} />
-      <div class="lg:col-span-12"><TestimonialList items={items} /></div>
-      <p class={margin.content}><TextLink href={linkUrl}>{linkLabel}</TextLink></p>
-    </div>
-  </Section>
-) : (
-  <Section id={anchor} space="none" labelledby="testimonials-title" class="border-b border-line py-4">
-    <h2 id="testimonials-title" class="sr-only">{title}</h2>
-    {items === null && <p class="text-fg-muted">{errorText}</p>}
-    <TextLink href={linkUrl}>{linkLabel}</TextLink>
-  </Section>
-)}
+<Section id={anchor} cut="down" labelledby={`${anchor}-title`}>
+  <h2 id={`${anchor}-title`} data-reveal class:list={['text-section', !items?.length && 'sr-only']}>
+    {title}
+  </h2>
+  {items === null && <p class="text-fg-muted">{errorText}</p>}
+  {items?.length ? (
+    <ul role="list" class="mt-14 grid gap-x-12 gap-y-12 lg:grid-cols-3">
+      {items.map((item) => (
+        <li>
+          <figure class="flex h-full flex-col border-t-4 border-accent pt-5">
+            <blockquote class="text-lg whitespace-pre-line wrap-anywhere">„{item.quote}“</blockquote>
+            <figcaption class="mt-5 text-base">
+              <strong>{item.author}</strong>
+              {item.role && <span class="text-fg-muted">, {item.role}</span>}
+            </figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  ) : null}
+  <p class:list={[items?.length ? 'mt-12' : 'mt-2']}>
+    <a class={link} href={linkUrl}>
+      {linkLabel}
+    </a>
+  </p>
+</Section>

@@ -21,35 +21,35 @@ test('a declaration keeps its trailing comment as its note, and multi-line value
 })
 
 test('the primitives resolve to hex in both modes', () => {
-  expect(Object.keys(tokens.primitives)).toEqual(['paper', 'ink', 'accent'])
-  expect(tokens.primitives.paper).toEqual({ light: '#f4f1ea', dark: '#f4f1ea' })
+  expect(Object.keys(tokens.primitives)).toEqual(['paper', 'ink', 'char', 'moss', 'accent'])
+  expect(tokens.primitives.paper).toEqual({ light: '#efece6', dark: '#efece6' })
 })
 
 test('the colour roles resolve through the primitives; mixed ones are marked', () => {
-  const role = (name: string) => tokens.colours.find(c => c.name === name)!
+  const role = (name: string) => tokens.colours.find((c) => c.name === name)!
 
-  expect(role('ground').light).toEqual({ hex: '#f4f1ea', primitive: 'paper' })
-  expect(role('ground').dark).toEqual({ hex: '#1d1b19', primitive: null })
-  expect(role('fg-muted').light.hex).toBe('#605e5a')
-  expect(role('accent').dark).toEqual({ hex: '#c8603a', primitive: 'accent' })
+  expect(role('ground').light).toEqual({ hex: '#efece6', primitive: 'paper' })
+  expect(role('ground').dark).toEqual({ hex: '#161817', primitive: null })
+  expect(role('fg-muted').light.hex).toBe('#565755')
+  expect(role('accent').dark).toEqual({ hex: '#e2491b', primitive: 'accent' })
   expect(role('overlay').derived).toBe(true)
 
-  for (const c of tokens.colours.filter(x => !x.derived)) {
+  for (const c of tokens.colours.filter((x) => !x.derived)) {
     expect(c.light.hex, c.name).toMatch(/^#[0-9a-f]{6}$/)
     expect(c.dark.hex, c.name).toMatch(/^#[0-9a-f]{6}$/)
   }
 })
 
 test('type roles carry size, line height and tracking; space carries its steps', () => {
-  const poster = tokens.type.find(t => t.name === 'poster')!
+  const poster = tokens.type.find((t) => t.name === 'poster')!
 
   expect(poster.size).toStartWith('clamp(')
-  expect(poster.lineHeight).toBe('0.86')
-  expect(poster.note).toContain('poster')
-  expect(tokens.space.find(s => s.name === 'section')!.steps).toEqual({
-    'base': '5.5rem',
-    '48rem': '7rem',
-    '64rem': '9rem',
+  expect(poster.lineHeight).toBe('0.9')
+  expect(poster.note).toContain('line across')
+  expect(tokens.space.find((s) => s.name === 'section')!.steps).toEqual({
+    base: '3.5rem',
+    '48rem': '6rem',
+    '64rem': '8rem',
   })
-  expect(tokens.breakpoints.map(b => b.name)).toContain('--breakpoint-nav')
+  expect(tokens.breakpoints.map((b) => b.name)).toContain('--breakpoint-nav')
 })
