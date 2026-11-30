@@ -1,18 +1,16 @@
 ---
 interface Props {
   title: string
-  /** How far the row steps in from the left, in percent of the row (less than half of it on phones, where the text needs the width). */
+  /** How far the title steps in from the left, in percent of its column (less on phones, more on wide
+   *  windows). Only the title steps: the reasons keep one column, so they read as one list. */
   indent: number
 }
 
 const { title, indent } = Astro.props
 ---
 
-<li
-  class="grid gap-x-12 gap-y-3 border-b-2 border-line-bold py-6 pr-(--edge) pl-[calc(var(--indent)*0.4)] md:grid-cols-12 md:items-baseline md:py-7 md:pl-(--indent)"
-  style={`--indent: ${indent}%`}
->
-  <h3 class="text-[clamp(2rem,4.6vw,4.25rem)] leading-none md:col-span-7">
+<li class="grid gap-x-12 gap-y-3 border-b-2 border-line-bold py-6 pr-(--edge) md:grid-cols-12 md:items-baseline md:py-7" style={`--indent: ${indent}%`}>
+  <h3 class="pl-[calc(var(--indent)*0.4)] text-[clamp(2rem,4.6vw,4.25rem)] leading-none md:col-span-7 md:pl-(--indent) xl:pl-[calc(var(--indent)*1.5)]">
     <span class="sr-only">Nicht nötig: </span>
     <span data-strike>{title}</span>
   </h3>

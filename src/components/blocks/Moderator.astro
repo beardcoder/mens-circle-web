@@ -19,12 +19,12 @@ interface Props {
 const { anchor, title } = Astro.props
 ---
 
-<Section id={anchor} ground="alt" cut="up" labelledby={`${anchor}-title`} innerClass="grid items-center gap-12 md:grid-cols-12">
-  <div class="cut-lg md:col-span-7 md:-ml-(--edge)">
+<Section id={anchor} ground="alt" cut="up" labelledby={`${anchor}-title`} innerClass="grid items-center gap-12 lg:grid-cols-12">
+  <div class="cut-lg lg:col-span-7 lg:-ml-(--edge)">
     <img
       src={photo960.src}
       srcset={`${photo480.src} 480w, ${photo720.src} 720w, ${photo960.src} 960w`}
-      sizes="(min-width: 48rem) 60vw, 100vw"
+      sizes="(min-width: 64rem) 60vw, 100vw"
       alt="Markus Sommer sitzt auf einem Felsen und blickt im Abendlicht über eine bewaldete Hügellandschaft."
       width="960"
       height="720"
@@ -33,7 +33,7 @@ const { anchor, title } = Astro.props
       class="aspect-4/3 w-full object-cover"
     />
   </div>
-  <div class="md:col-span-5 md:col-start-8">
+  <div class="lg:col-span-5 lg:col-start-8">
     <h2 id={`${anchor}-title`} data-reveal class="text-section">
       {title}
     </h2>

@@ -9,21 +9,21 @@ interface Props {
 const { letter, title, english } = Astro.props
 ---
 
-<li class="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 border-b-2 border-line-bold px-(--edge) py-4 md:grid-cols-12 md:gap-x-12 md:py-6">
+<li class="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 border-b-2 border-line-bold px-(--edge) py-4 md:py-6 lg:grid-cols-12 lg:gap-x-12">
   <span
     aria-hidden="true"
     data-reveal
-    class="row-span-2 w-[0.62em] font-display text-[clamp(5rem,11vw,11rem)] leading-[0.82] font-extrabold text-accent md:col-span-2 md:row-span-1"
+    class="row-span-2 w-[0.62em] font-display text-[clamp(5rem,11vw,11rem)] leading-[0.82] font-extrabold text-accent lg:col-span-2 lg:row-span-1"
   >
     {letter}
   </span>
-  <h3 class="text-[clamp(1.75rem,4.2vw,4rem)] leading-[0.95] break-words md:col-span-6">
+  <h3 class="text-[clamp(1.75rem,4.2vw,4rem)] leading-[0.95] break-words lg:col-span-6">
     {title}
     <span lang="en" class="mt-1 block font-sans text-base font-normal tracking-normal text-fg-muted">
       {english}
     </span>
   </h3>
-  <p class="max-w-[44ch] md:col-span-4">
+  <p class="max-w-[44ch] lg:col-span-4">
     <slot />
   </p>
 </li>

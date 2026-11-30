@@ -13,13 +13,15 @@ interface Props {
   title: string
   titleId: string
   items: ComponentProps<typeof LinkList>['items']
+  /** The stone band by default; the plain stone after a band of its own (the questions on /event). */
+  ground?: 'default' | 'alt'
 }
 
-const { eyebrow, title, titleId, items } = Astro.props
+const { eyebrow, title, titleId, items, ground = 'alt' } = Astro.props
 ---
 
 <Section
-  ground="alt"
+  ground={ground}
   space="band"
   labelledby={titleId}
 >

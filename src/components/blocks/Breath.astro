@@ -44,13 +44,13 @@ const curve = '0,90 80,10 200,90 280,10 400,90 480,10 600,90 680,10 800,90 880,1
   </div>
   {Astro.slots.has('quote') && (
     <figure class="border-t border-moss">
-      <div class="mx-auto grid max-w-page gap-x-grid gap-y-4 px-gutter pt-12 pb-16 md:grid-cols-12 md:items-baseline md:py-16">
-        <blockquote class="font-display text-quote font-extrabold md:col-span-9">
+      <div class="mx-auto grid max-w-page gap-x-grid gap-y-4 px-gutter pt-12 pb-16 md:py-16 lg:grid-cols-12 lg:items-baseline">
+        <blockquote class="font-display text-quote font-extrabold lg:col-span-9">
           <p>
             <slot name="quote" />
           </p>
         </blockquote>
-        <figcaption class="text-fg-muted md:col-span-3">{byline}</figcaption>
+        <figcaption class="text-fg-muted lg:col-span-3">{byline}</figcaption>
       </div>
     </figure>
   )}
