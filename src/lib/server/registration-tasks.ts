@@ -40,7 +40,7 @@ export interface Store {
 }
 
 /** Every entry that matches, across pages. */
-const listAll = async (
+export const listAll = async (
   store: Store,
   collection: string,
   where: { status?: string, fieldFilters?: Filters },

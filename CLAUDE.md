@@ -63,8 +63,10 @@ beside it. Pages read with `getEmDashCollection`/`getEmDashEntry`
 (datetimes → Berlin day and `HH:MM`, Portable Text → plain text for meta, mails and
 `.ics`). Use EmDash's own features (drafts, publish, trash, roles, the email pipeline)
 before building around them. What collections cannot do lives in the one native plugin,
-`src/plugin/index.ts`: public routes `register`, `testimonial`, `cancel`, and the cron
-tasks; its logic is in `lib/server/registration.ts` and `registration-tasks.ts`, written
+`src/plugin/index.ts`: public routes `register`, `testimonial`, `cancel`, the cron
+tasks, and the admin's Block Kit views of who is signed up where (the page
+"Anmeldungen", the widget "Nächster Abend", the panel under each event; route `admin`
+and `event-registrations`, built in `lib/server/registration-admin.ts`); its logic is in `lib/server/registration.ts` and `registration-tasks.ts`, written
 against `Store` (the slice of the plugin context it uses) so tests pass a fake. The
 plugin API writes no reference links, so `registrations.event` is a reference field
 without a relation (a text column holding the event id, filterable).

@@ -2,7 +2,9 @@
  * The site's one EmDash plugin (native: it runs in the server process). It owns what
  * the collections cannot do alone: public sign-ups that write entries, the seat
  * limit, the participant mails, the cancel link, the reminders and the deletion of
- * old registrations. The admin edits everything else in EmDash itself.
+ * old registrations, and the admin's views of who is signed up for which evening
+ * (Block Kit: a page, a dashboard widget, a panel under each event). The admin edits
+ * everything else in EmDash itself.
  *
  * The public forms reach these routes through their Astro Actions
  * (`lib/server/plugin-route.ts`), which add the rate limit, the honeypot and the
@@ -14,6 +16,7 @@ import { definePlugin, PluginRouteError } from 'emdash'
 
 import { readCancelToken } from '../lib/server/cancel-token'
 import { register } from '../lib/server/registration'
+import { eventPanel, nextEventWidget, overviewPage } from '../lib/server/registration-admin'
 import { runReminders, runRetention, type Store } from '../lib/server/registration-tasks'
 
 const ID = 'mens-circle'
@@ -48,11 +51,23 @@ const testimonialInput = z.object({
 
 const cancelInput = z.object({ token: z.string().max(1000) })
 
+/** A Block Kit interaction from the admin page or widget; only loading is answered. */
+const adminInput = z.object({ type: z.string(), page: z.string().optional() }).loose()
+
+const PAGE = '/anmeldungen'
+const WIDGET = 'naechster-abend'
+
 export function createPlugin() {
   return definePlugin({
     id: ID,
     version: VERSION,
     capabilities: ['content:write', 'content:publish', 'email:send'],
+
+    admin: {
+      pages: [{ path: PAGE, label: 'Anmeldungen' }],
+      widgets: [{ id: WIDGET, title: 'Nächster Abend', size: 'half' }],
+      editorPanels: [{ id: 'registrations', title: 'Anmeldungen', route: 'event-registrations', collections: ['events'] }],
+    },
 
     hooks: {
       'plugin:activate': {
@@ -72,6 +87,29 @@ export function createPlugin() {
     },
 
     routes: {
+      // The admin page and the widget (Block Kit, `page_load`); admins only (the default permission).
+      admin: {
+        input: adminInput,
+        handler: async (ctx) => {
+          const { page } = ctx.input as z.infer<typeof adminInput>
+
+          if (page === `widget:${WIDGET}`) return { blocks: await nextEventWidget(store(ctx)) }
+
+          return { blocks: await overviewPage(store(ctx)) }
+        },
+      },
+
+      // The panel under an event in the editor; the host names the open entry.
+      'event-registrations': {
+        handler: async (ctx) => {
+          const entry = ctx.ui?.entry
+
+          if (!entry || entry.collection !== 'events') return { blocks: [] }
+
+          return { blocks: await eventPanel(store(ctx), entry.id) }
+        },
+      },
+
       register: {
         public: true,
         input: registrationInput,
