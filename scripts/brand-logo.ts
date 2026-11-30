@@ -1,6 +1,6 @@
 /**
- * Regenerates every icon file (favicons, touch and app icons, the JSON-LD logo, the
- * mail marks) from the drawing in
+ * Regenerates every icon file (favicons, touch and app icons, the JSON-LD logo) from
+ * the drawing in
  * `src/lib/brand/logo.ts` in the brand's colours: `bun scripts/brand-logo.ts`.
  * Change the drawing there, never a file; `tests/brand-logo.test.ts` fails when an
  * SVG drifts.
@@ -18,7 +18,7 @@ const ROOT = resolve(import.meta.dir, '..')
 
 type Variant = Omit<MarkOptions, 'size'>
 
-/** The ring alone, its points at the edges: the JSON-LD logo and the mail marks. */
+/** The ring alone, its points at the edges: the JSON-LD logo. */
 const MARK: Variant = { fill: BRAND.accent }
 /** A browser tab: the drawing on the 16px grid. */
 const TAB: Variant = { fill: BRAND.accent, tab: true }
@@ -36,8 +36,6 @@ export const SVG_VARIANTS: Record<string, MarkOptions> = {
 /** Every referenced PNG at its existing name and size. */
 const PNG_VARIANTS: [path: string, size: number, opts: Variant][] = [
   ['public/images/logo-color.png', 512, MARK], // JSON-LD logo (SeoHead)
-  ['public/images/logo-mail.png', 160, MARK], // mail masthead, loaded by URL
-  ['public/images/logo-flame.png', 160, MARK], // mails already sent
   ['public/favicon-16x16.png', 16, TAB],
   ['public/favicon-32x32.png', 32, TAB],
   ['public/favicon-180x180.png', 180, TILE], // apple-touch-icon

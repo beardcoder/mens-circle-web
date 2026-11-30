@@ -353,16 +353,7 @@ try {
     assert.equal(missing.headers.get('cache-control'), 'no-store')
     assert.equal((await fetch(`${origin}/api/public/events`)).status, 404)
 
-    for (const font of [
-      'cormorant-500.woff2',
-      'geist.woff2',
-      'ibm-plex-sans.woff2',
-      'vollkorn-500.woff2',
-      'fraunces-500.woff2',
-      'figtree.woff2',
-      'dm-sans.woff2',
-      'playfair-display-400.woff2',
-    ]) {
+    for (const font of ['big-shoulders-display.woff2', 'public-sans.woff2']) {
       const response = await fetch(`${origin}/fonts/mail/${font}`, { headers: { Origin: 'https://listmonk.example' } })
 
       assert.equal(response.status, 200)
@@ -372,6 +363,7 @@ try {
     }
 
     assert.equal((await fetch(`${origin}/fonts/mail/not-a-font.woff2`)).status, 404)
+    assert.equal((await fetch(`${origin}/fonts/mail/cormorant-500.woff2`)).status, 404, 'the retired mail fonts are gone')
     assert.equal((await fetch(`${origin}/health`, { method: 'HEAD' })).status, 200)
     // The old back office points at EmDash's admin, which wants a sign-in (or its setup).
     const admin = await fetch(`${origin}/admin`, { redirect: 'manual' })

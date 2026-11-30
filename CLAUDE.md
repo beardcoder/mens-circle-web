@@ -150,8 +150,7 @@ the middleware: a hit is served with the headers stored on its miss. `server.ts`
 such a hit as bytes for one second per path (emptied by every non-GET request) and
 answers it before the adapter. Static files keep
 the adapter's headers. No `s-maxage`: the purge cannot reach Cloudflare. Public API
-errors are `no-store`. `public/sw.js` only retires the old breathing app's service
-worker, is revalidated on every load and goes after 2027-04-26 (README).
+errors are `no-store`.
 
 **Generated files.** `sitemap()` lists `/sitemap-events.xml` in the index (`customSitemaps`);
 that route is ours (EmDash's per-collection sitemap lists only collections with its SEO
@@ -203,8 +202,7 @@ campaign template is versioned in `listmonk-templates/` (edit there, paste into
 listmonk). Mail colours come from `lib/shared/brand.ts`, which `tests/brand.test.ts`
 holds equal to the `--p-*` primitives and to every hex in both template folders. The
 brand name comes from `src/data/site.json` only. The templates show the word mark only
-and load Big Shoulders Display and Public Sans from `/fonts/mail/`; mails already sent
-still load `/images/logo-mail.png` and `/images/logo-flame.png`, so keep both files.
+and load Big Shoulders Display and Public Sans from `/fonts/mail/`.
 
 **Map.** The BayernAtlas web component (`<bayern-atlas>`, `atlas.bayern.de/wc.js`,
 an iframe; keyless). Its script loads only near the viewport, as a classic script:

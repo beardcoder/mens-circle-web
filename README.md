@@ -69,8 +69,6 @@ WAL files keep one owner.
 
 - HSTS belongs at the edge: `Strict-Transport-Security: max-age=31536000; includeSubDomains`
   in Cloudflare or the Coolify proxy, once every subdomain serves HTTPS.
-- `public/sw.js` only retires the old breathing app's service worker; delete it after
-  2027-04-26.
 
 ## Content
 

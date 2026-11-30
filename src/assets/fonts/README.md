@@ -10,7 +10,7 @@ Both are variable fonts (axis `wght`, 100–900, latin) under the SIL Open Font 
 
 The Astro Fonts API serves them (`astro.config.mjs`, local provider). The mail
 templates load copies from `src/assets/mail/` (`big-shoulders-display.woff2`,
-`public-sans.woff2`); the other files there stay for mails already sent.
+`public-sans.woff2`).
 
 The flyer PDF (`lib/server/flyer.ts`) embeds static TrueType cuts of the same faces
 from `src/assets/pdf-fonts/`: `display-800.ttf` (Big Shoulders Display 800),

@@ -4,20 +4,8 @@ import { resolve } from 'node:path'
 
 import type { APIRoute } from 'astro'
 
-// Big Shoulders Display and Public Sans for the current templates; the others stay for mails already sent.
-const fonts = new Set([
-  'big-shoulders-display.woff2',
-  'public-sans.woff2',
-  'cormorant-500.woff2',
-  'geist.woff2',
-  'ibm-plex-sans.woff2',
-  'vollkorn-500.woff2',
-  'fraunces-500.woff2',
-  'figtree.woff2',
-  'dm-sans.woff2',
-  'playfair-display-400.woff2',
-  'playfair-display-400-italic.woff2',
-])
+// Big Shoulders Display and Public Sans, the faces the mail templates load.
+const fonts = new Set(['big-shoulders-display.woff2', 'public-sans.woff2'])
 
 // Read per request (rare: only mail views load them) instead of held in the route cache.
 export const GET: APIRoute = async ({ params }) => {

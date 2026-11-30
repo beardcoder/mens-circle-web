@@ -3,7 +3,7 @@
  * @igloczek/astro-bun-adapter builds (`dist/server/entry.mjs`, standalone mode with
  * its autostart off). It serves like the adapter's own server (hashed `/assets/`
  * immutable, ETag/304, ranges, dotfiles and traversal refused) and adds a cache header:
- * a file without a Cache-Control of its own (prerendered pages, robots.txt, sw.js,
+ * a file without a Cache-Control of its own (prerendered pages, robots.txt,
  * sitemaps) gets `public, max-age=0`, so browsers and Cloudflare revalidate it, as
  * they did under the Node adapter. Rendered pages bring theirs (lib/cache-policy.ts).
  * Every response also gets the security headers below.
