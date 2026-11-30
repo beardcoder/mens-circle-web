@@ -9,10 +9,23 @@
 export const tones = { shadow: '#26302b', soil: '#2a3530', flameOuter: '#b8370f', flameCore: '#f4c9a8' }
 
 export const FIRE = { x: 720, y: 412 }
-const RX = 215
-const RY = 50
+const RX = 190
+const RY = 52
+/** Where the plain meets the hills, at the fire. */
+const GROUND_TOP = 345
 
-// Seats on an ellipse around the fire: [angle, build]. 90° (front centre) is left out on purpose: it is the visitor's place.
+/**
+ * Seven places evenly round the fire, 360/7° apart: six men and, at the front centre
+ * (90°), the free place for the visitor. Angles run clockwise from the right, as on
+ * screen (y grows downwards); with seven places none falls straight behind the fire,
+ * and no two men stand behind one another at the sides, as eight or more would on so
+ * flat a ring. The ring is close round the fire: the two men behind it sit just
+ * beside the flames, and the outer men stay well inside a phone's crop (the box
+ * shows about 600 of the 1440 units there).
+ */
+const PLACES = 7
+const FREE = 90
+
 export interface Seat {
   x: number
   y: number
@@ -22,39 +35,35 @@ export interface Seat {
   shadow: string
 }
 
-export const seats: Seat[] = (
-  [
-    [-154, 1.0],
-    [-120, 1.08],
-    [-60, 0.95],
-    [-26, 1.04],
-    [182, 1.06],
-    [-2, 0.97],
-    [136, 1.02],
-    [44, 1.1],
-  ] as const
-).map(([deg, build]) => {
-  const rad = (deg * Math.PI) / 180
-  const depth = (Math.sin(rad) + 1) / 2 // 0 = far side of the fire, 1 = near side
-  const x = FIRE.x + RX * Math.cos(rad)
-  const y = FIRE.y + RY * Math.sin(rad)
-  const scale = 0.9 + 0.45 * depth
-  // Shadow falls away from the fire, flattened like the ground.
-  const dx = x - FIRE.x
-  const dy = (y - FIRE.y) * 2.4
-  const len = Math.hypot(dx, dy) || 1
-  const sx = x + (dx / len) * 150 * scale
-  const sy = y + (dy / len) * 34 * scale
-  return {
-    x,
-    y,
-    scaleX: scale * (x > FIRE.x ? -1 : 1), // figures are drawn lit from the right; mirror those sitting right of the fire
-    scaleY: scale * build,
-    front: Math.sin(rad) > 0.2,
-    shadow: `${x - 40 * scale},${y} ${x + 40 * scale},${y} ${sx + 26 * scale},${sy} ${sx - 26 * scale},${sy}`,
-  }
-})
-export const seatsBehind = seats.filter((s) => !s.front).sort((a, b) => a.y - b.y)
+export const seats: Seat[] = Array.from({ length: PLACES }, (_, i) => FREE + (360 / PLACES) * i)
+  .filter((deg) => deg !== FREE)
+  .map((deg) => {
+    const rad = (deg * Math.PI) / 180
+    const depth = (Math.sin(rad) + 1) / 2 // 0 = far side of the fire, 1 = near side
+    const x = FIRE.x + RX * Math.cos(rad)
+    const y = FIRE.y + RY * Math.sin(rad)
+    // Nearer is larger, and nothing else: every man has the same build.
+    const scale = 0.82 + 0.4 * depth
+    // Shadow falls away from the fire, flattened like the ground.
+    const dx = x - FIRE.x
+    const dy = (y - FIRE.y) * 2.4
+    const len = Math.hypot(dx, dy) || 1
+    const sx = x + (dx / len) * 150 * scale
+    // A shadow falling away behind the fire stays on the ground, below the horizon.
+    const sy = Math.max(GROUND_TOP + 6, y + (dy / len) * 34 * scale)
+
+    return {
+      x,
+      y,
+      scaleX: scale * (x > FIRE.x ? -1 : 1), // figures are drawn lit from the right; mirror those sitting right of the fire
+      scaleY: scale,
+      front: Math.sin(rad) > 0.2,
+      shadow: `${x - 40 * scale},${y} ${x + 40 * scale},${y} ${sx + 26 * scale},${sy} ${sx - 26 * scale},${sy}`,
+    }
+  })
+  // Drawn from the back to the front, so a nearer man overlaps a farther one.
+  .sort((a, b) => a.y - b.y)
+export const seatsBehind = seats.filter((s) => !s.front)
 export const seatsInFront = seats.filter((s) => s.front)
 
 // A seated man, cross-legged, base centre at 0,0, the fire to his right.
@@ -92,7 +101,7 @@ export const horizon = [
   },
 ]
 export const ground = [
-  { fill: '#3b4a3a', points: '0,372 1440,366 1440,520 0,520' },
+  { fill: '#3b4a3a', points: '0,348 1440,342 1440,520 0,520' },
   { fill: '#2a3530', points: '0,486 1440,476 1440,520 0,520' },
   // Ground lit by the fire, in two flat steps.
   { fill: '#485845', points: octagon(300, 68) },
