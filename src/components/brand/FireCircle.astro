@@ -6,7 +6,7 @@
  * breathe, and with `sparks` embers rise from the fire (global.css, "Fire, breath
  * and land"). Decorative. Geometry in lib/shared/fire-scene.ts.
  */
-import { atSeat, figure, figureLit, flames, freeSeat, ground, horizon, logs, seats, seatsBehind, seatsInFront, stars, stones } from '@lib/shared/fire-scene'
+import { atSeat, tones, figure, figureLit, flames, freeSeat, ground, horizon, logs, seats, seatsBehind, seatsInFront, stars, stones } from '@lib/shared/fire-scene'
 
 interface Props {
   people?: boolean
@@ -46,7 +46,7 @@ const sparkList = [
     {ground.map((layer) => (
       <polygon fill={layer.fill} points={layer.points} />
     ))}
-    {people && seats.map((s) => <polygon fill="#26302b" opacity="0.7" points={s.shadow} />)}
+    {people && seats.map((s) => <polygon fill={tones.shadow} opacity="0.7" points={s.shadow} />)}
     {people &&
       seatsBehind.map((s) => (
         <g>
@@ -68,11 +68,11 @@ const sparkList = [
       <polygon fill="#1a1d1c" points={points} />
     ))}
     <g data-flame="outer">
-      <polygon fill="#b8370f" points={flames.outer} />
+      <polygon fill={tones.flameOuter} points={flames.outer} />
     </g>
     <g data-flame>
       <polygon class="fill-accent" points={flames.inner} />
-      <polygon fill="#f4c9a8" points={flames.core} />
+      <polygon fill={tones.flameCore} points={flames.core} />
     </g>
     {people && (
       <>

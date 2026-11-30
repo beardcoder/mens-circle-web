@@ -5,7 +5,10 @@
  * colours of the land are the drawing's own palette (moss, lichen, stone); the
  * people, the fire and the sky take the theme's roles in the component.
  */
-const FIRE = { x: 720, y: 412 }
+/** The drawing's own tones beside the land layers: shadows, the soil at the foot, the outer flame and its core. */
+export const tones = { shadow: '#26302b', soil: '#2a3530', flameOuter: '#b8370f', flameCore: '#f4c9a8' }
+
+export const FIRE = { x: 720, y: 412 }
 const RX = 215
 const RY = 50
 

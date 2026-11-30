@@ -332,6 +332,18 @@ try {
     assert.match(ics.headers.get('content-disposition') ?? '', /^inline; filename="maennerkreis-testabend\.ics"$/)
     assert.match(await ics.text(), /BEGIN:VEVENT[\s\S]*URL;VALUE=URI:https?:\/\/[^\r]+\/event\/testabend/)
 
+    const flyer = await fetch(`${origin}/event/testabend/flyer.pdf`)
+
+    assert.equal(flyer.status, 200)
+    assert.equal(flyer.headers.get('content-type'), 'application/pdf')
+    assert.equal(new TextDecoder().decode((await flyer.arrayBuffer()).slice(0, 4)), '%PDF')
+    assert.match(eventHtml, /href="\/event\/testabend\/flyer\.pdf"/)
+
+    const nextFlyer = await fetch(`${origin}/flyer.pdf`, { redirect: 'manual' })
+
+    assert.equal(nextFlyer.status, 302)
+    assert.match(nextFlyer.headers.get('location') ?? '', /\/event\/testabend\/flyer\.pdf$/)
+
     const json = await fetch(`${origin}/api/public/events/testabend`)
 
     assert.equal(json.status, 200)

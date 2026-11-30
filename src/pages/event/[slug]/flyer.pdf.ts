@@ -1,0 +1,31 @@
+/**
+ * `GET /event/<slug>/flyer.pdf`: the evening's A4 flyer (lib/server/flyer.ts),
+ * shown inline. It carries the venue's full address, which the event page shows too.
+ */
+import type { APIRoute } from 'astro'
+
+import { fetchEventState } from '@lib/server/content'
+import { renderFlyer } from '@lib/server/flyer'
+import { flyerFonts } from '@lib/server/flyer-fonts'
+
+export const prerender = false
+
+export const GET: APIRoute = async ({ params, site }) => {
+  const { status, event } = await fetchEventState(params.slug ?? '')
+
+  if (!event) {
+    return new Response(status === 'not-found' ? 'Diesen Abend gibt es nicht.' : 'Der Termin ist gerade nicht abrufbar.', {
+      status: status === 'not-found' ? 404 : 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+    })
+  }
+
+  const pdf = await renderFlyer(event, String(site ?? 'https://mens-circle.de'), flyerFonts)
+
+  return new Response(new Uint8Array(pdf), {
+    headers: {
+      'content-type': 'application/pdf',
+      'content-disposition': `inline; filename="maennerkreis-${event.slug}.pdf"`,
+    },
+  })
+}

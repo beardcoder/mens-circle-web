@@ -99,7 +99,10 @@ signed cancel link from the participant mails, `lib/server/cancel-token.ts`; GET
 POST cancels through the plugin; private, noindex), `/health`, `/sitemap-events.xml`,
 `/api/public/events/<slug>` (live seats), `/api/public/events/<slug>/ics` (served inline
 from a URL: iOS cannot open a `data:` calendar link; fields in `lib/shared/ics.ts`),
-`/fonts/mail/*` (CORS for listmonk).
+`/fonts/mail/*` (CORS for listmonk),
+`/event/<slug>/flyer.pdf` (the evening's A4 flyer, pdfkit in `lib/server/flyer.ts`, fonts
+in `src/assets/pdf-fonts/`; `/flyer.pdf` redirects to the next evening's). pdfkit stays
+external to the bundle (`vite.ssr.external`): it reads its own data files at runtime.
 
 **Auth.** EmDash's own: passkeys, invites and roles under `/_emdash/admin`; the first admin
 is created in its setup wizard. The site has no sign-in of its own. `CANCEL_LINK_SECRET`
