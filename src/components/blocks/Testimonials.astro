@@ -6,7 +6,8 @@ import Section from '../ui/Section.astro'
 
 /**
  * What men who were there wrote: every voice in full, up to three side by side,
- * each under an ember rule with its author. While none is published only the
+ * each under an ember rule with its author; a single voice is set large, so the band
+ * is not two thirds empty. While none is published only the
  * link to share one; a failed read says so.
  */
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 }
 
 const { items, anchor, title, errorText, linkUrl, linkLabel } = Astro.props
+const single = items?.length === 1
 ---
 
 <Section id={anchor} cut="down" labelledby={`${anchor}-title`}>
@@ -27,12 +29,14 @@ const { items, anchor, title, errorText, linkUrl, linkLabel } = Astro.props
   </h2>
   {items === null && <p class="text-fg-muted">{errorText}</p>}
   {items?.length ? (
-    <ul role="list" class="mt-14 grid gap-x-12 gap-y-12 lg:grid-cols-3">
+    <ul role="list" class:list={['mt-14 grid gap-x-12 gap-y-12', !single && 'lg:grid-cols-3']}>
       {items.map((item) => (
         <li>
-          <figure class="flex h-full flex-col border-t-4 border-accent pt-5">
-            <blockquote class="text-lg whitespace-pre-line wrap-anywhere">„{item.quote}“</blockquote>
-            <figcaption class="mt-5 text-base">
+          <figure class:list={['border-t-4 border-accent pt-5', single ? 'grid gap-x-grid gap-y-4 lg:grid-cols-12 lg:items-baseline' : 'flex h-full flex-col']}>
+            <blockquote class:list={['whitespace-pre-line wrap-anywhere', single ? 'font-display text-quote font-extrabold lg:col-span-9' : 'text-lg']}>
+              „{item.quote}“
+            </blockquote>
+            <figcaption class:list={['text-base', single ? 'lg:col-span-3' : 'mt-5']}>
               <strong>{item.author}</strong>
               {item.role && <span class="text-fg-muted">, {item.role}</span>}
             </figcaption>

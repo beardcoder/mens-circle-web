@@ -125,7 +125,6 @@
      footer share these edges. `--edge` (on :root) is the distance from the content
      to the window's edge, for what breaks out. */
   --container-page: calc(80rem + 2 * var(--space-gutter));
-  --container-page-large: calc(100rem + 2 * var(--space-gutter));
   --container-form: 42rem; /* a form's column */
   --container-column: 45rem; /* a reading column (legal pages, essays) */
   --container-measure: 38rem; /* a line of running text, ~62 characters */
