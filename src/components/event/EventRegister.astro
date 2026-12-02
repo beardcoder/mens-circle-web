@@ -107,8 +107,8 @@ const field = (name: string) => ({
       >
         <Honeypot />
         <input type="hidden" name="event_id" value={event.id} />
-        <div data-hide-on-success class="@container grid gap-6 transition-[opacity,display] transition-discrete duration-150 ease-out [&[hidden]]:opacity-0">
-          <div class="grid gap-6 @min-[24rem]:grid-cols-2 @min-[24rem]:gap-4">
+        <div data-hide-on-success class="@container grid gap-6 transition-[opacity,display] transition-discrete duration-150 ease-out [[hidden]]:opacity-0">
+          <div class="grid gap-6 @sm:grid-cols-2 @sm:gap-4">
             <Field for={`${id}-first_name`} label="Vorname" errorId={`${id}-first_name-error`} error={errors.first_name}>
               <input {...field('first_name')} autocomplete="given-name" required class={control()} />
             </Field>

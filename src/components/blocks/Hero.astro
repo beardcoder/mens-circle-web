@@ -23,14 +23,14 @@ const breathLabel = 'Atme mit. So beginnen unsere Abende.'
 ---
 
 <section data-opening aria-labelledby="hero-title" class="relative pt-[calc(var(--spacing-header)+3rem)] md:pt-[calc(var(--spacing-header)+5rem)]">
-  <Container>
+  <Container large>
     {/* The pacer stands beside the statement from `lg`: on a tablet the statement needs the whole width,
         or its three lines break into five. */}
     <div class="grid items-center gap-x-grid gap-y-8 lg:grid-cols-12">
-      <h1 id="hero-title" data-enter class="text-hero font-black uppercase lg:col-span-8">
+      <h1 id="hero-title" data-enter class="text-hero font-black uppercase lg:col-span-7">
         <slot name="title" />
       </h1>
-      <div data-enter style="--enter-delay: 0.3s" class="hidden lg:col-span-4 lg:-mr-[calc(var(--edge)*0.75)] lg:block">
+      <div data-enter style="--enter-delay: 0.3s" class="hidden lg:col-span-5 lg:block">
         <BreathPacer class="max-w-xl" />
         <p class="mt-4 text-center">
           <a class:list={[link, 'font-bold']} href={breathLink}>
@@ -63,5 +63,5 @@ const breathLabel = 'Atme mit. So beginnen unsere Abende.'
       </a>
     </div>
   </Container>
-  <FireCircle sparks class="-mt-6 h-[40vh] max-h-[34rem] min-h-64 md:mt-6 md:h-[58vh]" />
+  <FireCircle sparks class="-mt-6 h-[40vh] max-h-136 min-h-64 md:mt-6 md:h-[58vh]" />
 </section>
