@@ -22,7 +22,7 @@ async function checkCancelLink(origin: string): Promise<void> {
   assert.equal(bogus.status, 404)
   assert.equal(bogus.headers.get('cache-control'), 'private, no-store')
   assert.match(bogusHtml, /noindex/)
-  assert.match(bogusHtml, /Dieser Link gilt nicht mehr/)
+  assert.match(bogusHtml, /Der Absagelink funktioniert nicht/)
 
   const link = new URL(await cancelUrlFor('cancel-me', '2099-01-01'))
   const page = await fetch(`${origin}${link.pathname}${link.search}`)
@@ -39,7 +39,7 @@ async function checkCancelLink(origin: string): Promise<void> {
     }).then((r) => r.text())
 
   assert.match(await post(), /Du hast abgesagt/)
-  assert.match(await post(), /Schon abgesagt/)
+  assert.match(await post(), /Der Platz wurde schon freigegeben/)
 }
 
 async function withServer(check: (origin: string) => Promise<void>): Promise<void> {
@@ -157,7 +157,7 @@ async function checkRegistration(origin: string, eventId: string): Promise<void>
   const page = await readPage(origin, '/event/testabend')
 
   assert.match(page, /<form id="register" method="post" action="\?_action=register"/)
-  assert.match(page, /Die Bestätigung kommt per E-Mail\. Darin findest du auch den Link zum Absagen\./)
+  assert.match(page, /Über den Link in der Mail kannst du bei Bedarf absagen\./)
 
   const post = (body: Record<string, string>) =>
     fetch(`${origin}/event/testabend?_action=register`, {
@@ -183,7 +183,7 @@ async function checkRegistration(origin: string, eventId: string): Promise<void>
   })
 
   assert.equal(valid.status, 200)
-  assert.match(await valid.text(), /Vielen Dank für deine Anmeldung/)
+  assert.match(await valid.text(), /Anmeldung bestätigt/)
 }
 
 /** The portrait and the stylesheet are hashed build files; nothing is transformed on request. */
@@ -221,12 +221,12 @@ try {
 
       if (path === '/') {
         assert.doesNotMatch(html, /Platz reservieren/)
-        assert.match(html, /Du warst dabei\? Schreib, wie es für dich war\./)
-        assert.match(html, /Termin in Planung/)
-        assert.match(html, /Termine per E-Mail erhalten/)
+        assert.match(html, /Schreib, wie du den Abend erlebt hast/)
+        assert.match(html, /Der Termin steht noch aus/)
+        assert.match(html, /Für neue Termine eintragen/)
       } else {
-        assert.match(html, /Der nächste Abend ist in Planung/)
-        assert.match(html, /Über neue Termine informieren/)
+        assert.match(html, /Der nächste Termin steht noch aus/)
+        assert.match(html, /Termine per E-Mail erhalten/)
       }
     }
   })
@@ -298,6 +298,8 @@ try {
     const home = await readPage(origin, '/')
     const overview = await readPage(origin, '/event')
 
+    assert.match(home, /<title>Männerkreis in Straubing \| Männerkreis Niederbayern<\/title>/)
+    assert.match(overview, /<title>Männerkreis Straubing \| Termine und Anmeldung<\/title>/)
     assert.match(home, /1\. Januar 2099/)
     assert.match(home, /Platz reservieren/)
     assert.match(home, /Eine freigegebene Erfahrung/)
@@ -435,7 +437,7 @@ try {
     assert.equal(response.status, 200, 'A failed quote read must not hide available events')
     assert.equal(response.headers.get('cache-control'), 'no-store')
     assert.match(html, /1\. Januar 2099/)
-    assert.match(html, /Die Erfahrungen lassen sich gerade nicht laden/)
+    assert.match(html, /Die Erfahrungsberichte laden gerade nicht/)
   })
 
   sandbox.breakTable('ec_events')
@@ -444,9 +446,9 @@ try {
     for (const path of ['/', '/event']) {
       const html = await readPage(origin, path, 503)
 
-      assert.match(html, /Die Termine sind gerade nicht abrufbar/)
-      assert.match(html, /Seite erneut laden/)
-      assert(!html.includes('Der nächste Abend ist in Planung'))
+      assert.match(html, /Die Termine konnten gerade nicht geladen werden/)
+      assert.match(html, /Seite neu laden/)
+      assert.doesNotMatch(html, /Termin steht noch aus/)
     }
   })
 

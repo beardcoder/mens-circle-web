@@ -27,7 +27,7 @@ const next = events?.events[0]
         <>
           <div class="lg:col-span-8">
             <h2 id="naechster-abend" class="font-sans text-md font-semibold text-link">
-              Nächster Abend
+              Nächster Männerkreis
             </h2>
             <p class="mt-2 font-display text-section font-extrabold">
               {/* The weekday on its own line, the date whole on the next: no line ever starts with the year or the month. */}
@@ -53,9 +53,9 @@ const next = events?.events[0]
         <>
           <div class="lg:col-span-5">
             <h2 id="naechster-abend" class="font-sans text-md font-semibold text-link">
-              Nächster Abend
+              Nächster Männerkreis
             </h2>
-            <p class="mt-2 font-display text-section font-extrabold">Termin in Planung</p>
+            <p class="mt-2 font-display text-section font-extrabold">Der Termin steht noch aus</p>
           </div>
           <div class="lg:col-span-7">
             <NewsletterForm id="newsletter-next" context={{ location: 'home-next' }} />
@@ -64,7 +64,7 @@ const next = events?.events[0]
       ) : (
         <div class="lg:col-span-12">
           <h2 id="naechster-abend" class="sr-only">
-            Nächster Abend
+            Nächster Männerkreis
           </h2>
           <EventAvailability data={null} location="home-next" />
         </div>

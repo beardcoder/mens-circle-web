@@ -9,7 +9,10 @@ import Layout from '../layouts/Layout.astro'
 export const prerender = true
 ---
 
-<Layout title="Datenschutzerklärung – Männerkreis Niederbayern" description="Datenschutzerklärung des Männerkreises Niederbayern.">
+<Layout
+  title="Datenschutz | Männerkreis Niederbayern"
+  description="Welche Daten der Männerkreis bei Websitebesuch, Anmeldung und Termin-E-Mails verarbeitet, wann sie gelöscht werden und welche Rechte du hast."
+>
   <PageIntro title={'Datenschutz\u00ADerklärung'} />
   <Container class="py-section">
     <Prose width="column">
@@ -17,8 +20,8 @@ export const prerender = true
         <strong>Stand: 6. November 2026</strong>
       </p>
       <p>
-        Der Schutz deiner personenbezogenen Daten ist mir wichtig. Diese Datenschutzerklärung erklärt, welche Daten beim Besuch dieser Website und bei der
-        Nutzung der Angebote des Männerkreises Niederbayern verarbeitet werden, zu welchen Zwecken dies geschieht und welche Rechte du hast.
+        Hier steht, welche personenbezogenen Daten ich beim Besuch der Website und bei Angeboten des Männerkreises Niederbayern verarbeite. Du erfährst, wofür
+        ich sie brauche und welche Rechte du hast.
       </p>
       <h2>1. Verantwortlicher</h2>
       <p>
@@ -32,7 +35,7 @@ export const prerender = true
         <br />
         E-Mail: hallo@mens-circle.de
       </p>
-      <p>Ein Datenschutzbeauftragter ist nicht bestellt, da hierfür nach aktueller Einschätzung keine gesetzliche Pflicht besteht.</p>
+      <p>Ich habe keinen Datenschutzbeauftragten bestellt. Nach aktueller Einschätzung bin ich dazu gesetzlich nicht verpflichtet.</p>
       <h2>2. Allgemeines zur Datenverarbeitung</h2>
       <p>
         Ich verarbeite personenbezogene Daten nur, soweit dies für den Betrieb dieser Website, die Durchführung des Männerkreises, die Kommunikation mit dir
@@ -46,13 +49,11 @@ export const prerender = true
       </p>
       <h2>3. Hosting und technischer Betrieb</h2>
       <p>
-        Diese Website wird bei Contabo GmbH, Aschauer Straße 32a, 81549 München, Deutschland, auf einem virtuellen Server (VPS) betrieben. Die Website läuft in
-        einem Docker-Container.
+        Die Website läuft in einem Docker-Container auf einem virtuellen Server (VPS) bei der Contabo GmbH, Aschauer Straße 32a, 81549 München, Deutschland.
       </p>
       <p>
-        Beim Aufruf der Website werden technisch notwendige Verbindungsdaten verarbeitet, damit die Website an dein Endgerät ausgeliefert werden kann. Dazu kann
-        insbesondere deine IP-Adresse gehören. Nach aktueller Konfiguration sind dauerhafte Server-Logfiles deaktiviert. Es werden also keine dauerhaften
-        Zugriffsprotokolle gespeichert, die dem Zweck dienen, dein Nutzungsverhalten nachzuverfolgen.
+        Beim Aufruf verarbeitet der Server die Verbindungsdaten, die er braucht, um die Seite an dein Gerät zu senden. Dazu kann deine IP-Adresse gehören.
+        Dauerhafte Zugriffsprotokolle sind nach aktueller Konfiguration deaktiviert.
       </p>
       <p>
         Vor dem Server liegt das Netzwerk von Cloudflare (Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA). Jeder Aufruf der Website läuft über
@@ -69,8 +70,8 @@ export const prerender = true
       </p>
       <h2>5. Webanalyse mit Umami</h2>
       <p>
-        Zur einfachen Analyse der Website-Nutzung setze ich Umami ein. Umami wird selbst gehostet, auf einem eigenen Server unter der Adresse va.letsbenow.de,
-        und dient dazu, zu verstehen, welche Seiten aufgerufen werden und wie das Angebot verbessert werden kann.
+        Mit Umami sehe ich, welche Seiten aufgerufen werden. Die Statistik hilft mir, die Website zu verbessern. Umami läuft auf meinem eigenen Server unter
+        va.letsbenow.de.
       </p>
       <p>
         Nach aktueller Konfiguration arbeitet Umami ohne Tracking-Cookies und ohne personenbezogene Nutzerprofile. Erfasst werden nur statistische
@@ -92,21 +93,21 @@ export const prerender = true
       </p>
       <h2>6. Kontaktaufnahme per E-Mail</h2>
       <p>
-        Wenn du per E-Mail Kontakt aufnimmst, verarbeite ich die von dir mitgeteilten Daten, insbesondere deine E-Mail-Adresse, deinen Namen und den Inhalt
-        deiner Nachricht. Die Daten werden verwendet, um deine Anfrage zu beantworten und die Kommunikation mit dir zu führen.
+        Wenn du mir schreibst, nutze ich deine E-Mail-Adresse, deinen Namen und den Inhalt deiner Nachricht, um dir zu antworten und deine Anfrage zu
+        bearbeiten.
       </p>
       <p>
         Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, sofern deine Anfrage mit einer möglichen oder bestehenden Teilnahme zusammenhängt, sowie Art. 6 Abs. 1
         lit. f DSGVO für allgemeine Anfragen.
       </p>
       <p>
-        Die Daten werden gelöscht, sobald deine Anfrage abschließend bearbeitet ist und keine gesetzlichen Aufbewahrungspflichten oder berechtigten Interessen
-        an einer weiteren Speicherung bestehen.
+        Ich lösche die Daten, sobald deine Anfrage erledigt ist. Ich speichere sie länger, falls gesetzliche Aufbewahrungspflichten oder berechtigte Interessen
+        eine weitere Speicherung erfordern.
       </p>
-      <h2>7. Anmeldung zu Events und Teilnahme am Männerkreis</h2>
+      <h2>7. Anmeldung und Teilnahme am Männerkreis</h2>
       <p>
-        Wenn du dich für einen Männerkreis oder ein anderes Event anmeldest, verarbeite ich die Daten, die du im Rahmen der Anmeldung angibst. Dazu können
-        insbesondere gehören:
+        Wenn du dich für einen Männerkreis oder eine andere Veranstaltung anmeldest, verarbeite ich die Angaben aus deiner Anmeldung. Dazu können insbesondere
+        folgende Daten gehören:
       </p>
       <ul>
         <li>Name</li>
@@ -116,8 +117,8 @@ export const prerender = true
         <li>Nachrichten oder Hinweise, die du freiwillig übermittelst</li>
       </ul>
       <p>
-        Diese Daten werden verwendet, um deine Anmeldung zu bearbeiten, deinen Platz zu verwalten, dich über den Termin zu informieren und den Abend
-        organisatorisch vorzubereiten.
+        Mit diesen Angaben bearbeite ich deine Anmeldung und verwalte deinen Platz. Ich nutze sie auch, um dich über den Termin zu informieren und den Abend
+        vorzubereiten.
       </p>
       <p>
         Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Soweit du freiwillig besondere persönliche Informationen mitteilst, zum Beispiel zu deiner
@@ -134,9 +135,8 @@ export const prerender = true
       </p>
       <h2>8. Termin-Informationen per E-Mail</h2>
       <p>
-        Wenn du dich für Termin-Informationen anmeldest, verarbeite ich deine E-Mail-Adresse, um dir eine kurze Nachricht zu schicken, sobald ein neuer Termin
-        feststeht. Andere Inhalte verschicke ich über diesen Verteiler nicht. Die Anmeldung wird erst wirksam, wenn du sie über den Link in der
-        Bestätigungs-E-Mail bestätigst. Auch dieser Verteiler läuft über listmonk auf meinem eigenen Server.
+        Wenn du neue Termine per E-Mail erhalten willst, speichere ich dafür deine E-Mail-Adresse. Über den Verteiler verschicke ich nur Termin-Informationen.
+        Du wirst erst eingetragen, wenn du den Link in der Bestätigungs-E-Mail anklickst. Der Verteiler läuft mit listmonk auf meinem eigenen Server.
       </p>
       <p>
         Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO. Du kannst deine Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen,
@@ -145,9 +145,8 @@ export const prerender = true
       </p>
       <h2>9. Erfahrungen teilen</h2>
       <p>
-        Wenn du über das Formular „Teile deine Erfahrung“ einen Text einsendest, speichere ich deinen Text und den Namen und die Angabe zu dir, die du
-        freiwillig machst. Eine E-Mail-Adresse frage ich dafür nicht ab. Ich lese den Text zuerst und veröffentliche ihn nur mit dem Namen, den du angegeben
-        hast.
+        Wenn du über das Formular zum Teilen deiner Erfahrung einen Text einsendest, speichere ich ihn zusammen mit dem Namen und der ergänzenden Angabe, falls
+        du sie einträgst. Ich frage keine E-Mail-Adresse ab. Ich lese den Text vor der Veröffentlichung und verwende den Namen, den du angegeben hast.
       </p>
       <p>
         Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO, die du jederzeit per E-Mail widerrufen kannst. Einen Text, den ich nicht
@@ -167,16 +166,15 @@ export const prerender = true
         zusätzlich die Datenschutzbestimmungen von WhatsApp bzw. Meta. Dabei können Daten wie Telefonnummer, Profilname, Profilbild, Nachrichtenmetadaten und
         Nutzungsinformationen durch WhatsApp verarbeitet werden. Auf diese Verarbeitung habe ich keinen vollständigen Einfluss.
       </p>
-      <p>Die Nutzung von WhatsApp ist freiwillig. Wenn du nicht über WhatsApp kommunizieren möchtest, kannst du mich auch per E-Mail kontaktieren.</p>
+      <p>Du entscheidest, ob du WhatsApp nutzt. Du erreichst mich auch per E-Mail.</p>
       <p>
         Rechtsgrundlage für meine Kommunikation mit dir über WhatsApp ist, soweit du diesen Kanal aktiv nutzt, Art. 6 Abs. 1 lit. a DSGVO bzw. Art. 6 Abs. 1
         lit. b DSGVO, wenn die Kommunikation im Zusammenhang mit deiner Teilnahme steht.
       </p>
       <h2>12. Cookies und ähnliche Technologien</h2>
       <p>
-        Die öffentlichen Seiten und Formulare dieser Website setzen keine Cookies. Wenn du im Fußbereich eine Darstellung (hell oder dunkel) wählst, merkt sich
-        dein Browser diese Wahl im lokalen Speicher; sie verlässt dein Gerät nicht. Nur der geschützte Verwaltungsbereich setzt ein technisch notwendiges Cookie
-        für die Anmeldung.
+        Die öffentlichen Seiten und Formulare setzen keine Cookies. Wenn du unten auf der Website zwischen heller und dunkler Darstellung wechselst, speichert
+        dein Browser die Auswahl auf deinem Gerät. Nur der geschützte Verwaltungsbereich setzt für die Anmeldung ein technisch notwendiges Cookie.
       </p>
       <p>
         Rechtsgrundlage für technisch notwendige Funktionen ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse liegt im sicheren und nutzerfreundlichen
@@ -227,7 +225,9 @@ export const prerender = true
           <strong>Widerruf einer Einwilligung</strong> mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO)
         </li>
       </ul>
-      <p>Zur Ausübung deiner Rechte kannst du dich jederzeit an mich wenden: hallo@mens-circle.de.</p>
+      <p>
+        Wenn du eines dieser Rechte ausüben möchtest, schreib mir an <a href="mailto:hallo@mens-circle.de">hallo@mens-circle.de</a>.
+      </p>
       <h2>16. Beschwerderecht bei einer Aufsichtsbehörde</h2>
       <p>
         Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. Für nicht-öffentliche Stellen in Bayern ist regelmäßig zuständig:

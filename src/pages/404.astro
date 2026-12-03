@@ -10,15 +10,14 @@ export const prerender = true
 ---
 
 <Layout title={`Seite nicht gefunden – ${site.siteName}`} robots="noindex, nofollow">
-  <PageIntro eyebrow="Fehler 404" title="Diese Seite gibt es nicht" titleId="error-title">
+  <PageIntro eyebrow="Fehler 404" title="Seite nicht gefunden" titleId="error-title">
     <Fragment slot="lead">
-      Die Seite, die du suchst, wurde verschoben, umbenannt oder hat es nie gegeben.
+      Unter dieser Adresse gibt es keine Seite.
       {site.contactEmail && (
         <>
           {' '}
-          Du vermisst hier etwas?{' '}
           <a class={link} href={`mailto:${site.contactEmail}`}>
-            Schreib mir kurz.
+            Schreib mir, wenn du einem Link gefolgt bist.
           </a>
         </>
       )}

@@ -25,20 +25,20 @@ const canonical = new URL('/event', siteUrl).href
 ---
 
 <Layout
-  title={`Termine & Anmeldung – ${site.siteName}`}
-  description="Termine des Männerkreises in Straubing, Niederbayern: aktueller Terminstand, Ort, Dauer, Beitrag und Anmeldung. Ohne Vorerfahrung, auf Spendenbasis."
+  title="Männerkreis Straubing | Termine und Anmeldung"
+  description="Wann trifft sich der Männerkreis im Raum Straubing? Hier findest du die Termine mit Treffpunkt, freien Plätzen und Anmeldung. Teilnahme auf Spendenbasis."
   schemas={[eventSeriesSchema(siteUrl), breadcrumbSchema(siteUrl, [['Termine', canonical]])]}
 >
-  <PageIntro eyebrow="Männerkreis · Straubing / Niederbayern" title="Termine und Anmeldung">
+  <PageIntro eyebrow="Männerkreis im Raum Straubing" title="Termine und Anmeldung">
     <Fragment slot="lead">
-      Wir treffen uns alle zwei bis vier Wochen im Raum {site.geo.locality} in Niederbayern. Ein Abend dauert zwei bis drei Stunden, läuft auf Spendenbasis und
-      setzt keine Vorerfahrung voraus. Wenn du noch nicht weißt, was dich erwartet, lies zuerst,{' '}
+      Wir treffen uns im Raum {site.geo.locality} etwa alle zwei bis vier Wochen. Plane für den Abend zwei bis drei Stunden ein. Du kannst ohne Vorerfahrung
+      kommen und vorab nachlesen,{' '}
       {/* The period follows the link directly. Inside an expression line breaks are no text (as in JSX); in the slot a
           line break before the period would set a space. */}
       {
         <>
           <a class={link} href="/#abend">
-            worum es an so einem Abend geht
+            wie ein Abend im Männerkreis abläuft
           </a>
           .
         </>
@@ -51,46 +51,43 @@ const canonical = new URL('/event', siteUrl).href
 
   <Faq anchor="fragen-zum-termin" title="Fragen zu Termin und Anmeldung" ground="alt" cut="up">
     <AccordionItem question="Wann findet der nächste Männerkreis statt?">
-      Die aktuellen Termine stehen oben auf dieser Seite. Sobald ein neuer Abend geplant ist, erfährst du es auch per E-Mail oder über die WhatsApp-Gruppe.
+      Die feststehenden Termine findest du oben. Über neue Abende informiere ich per E-Mail und in der WhatsApp-Gruppe.
     </AccordionItem>
     <AccordionItem question="Wie melde ich mich an?">
-      Wähle einen Termin aus. Dort siehst du den Treffpunkt und ob noch ein Platz frei ist. Für die Anmeldung reichen dein Vorname, dein Nachname und deine
-      E-Mail-Adresse. Die Bestätigung kommt per E-Mail.
+      Öffne den Termin, zu dem du kommen möchtest. Wenn noch ein Platz frei ist, trägst du deinen Namen und deine E-Mail-Adresse ein. Danach bekommst du eine
+      Bestätigung per E-Mail.
     </AccordionItem>
     <AccordionItem question="Was kostet die Teilnahme?">
-      Der Kreis läuft auf Spendenbasis. Du gibst, was dir der Abend wert ist und was für dich machbar ist. Es gibt keinen festen Preis und keine Mitgliedschaft.
-      Die Angaben zum jeweiligen Abend stehen beim Termin.
+      Du kannst am Abend etwas spenden. Wie viel du gibst, entscheidest du selbst. Hinweise zum Beitrag findest du beim jeweiligen Termin.
     </AccordionItem>
     <AccordionItem question="Wo genau findet der Männerkreis statt?">
-      Wir treffen uns im Raum {site.geo.locality} in Niederbayern. Den Veranstaltungsort mit Adresse und Anfahrt findest du auf der Seite des jeweiligen
-      Termins. So kannst du schon vor der Anmeldung schauen, ob der Weg für dich passt.
+      Der Treffpunkt steht beim jeweiligen Termin. Dort findest du die Adresse und Hinweise zur Anfahrt, schon bevor du dich anmeldest.
     </AccordionItem>
-    <AccordionItem question="Kann ich alleine kommen?">Ja. Melde dich für den Abend an, der dir passt. Du brauchst vorher niemanden zu kennen.</AccordionItem>
+    <AccordionItem question="Kann ich allein kommen?">Ja. Viele kommen beim ersten Mal allein und lernen die anderen erst vor Ort kennen.</AccordionItem>
     <AccordionItem question="Gibt es Atemübungen oder Meditation?">
-      Je nach Abend kann eine einfache Übung mit Atem, Körperwahrnehmung oder Stille dazugehören. Ich erkläre die Übung vorher. Du entscheidest selbst, ob du
-      mitmachst.
+      Manchmal beginnen wir mit einer kurzen Atemübung oder sitzen einen Moment still. Ich leite die Übung an. Du kannst mitmachen oder einfach sitzen bleiben.
     </AccordionItem>
   </Faq>
 
   <LinkBand
     ground="default"
-    title="Weiterlesen"
+    title="Vor deinem ersten Abend"
     titleId="mehr-title"
     items={[
       {
         href: '/#abend',
-        title: 'Worum es an so einem Abend geht',
-        text: 'Wie wir anfangen, worüber wir sprechen und was wir miteinander vereinbaren.',
+        title: 'Ablauf eines Männerkreises',
+        text: 'Von der ersten Runde bis zum Abschluss.',
       },
       {
         href: '/warum-ich-den-maennerkreis-leite',
         title: 'Warum ich den Männerkreis leite',
-        text: 'Markus erzählt, wie er die Abende leitet.',
+        text: 'Wie der Kreis in Straubing entstanden ist.',
       },
       {
         href: '/#stimmen',
-        title: 'Stimmen aus dem Kreis',
-        text: 'Was Männer nach einem Abend geschrieben haben.',
+        title: 'Erfahrungen aus dem Männerkreis',
+        text: 'Was Teilnehmer nach einem Treffen geschrieben haben.',
       },
     ]}
   />

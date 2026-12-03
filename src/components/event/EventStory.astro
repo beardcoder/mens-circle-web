@@ -16,15 +16,15 @@ const { event } = Astro.props
 ---
 
 <Section ground="alt" labelledby="ueber-den-abend" innerClass="grid items-start gap-x-grid gap-y-8 lg:grid-cols-12">
-  {/* The question stays beside the text while it is read. */}
+  {/* The heading stays beside the text while it is read. */}
   <div class="min-w-0 lg:sticky lg:top-[calc(var(--spacing-header)+5.5rem)] lg:col-span-5">
     <h2 id="ueber-den-abend" class="max-w-[10em] scroll-mt-14 text-section text-fg">
-      Was beschäftigt dich gerade?
+      Was dich an dem Abend erwartet
     </h2>
     <p class="mt-6 text-base text-fg-muted lg:mt-8">
-      Noch eine Frage vor dem Abend?{' '}
+      Wenn du vor dem Abend eine Frage hast,{' '}
       <a class={link} href={`mailto:${site.contactEmail}`}>
-        Schreib mir.
+        schreib mir.
       </a>
       <span class="mt-2 block">Markus</span>
     </p>
@@ -36,15 +36,16 @@ const { event } = Astro.props
       </Prose>
     ) : (
       <Prose>
-        <p>Du kannst etwas ansprechen, das dich nach der Arbeit noch beschäftigt, oder erzählen, worüber du dich gerade freust.</p>
-        <p>Wir vereinbaren zu Beginn, dass Persönliches im Kreis bleibt. Wer spricht, kann ausreden. Einen Rat geben wir nur, wenn jemand darum bittet.</p>
+        <p>
+          Vielleicht geht dir etwas von der Arbeit nach. Vielleicht gibt es auch etwas, worüber du dich gerade freust. Beides kannst du in der Runde erzählen.
+        </p>
+        <p>Wir vereinbaren vorher, dass wir Persönliches für uns behalten. Wer spricht, kann ausreden. Einen Rat geben wir, wenn jemand darum bittet.</p>
       </Prose>
     )}
     <div class="mt-10 border-l-4 border-accent pl-5">
-      <h3 class="text-sub text-fg">Du kannst erst einmal zuhören.</h3>
+      <h3 class="text-sub text-fg">Wenn du zum ersten Mal kommst</h3>
       <p class="mt-3 max-w-measure text-md text-fg-soft">
-        Du brauchst keine Vorerfahrung und musst nichts vorbereiten. Ich erkläre den Rahmen zu Beginn. Wie viel du erzählst und ob du bei einer Atem- oder
-        Körperübung mitmachst, entscheidest du selbst.
+        Du kannst ohne Vorbereitung kommen. Ich erkläre den Ablauf zu Beginn. Wenn wir eine Atem- oder Körperübung machen, entscheidest du, ob du mitmachst.
       </p>
     </div>
   </div>

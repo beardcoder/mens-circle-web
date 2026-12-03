@@ -60,7 +60,7 @@ const textDetail = (ev: EventRecord): string => {
     !!d.address && `Adresse: ${d.address}`,
     !!d.locationDetails && `Treffpunkt: ${d.locationDetails}`,
     !!d.costBasis && `Beitrag: ${d.costBasis}`,
-    `Alle Infos: ${d.eventUrl}`,
+    `Terminseite: ${d.eventUrl}`,
   )
 }
 
@@ -85,13 +85,13 @@ export const registrationConfirmation = (ev: EventRecord, p: Participant, cancel
       ...eventDetail(ev),
     }),
     text: lines(
-      `Hallo ${p.firstName}, dein Platz ist reserviert. Schön, dass du kommst.`,
+      `Hallo ${p.firstName}, dein Platz ist reserviert.`,
       '',
       textDetail(ev),
       '',
       cancelLine(cancelUrl),
       '',
-      'Bis bald und herzliche Grüße',
+      'Bis zum Treffen',
       'Markus',
       site.siteName,
     ),
@@ -101,7 +101,7 @@ export const registrationConfirmation = (ev: EventRecord, p: Participant, cancel
 /** The reminder the evening before ("morgen") or on the day ("heute"). */
 export const eventReminder = (ev: EventRecord, p: Participant, isToday: boolean, cancelUrl: string): Message => {
   const whenWord = isToday ? 'heute' : 'morgen'
-  const subject = `Erinnerung: ${ev.title} ist ${whenWord}!`
+  const subject = `Erinnerung für ${whenWord}: ${ev.title}`
 
   return {
     to: p.email,
@@ -118,7 +118,7 @@ export const eventReminder = (ev: EventRecord, p: Participant, isToday: boolean,
       ...eventDetail(ev),
     }),
     text: lines(
-      `Hallo ${p.firstName}, ${whenWord} ist es so weit.`,
+      `Hallo ${p.firstName}, wir treffen uns ${whenWord} zu „${ev.title}“.`,
       '',
       textDetail(ev),
       '',

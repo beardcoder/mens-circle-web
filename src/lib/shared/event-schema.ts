@@ -32,7 +32,7 @@ export function eventSeriesSchema(siteUrl: URL): Schema {
     '@id': `${siteUrl.origin}/#series`,
     name: site.siteName,
     description:
-      'Regelmäßiger Männerkreis in Straubing, Niederbayern: Männer sitzen zusammen, hören einander zu und sprechen über das, was sie gerade beschäftigt. Alle zwei bis vier Wochen, zwei bis drei Stunden, auf Spendenbasis und ohne Vorerfahrung.',
+      'Der Männerkreis trifft sich alle zwei bis vier Wochen im Raum Straubing in Niederbayern. Ein Treffen dauert zwei bis drei Stunden. Die Teilnahme ist auf Spendenbasis und setzt keine Vorerfahrung voraus.',
     url: seriesUrl,
     inLanguage: 'de-DE',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',

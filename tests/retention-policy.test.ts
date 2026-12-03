@@ -23,7 +23,7 @@ test('RETENTION_DAYS can shorten the period but never extend it beyond the polic
 test('the newsletter promise and the policy say the same', () => {
   const policy = read('../src/pages/datenschutz.astro')
 
-  expect(policy).toContain('Andere Inhalte verschicke ich über diesen Verteiler')
+  expect(policy).toContain('Über den Verteiler verschicke ich nur Termin-Informationen.')
   expect(policy).not.toContain('passende Impulse')
-  expect(read('../src/pages/index.astro')).toContain('Mehr wird über diesen Verteiler nicht verschickt')
+  expect(read('../src/pages/index.astro')).toContain('Der Verteiler ist nur für Termine da.')
 })

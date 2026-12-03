@@ -28,7 +28,7 @@ const publicForm =
     if (!rateLimit(key, clientIp(context.request, peerAddress(context), config.TRUSTED_PROXY), maxPerHour, 3600)) {
       throw new ActionError({
         code: 'TOO_MANY_REQUESTS',
-        message: 'Zu viele Anfragen. Bitte versuche es später erneut.',
+        message: 'Zu viele Anfragen. Versuch es in einer Stunde noch einmal.',
       })
     }
 
@@ -43,7 +43,7 @@ const publicForm =
       console.error(`[actions] ${key} failed`, String(err))
       throw new ActionError({
         code: 'INTERNAL_SERVER_ERROR',
-        message: 'Es ist ein Fehler aufgetreten. Bitte versuche es später erneut.',
+        message: 'Das Formular konnte nicht verarbeitet werden. Versuch es später noch einmal.',
       })
     }
 
@@ -63,26 +63,26 @@ const email = z
   .string({ error: 'Bitte gib deine E-Mail-Adresse an.' })
   .trim()
   .toLowerCase()
-  .pipe(z.email({ error: 'Diese E-Mail-Adresse sieht nicht gültig aus.' }))
+  .pipe(z.email({ error: 'Bitte prüfe, ob deine E-Mail-Adresse richtig geschrieben ist.' }))
 
 const optional = z.string().trim().nullish()
-const privacy = z.boolean().refine(Boolean, { error: 'Bitte bestätige die Datenschutzerklärung.' })
+const privacy = z.boolean().refine(Boolean, { error: 'Bitte setze das Häkchen bei der Datenschutzerklärung.' })
 /** Honeypot — real users never see it, so they leave it empty. */
 const website = z.string().nullish()
 
-const NEWSLETTER_SUCCESS = 'Danke! Schau in dein Postfach und bestätige die Adresse, dann bekommst du die Termine per E-Mail.'
+const NEWSLETTER_SUCCESS = 'Schau in dein Postfach und klicke auf den Bestätigungslink. Dann bekommst du die neuen Termine per E-Mail.'
 
 const subscribe = async (input: { email: string }): Promise<FormResult> => {
   const result = await subscribeToNewsletter(input.email, '')
 
-  if (result.status === 'exists') return rejected(409, 'Diese E-Mail-Adresse bekommt die Termine bereits per E-Mail.')
+  if (result.status === 'exists') return rejected(409, 'Diese Adresse steht schon im Verteiler.')
 
-  if (!result.ok) return rejected(502, 'Die Anmeldung ist momentan nicht möglich. Bitte versuche es später erneut.')
+  if (!result.ok) return rejected(502, 'Ich konnte deine Adresse gerade nicht in den Verteiler aufnehmen. Versuch es später noch einmal.')
 
   return accepted(NEWSLETTER_SUCCESS)
 }
 
-const TESTIMONIAL_SUCCESS = 'Vielen Dank! Deine Erfahrung ist angekommen und erscheint, sobald ich sie freigegeben habe.'
+const TESTIMONIAL_SUCCESS = 'Danke, dein Text ist angekommen. Ich lese ihn, bevor er auf der Website erscheint.'
 
 /** Through the plugin, which writes the entry (and for a sign-up sends the mails). */
 const viaPlugin =
@@ -106,7 +106,7 @@ export const forms = {
   register: defineAction({
     accept: 'form',
     input: z.object({
-      event_id: required('Es wurde keine Veranstaltung angegeben.'),
+      event_id: required('Bitte wähle einen Termin aus.'),
       first_name: required('Bitte gib deinen Vornamen an.'),
       last_name: required('Bitte gib deinen Nachnamen an.'),
       email,
@@ -138,8 +138,8 @@ export const forms = {
   submitTestimonial: defineAction({
     accept: 'form',
     input: z.object({
-      quote: required('Bitte teile deine Erfahrung mit uns.')
-        .min(10, { error: 'Noch etwas mehr, bitte — mindestens 10 Zeichen.' })
+      quote: required('Bitte schreib ein paar Sätze über deinen Abend.')
+        .min(10, { error: 'Dein Text braucht mindestens 10 Zeichen.' })
         .max(1000, { error: 'Bitte kürze deinen Text auf maximal 1000 Zeichen.' }),
       author_name: optional,
       role: optional,

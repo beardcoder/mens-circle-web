@@ -11,7 +11,7 @@ export const GET: APIRoute = async ({ redirect }) => {
 
   if (next) return redirect(`/event/${next.slug}/flyer.pdf`, 302)
 
-  return new Response(status === 'unavailable' ? 'Die Termine sind gerade nicht abrufbar.' : 'Gerade ist kein Abend geplant.', {
+  return new Response(status === 'unavailable' ? 'Die Termine konnten gerade nicht geladen werden.' : 'Der nächste Termin steht noch aus.', {
     status: status === 'unavailable' ? 503 : 404,
     headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
   })

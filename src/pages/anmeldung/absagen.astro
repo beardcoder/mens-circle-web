@@ -80,8 +80,8 @@ const when = event ? formatDateLong(event.event_date) : ''
 const titles: Record<State, string> = {
   confirm: 'Anmeldung absagen?',
   done: 'Du hast abgesagt',
-  already: 'Schon abgesagt',
-  invalid: 'Dieser Link gilt nicht mehr',
+  already: 'Der Platz wurde schon freigegeben',
+  invalid: 'Der Absagelink funktioniert nicht',
   limited: 'Gerade zu viele Anfragen',
 }
 ---
@@ -91,15 +91,18 @@ const titles: Record<State, string> = {
     <Fragment slot="lead">
       {state === 'confirm' && event && (
         <>
-          Hallo {found?.firstName || 'du'}, du bist für den Abend „{event.title}“ am {when} angemeldet. Wenn du nicht kommen kannst, sag hier ab. Dein Platz
-          wird dann wieder frei.
+          Hallo {found?.firstName || 'du'}, du bist für „{event.title}“ am {when} angemeldet. Wenn du hier absagst, wird dein Platz wieder frei.
         </>
       )}
-      {state === 'done' && <>Danke, dass du Bescheid gibst. Dein Platz ist wieder frei. Wenn es ein anderes Mal passt, freue ich mich auf dich.</>}
-      {state === 'already' && <>Diese Anmeldung ist bereits abgesagt. Du musst nichts weiter tun.</>}
+      {state === 'done' && <>Danke fürs Bescheidgeben. Dein Platz ist wieder frei.</>}
+      {state === 'already' && event && (
+        <>
+          Deine Anmeldung für „{event.title}“ am {when} ist bereits abgesagt.
+        </>
+      )}
       {state === 'invalid' && (
         <>
-          Der Link ist abgelaufen oder unvollständig. Wenn du absagen möchtest, schreib mir kurz an{' '}
+          Wenn du absagen möchtest, schreib mir an{' '}
           <a class={link} href={`mailto:${site.contactEmail}`}>
             {site.contactEmail}
           </a>

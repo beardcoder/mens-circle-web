@@ -211,7 +211,7 @@ async function interactions(browser: Browser): Promise<void> {
   await plain.fill('#register-email', 'plain@example.invalid')
   await plain.check('#register input[name="privacy"]')
   await Promise.all([plain.waitForLoadState('load'), plain.click('#register button[type="submit"]')])
-  assert.match(await plain.content(), /Vielen Dank für deine Anmeldung/)
+  assert.match(await plain.content(), /Anmeldung bestätigt/)
   await plain.goto(`${origin}/event/testabend`)
   assert.equal(await plain.locator('#anmeldung [data-seat-text]').innerText(), 'Ausgebucht')
   await noScript.close()

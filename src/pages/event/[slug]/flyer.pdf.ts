@@ -14,7 +14,7 @@ export const GET: APIRoute = async ({ params, site }) => {
   const { status, event } = await fetchEventState(params.slug ?? '')
 
   if (!event) {
-    return new Response(status === 'not-found' ? 'Diesen Abend gibt es nicht.' : 'Der Termin ist gerade nicht abrufbar.', {
+    return new Response(status === 'not-found' ? 'Zu diesem Termin gibt es keinen Flyer.' : 'Der Termin konnte gerade nicht geladen werden.', {
       status: status === 'not-found' ? 404 : 503,
       headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
     })

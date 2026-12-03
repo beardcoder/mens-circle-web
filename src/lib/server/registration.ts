@@ -21,8 +21,7 @@ const refuse = (status: number, message: string): never => {
   throw new PluginRouteError(status === 404 ? 'NOT_FOUND' : 'CONFLICT', message, status)
 }
 
-export const confirmationMessage = (firstName: string): string =>
-  `Vielen Dank, ${firstName}! Deine Anmeldung war erfolgreich. Du erhältst in Kürze eine Bestätigung per E-Mail.`
+export const confirmationMessage = (firstName: string): string => `Dein Platz ist reserviert, ${firstName}. Die Bestätigung kommt per E-Mail.`
 
 /**
  * shortcut: the seat check and the insert are two steps, so two sign-ups in the same
@@ -32,19 +31,19 @@ export const confirmationMessage = (firstName: string): string =>
 export async function register(store: Store, input: RegistrationInput): Promise<{ message: string }> {
   const item = await store.content.get('events', input.event_id)
 
-  if (!item || item.status !== 'published') return refuse(404, 'Diese Veranstaltung ist nicht verfügbar.')
+  if (!item || item.status !== 'published') return refuse(404, 'Diesen Termin konnte ich nicht finden.')
 
   const seats = await activeRegistrations(store, item.id)
   const event = eventOf(item, seats.length)
   const email = input.email.trim().toLowerCase()
 
-  if (event.is_past) return refuse(410, 'Diese Veranstaltung hat bereits stattgefunden. Eine Anmeldung ist nicht mehr möglich.')
+  if (event.is_past) return refuse(410, 'Dieser Termin ist vorbei. Schau bei den kommenden Treffen nach einem freien Platz.')
 
   if (seats.some((seat) => String(seat.data.email).toLowerCase() === email)) {
-    return refuse(409, 'Du bist bereits für diese Veranstaltung angemeldet.')
+    return refuse(409, 'Du bist für diesen Termin bereits angemeldet.')
   }
 
-  if (event.is_full) return refuse(409, 'Dieser Termin ist leider schon voll.')
+  if (event.is_full) return refuse(409, 'Für diesen Termin sind alle Plätze vergeben.')
 
   const participant = {
     firstName: input.first_name.trim(),

@@ -17,34 +17,36 @@ export const prerender = true
 
 const siteUrl = Astro.site!
 const canonical = canonicalUrl(siteUrl, Astro.url.pathname)
+const headline = 'Warum ich den Männerkreis leite'
+const description = 'Warum Markus Sommer in Straubing einen Männerkreis gegründet hat und wie er dafür sorgt, dass jeder in der Runde ausreden kann.'
+const modifiedTime = '2026-12-03'
 ---
 
 <Layout
-  title={'Warum ich den Männerkreis leite\u00a0– Männerkreis Niederbayern'}
-  description="Markus Sommer erzählt, warum er den Männerkreis in Straubing gegründet hat und wie er die Abende leitet."
-  ogTitle="Warum ich den Männerkreis leite"
-  ogDescription="Warum Markus Sommer den Männerkreis in Straubing leitet und was dich beim ersten Abend erwartet."
+  title={`${headline} | Markus Sommer, Straubing`}
+  description={description}
+  ogTitle={headline}
   ogType="article"
   ogImage="/images/og-markus.png?v=13"
   ogImageWidth={1200}
   ogImageHeight={630}
-  ogImageAlt="Markus Sommer, der den Männerkreis in Straubing leitet"
+  ogImageAlt="Markus Sommer auf einem Felsen mit Blick über die Hügel"
   publishedTime="2026-06-20"
-  modifiedTime="2026-11-25"
+  modifiedTime={modifiedTime}
   schemas={[
-    breadcrumbSchema(siteUrl, [['Warum ich den Männerkreis leite', canonical]]),
+    breadcrumbSchema(siteUrl, [[headline, canonical]]),
     {
       '@context': 'https://schema.org',
       '@type': 'Article',
       '@id': `${canonical}#article`,
       url: canonical,
       mainEntityOfPage: canonical,
-      headline: 'Warum ich den Männerkreis leite',
-      description: 'Markus Sommer erzählt, warum er den Männerkreis in Straubing gegründet hat und wie er die Abende leitet.',
+      headline,
+      description,
       image: new URL('/images/og-markus.png?v=13', siteUrl).href,
       inLanguage: 'de-DE',
       datePublished: '2026-06-20',
-      dateModified: '2026-11-25',
+      dateModified: modifiedTime,
       author: { '@id': `${siteUrl.origin}/#markus` },
       publisher: { '@id': `${siteUrl.origin}/#organization` },
       isPartOf: { '@id': `${siteUrl.origin}/#website` },
@@ -52,59 +54,46 @@ const canonical = canonicalUrl(siteUrl, Astro.url.pathname)
     },
   ]}
 >
-  <PageIntro id="anfang" titleId="anfang-title" eyebrow="Persönlich" title="Warum ich den Männerkreis leite">
+  <PageIntro id="anfang" titleId="anfang-title" eyebrow="Markus Sommer" title={headline}>
     <Fragment slot="lead">
-      Mir hat in Straubing ein Ort gefehlt, an dem Männer über das sprechen können, was sie sonst mit sich allein ausmachen. Deshalb habe ich den Kreis
-      gegründet.
+      Ich wollte im Raum Straubing eine Runde, in der ich mit anderen Männern auch dann reden kann, wenn ich selbst noch keine Antwort habe. Darum habe ich den
+      Männerkreis gegründet.
     </Fragment>
   </PageIntro>
   <section class="py-section">
     <Container class="grid gap-x-16 gap-y-10 lg:grid-cols-12">
       <Prose class="lg:col-span-7">
-        <h2 id="warum-mir-diese-gespr-che-wichtig-sind">Warum mir diese Gespräche wichtig sind</h2>
-        <p>Ich bin in Niederbayern geboren. Mir tut es gut, mit anderen Männern offen reden zu können, auch wenn ich auf etwas noch keine Antwort habe.</p>
+        <h2 id="warum-mir-diese-gespr-che-wichtig-sind">Was wir oft mit uns selbst ausmachen</h2>
         <p>
-          Viele von uns haben gelernt, ihre Probleme allein zu lösen und weiterzumachen. Das hilft manchmal, kann aber auch einsam werden. Im Kreis können wir
-          darüber sprechen, was uns beschäftigt, auch wenn wir es noch nicht gut in Worte fassen können.
+          Ich bin in Niederbayern geboren. Viele von uns haben gelernt, ihre Probleme selbst zu lösen und weiterzumachen. Auf Dauer kann das einsam werden. Mir
+          tut es gut, unter Männern etwas laut auszusprechen, auch wenn ich noch nach den richtigen Worten suche.
         </p>
-        <h2 id="vielleicht-bist-du-unsicher">Vielleicht bist du unsicher</h2>
+        <h2 id="vielleicht-bist-du-unsicher">Wie ich einen Abend eröffne</h2>
         <p>
-          Vor dem ersten Abend sind viele unsicher. Sie wissen nicht, was sie erwartet, oder sind es nicht gewohnt, vor anderen Männern persönlich zu sprechen.
-          Manche befürchten auch, dass es abgehoben wird. Deshalb erkläre ich zu Beginn, wie der Abend abläuft und was wir miteinander vereinbaren.
+          Vor dem ersten Abend fragen sich viele, ob sie vor der ganzen Runde über sich reden müssen. Ich erkläre den Ablauf gleich am Anfang. Dann klären wir
+          gemeinsam unsere Absprachen. Dazu gehört, dass Persönliches in der Runde bleibt.
         </p>
-        <blockquote>Du kannst erst einmal zuhören. Wie viel du von dir erzählst, entscheidest du selbst.</blockquote>
-        <h2 id="haltung">Was mir im Kreis wichtig ist</h2>
+        <h2 id="haltung">Wie wir einander zuhören</h2>
         <p>
-          Wenn ein Mann erzählt, dass ihm gerade etwas über den Kopf wächst, möchte ich erst einmal hören, wie es ihm damit geht. Vielleicht kennt ein anderer
-          in der Runde etwas Ähnliches. Dann kann er von sich erzählen. Jeder entscheidet selbst, was er aus dem Gespräch mitnimmt.
+          Wenn einer sagt, dass ihm gerade alles über den Kopf wächst, will ich erst mal hören, wie es ihm damit geht. Wer so etwas kennt, kann danach von sich
+          erzählen. Ob dir das für deine eigene Situation hilft, entscheidest du selbst.
         </p>
+        <p>Wenn dir mitten im Satz die Worte fehlen, warten wir. Du kannst einen Atemzug nehmen und weitersprechen, wenn dir danach ist.</p>
+        <h2 id="der-kreis-bleibt-einfach">Warum ich Atemübungen anleite</h2>
         <p>
-          Manchmal fehlen einem mitten im Erzählen die Worte. Für mich gehört auch diese Pause zum Gespräch. Wir können einen Atemzug lang still sein und
-          warten, bis der andere weitersprechen möchte.
-        </p>
-        <h2 id="der-kreis-bleibt-einfach">Der Kreis bleibt einfach</h2>
-        <p>
-          Bei Begriffen wie Männerarbeit oder Atemarbeit sind manche Männer skeptisch. Das verstehe ich. Bei uns beginnt ein Abend damit, dass wir uns
-          zusammensetzen und die Absprachen klären. Dann nehmen wir uns Zeit zum Ankommen und für Gespräche.
-        </p>
-        <p>
-          Mir hilft es, draußen zu sein, meinen Atem zu spüren und zur Ruhe zu kommen. Manchmal leite ich im Kreis eine einfache Atem- oder Körperübung an. Ich
-          erkläre sie vorher, und du entscheidest, ob du mitmachst.
-        </p>
-        <p>
-          Ich habe keine Anleitung dafür, wie du leben solltest. Meine Aufgabe ist, den Ablauf zu leiten und darauf zu achten, dass wir einander respektvoll
-          zuhören. Vertraulichkeit vereinbaren wir gemeinsam.
+          Wenn ich draußen bin und auf meinen Atem achte, komme ich leichter zur Ruhe. Im Kreis probieren wir manchmal etwas Ähnliches. Ich bitte dich etwa, die
+          Füße auf dem Boden zu spüren. Ich erkläre die Übung vorher und du entscheidest, ob du mitmachst.
         </p>
         <h2 id="wenn-du-zum-ersten-mal-kommst">Wenn du zum ersten Mal kommst</h2>
         <p>
-          Du kannst auch kommen, wenn dir das offene Sprechen schwerfällt. Vorbereiten musst du nichts. Bring die Bereitschaft mit, zuzuhören und ehrlich zu
-          sein, wenn du etwas erzählen möchtest.
+          Du kannst dich für einen einzelnen Abend anmelden und dir anschauen, wie wir miteinander reden. Du brauchst weder Erfahrung noch ein Thema für die
+          Runde. Zuhören reicht.
         </p>
       </Prose>
       <figure class="lg:col-span-5">
         <Image
           src={photo}
-          alt="Markus Sommer sitzt auf einem Felsen und blickt im Abendlicht über eine bewaldete Hügellandschaft."
+          alt="Markus Sommer sitzt im Abendlicht auf einem Felsen und schaut über bewaldete Hügel."
           layout="constrained"
           width={800}
           height={800}
@@ -116,15 +105,15 @@ const canonical = canonicalUrl(siteUrl, Astro.url.pathname)
     </Container>
   </section>
   <Faq anchor="fragen" title="Fragen zu meiner Rolle" ground="alt" cut="up">
-    <AccordionItem question="Muss ich Markus vorher kennen?">
-      Nein. Du kannst einfach zum Männerkreis kommen, wenn ein Platz frei ist. Der Rahmen wird am Anfang klar erklärt.
+    <AccordionItem question="Muss ich dich vorher kennen?">
+      Nein. Wenn bei einem Termin ein Platz frei ist, kannst du dich direkt anmelden. Wir lernen uns an dem Abend kennen.
     </AccordionItem>
-    <AccordionItem question="Warum leitest du den Kreis?">
-      Weil ich selbst erlebt habe, wie wichtig ehrliche Gespräche unter Männern sind. Und weil ich glaube, dass viele Männer genau so einen Ort brauchen.
+    <AccordionItem question="Was ist deine Aufgabe in der Runde?">
+      Ich führe durch den Abend und achte darauf, dass jeder ausreden kann. Was du erzählen möchtest, liegt bei dir.
     </AccordionItem>
-    <AccordionItem question="Ist der Kreis auch für zurückhaltende Männer geeignet?">
-      Ja. Du kannst auch als zurückhaltender Mann teilnehmen und erst einmal zuhören. Vorerfahrung brauchst du keine.
+    <AccordionItem question="Kann ich dir vor dem ersten Abend eine Frage stellen?">
+      Ja, schreib mir an <a href="mailto:hallo@mens-circle.de">hallo@mens-circle.de</a>.
     </AccordionItem>
   </Faq>
-  <Cta title="Komm zu einem Abend." buttonText="Termine ansehen" buttonLink="/event" />
+  <Cta title="Der nächste Männerkreis im Raum Straubing" buttonText="Termine ansehen" buttonLink="/event" />
 </Layout>

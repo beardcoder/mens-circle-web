@@ -20,14 +20,16 @@ const next = data?.events[0]
 ) : (
   <div class="grid content-start justify-items-start gap-4">
     <p class={label}>Nächster Termin</p>
-    <p class="font-display text-sub font-extrabold text-fg">{data ? 'Der nächste Abend ist in Planung.' : 'Die Termine sind gerade nicht abrufbar.'}</p>
+    <p class="font-display text-sub font-extrabold text-fg">
+      {data ? 'Der nächste Termin steht noch aus.' : 'Die Termine konnten gerade nicht geladen werden.'}
+    </p>
     <p class="text-base text-fg-muted">
       {data
-        ? 'Sobald ein Termin feststeht, findest du ihn hier. Lass dich auf Wunsch per E-Mail informieren.'
-        : 'Bitte lade die Seite erneut oder versuche es später noch einmal.'}
+        ? 'Sobald der Termin feststeht, trage ich ihn hier ein. Du kannst dir auch eine E-Mail schicken lassen.'
+        : 'Lade die Seite neu oder schau später noch einmal vorbei.'}
     </p>
     <a class={button({ variant: 'secondary' })} href={data ? '/event#benachrichtigung' : Astro.url.pathname}>
-      {data ? 'Über neue Termine informieren' : 'Seite erneut laden'}
+      {data ? 'Termine per E-Mail erhalten' : 'Seite neu laden'}
     </a>
   </div>
 )}

@@ -5,7 +5,7 @@ import Button from '../ui/Button.astro'
 import FormStatus from './FormStatus.astro'
 import Honeypot from './Honeypot.astro'
 
-/** "Termine per E-Mail erhalten" — one address into the listmonk list. */
+/** One address into the listmonk list. */
 interface Props {
   /** Analytics context sent with the Umami events. */
   context?: Record<string, string>
@@ -48,7 +48,7 @@ const { context = {}, id = 'newsletter-form', variant = 'secondary', class: clas
       />
     </div>
     <Button type="submit" variant={variant} class="shrink-0">
-      Termine per E-Mail erhalten
+      Für neue Termine eintragen
     </Button>
   </div>
   <span class={fieldError} id={`${id}-email-error`} hidden></span>

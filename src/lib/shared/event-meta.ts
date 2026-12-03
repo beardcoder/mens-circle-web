@@ -60,7 +60,7 @@ function statusSentence(event: EventDTO): string {
     return `Noch ${event.available_spots} von ${event.max_participants} Plätzen frei.`
   }
 
-  return 'Anmeldung online, ohne Vorerfahrung.'
+  return 'Du kannst dich online anmelden und ohne Vorerfahrung teilnehmen.'
 }
 
 /** Terminate a fragment: the description parts are joined with a plain space,
@@ -77,7 +77,7 @@ function tailSentence(event: EventDTO): string {
 
   const fee = event.cost_basis?.trim()
 
-  return fee ? asSentence(fee) : 'Auf Spendenbasis und ohne Vorerfahrung.'
+  return fee ? asSentence(fee) : 'Teilnahme auf Spendenbasis.'
 }
 
 /** Two facts a card can render as labelled fields (Slack and X both do). */

@@ -38,7 +38,7 @@ const facts = [
     : []),
   {
     label: 'Ablauf',
-    value: 'Wir beginnen und schließen den Abend mit einer gemeinsamen Runde.',
+    value: 'Am Anfang und am Ende sprechen wir reihum.',
     lgOnly: false,
     href: '#ueber-den-abend',
     linkLabel: 'Was dich erwartet',
@@ -95,8 +95,8 @@ const facts = [
       <div data-enter style="--enter-delay: 0.2s" class="min-w-0 max-lg:order-2 lg:col-span-6">
         <p class="max-w-[25em] text-lg">
           {event.is_past
-            ? 'Dieser Abend hat bereits stattgefunden. Bei den aktuellen Terminen findest du die nächsten Treffen.'
-            : 'Wir sitzen im Kreis. Du kannst erzählen, was dich gerade beschäftigt, oder erst einmal zuhören.'}
+            ? 'Dieser Termin ist vorbei. Wenn du zum Männerkreis kommen möchtest, schau bei den nächsten Terminen.'
+            : 'Wir sitzen im Kreis. Du kannst mitbringen, was dich gerade beschäftigt, oder erst mal zuhören.'}
         </p>
         {event.is_past && (
           <Button href="/event" class="mt-6">

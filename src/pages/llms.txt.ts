@@ -14,9 +14,9 @@ export const GET: APIRoute = ({ site: siteUrl }) => {
 
 ## Seiten
 
-- [Startseite](${url('/')}): Männerkreis in Straubing, Niederbayern: Männer sitzen im Kreis, hören zu und sprechen offen, dazu einfache Atemübungen. Auf Spendenbasis, ohne Vorerfahrung.
-- [Termine & Anmeldung](${url('/event')}): Aktuelle Termine, freie Plätze und Anmeldung.
-- [Warum ich den Männerkreis leite](${url('/warum-ich-den-maennerkreis-leite')}): Markus Sommer erzählt, warum er den Männerkreis in Straubing gegründet hat und wie er die Abende leitet.
+- [Männerkreis in Straubing](${url('/')}): Ablauf der Treffen, Atemübungen und die Absprachen für Gespräche im Kreis.
+- [Termine und Anmeldung](${url('/event')}): Hier stehen die nächsten Treffen, die Treffpunkte und die freien Plätze.
+- [Warum ich den Männerkreis leite](${url('/warum-ich-den-maennerkreis-leite')}): Markus Sommer über die Gründung des Kreises und seine Rolle in der Runde.
 `,
     { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
   )

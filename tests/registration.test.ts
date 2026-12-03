@@ -100,12 +100,12 @@ test('the same address twice, a full evening, a past or hidden one are refused',
   await signUp('Anton')
   await expect(signUp('Anton')).rejects.toThrow('bereits')
   await signUp('Bert')
-  await expect(signUp('Carl')).rejects.toThrow('voll')
+  await expect(signUp('Carl')).rejects.toThrow('alle Plätze vergeben')
 
   addEvent('old', '2020-01-01T18:00:00.000Z')
-  await expect(signUp('Dora', 'old')).rejects.toThrow('stattgefunden')
+  await expect(signUp('Dora', 'old')).rejects.toThrow('Termin ist vorbei')
   addEvent('draft', '2099-01-01T18:00:00.000Z', 8, 'draft')
-  await expect(signUp('Emil', 'draft')).rejects.toThrow('nicht verfügbar')
+  await expect(signUp('Emil', 'draft')).rejects.toThrow('Termin konnte ich nicht finden')
 })
 
 test('a cancelled seat is free again', async () => {
@@ -129,7 +129,7 @@ test('reminders go out once, in the window, to seats that are not cancelled', as
   const evening = new Date('2099-11-24T18:00:00.000Z')
 
   expect(await runReminders(store, evening)).toBe(1)
-  expect(sent[0].subject).toBe('Erinnerung: Männerkreis ist morgen!')
+  expect(sent[0].subject).toBe('Erinnerung für morgen: Männerkreis')
   expect(await runReminders(store, evening)).toBe(0)
   // 03:00 at night: nothing.
   expect(await runReminders(store, new Date('2099-11-25T02:00:00.000Z'))).toBe(0)

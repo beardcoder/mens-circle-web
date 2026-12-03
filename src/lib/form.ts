@@ -12,7 +12,7 @@ type FormAction = 'subscribeNewsletter' | 'submitTestimonial' | 'register'
 
 type Outcome = { message: string; fields: Record<string, string> } | { error: string; fields: Record<string, string> }
 
-const FAILED = 'Ein Fehler ist aufgetreten. Bitte versuche es erneut.'
+const FAILED = 'Das Senden hat nicht geklappt. Versuch es noch einmal.'
 
 /** The actions client (about 8 kB) loads on the first focus in a form, not with the page. */
 let client: Promise<typeof import('astro:actions')> | undefined

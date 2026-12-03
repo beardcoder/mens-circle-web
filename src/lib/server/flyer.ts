@@ -43,7 +43,7 @@ const W = 595.28 // A4 in points
 const H = 841.89
 const M = 42 // the page's margin
 const SCENE_HEIGHT = 520
-const PROMISES = ['Auf Spendenbasis', 'Ohne Vorerfahrung', 'Du kannst auch nur zuhören']
+const PROMISES = ['Auf Spendenbasis', 'Ohne Vorerfahrung', 'Zuhören reicht']
 
 export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFonts): Promise<Buffer> => {
   const date = formatDateLong(event.event_date)
@@ -85,7 +85,7 @@ export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFont
     .font('text')
     .fontSize(10)
     .fillColor(MAIL.muted)
-    .text('Straubing und Umgebung', M, 40, { width: W - 2 * M, align: 'right' })
+    .text('Raum Straubing', M, 40, { width: W - 2 * M, align: 'right' })
   doc.rect(M, 66, W - 2 * M, 2).fill(BRAND.ink)
 
   doc.font('display').fontSize(76).fillColor(BRAND.ink)
@@ -139,11 +139,13 @@ export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFont
     .fontSize(11)
     .fillColor(MAIL.linkOnInk)
     .text(event.title, tx, slab.y + 18, { lineBreak: false })
+  doc.font('display').fontSize(44)
+  const dateSize = Math.min(44, (44 * tw) / doc.widthOfString(date))
+
   doc
-    .font('display')
-    .fontSize(44)
+    .fontSize(dateSize)
     .fillColor(BRAND.paper)
-    .text(date, tx, slab.y + 32, { width: tw, lineBreak: false })
+    .text(date, tx, slab.y + 32, { lineBreak: false })
   doc
     .font('display')
     .fontSize(30)

@@ -60,7 +60,7 @@ export const registrationConfirmationHtml = (d: RegistrationConfirmationHtmlData
   </style>
 </head>
 <body style="margin:0;padding:0;background-color:#efece6;">
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#efece6;opacity:0;">Dein Platz ist reserviert. Hier ist alles, was du für den Abend brauchst.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#efece6;opacity:0;">Dein Platz ist reserviert. Treffpunkt und Uhrzeit stehen in dieser Mail.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#efece6;">
   <!-- A dark band: its ground runs from edge to edge, its content stands on the 600px column -->
@@ -74,7 +74,7 @@ export const registrationConfirmationHtml = (d: RegistrationConfirmationHtmlData
         </tr></table>
         <!-- The opening, as on the site: label and title at poster size on the dark ground -->
         <p class="em-sans" style="margin:44px 0 12px;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;line-height:1.3;color:#e78768;">Anmeldung bestätigt</p>
-        <h1 class="em-display em-serif" style="margin:0;font-family:'Big Shoulders Display','Arial Narrow',Arial,sans-serif;font-size:50px;font-weight:800;line-height:1.02;color:#efece6;">Du bist dabei.</h1>
+        <h1 class="em-display em-serif" style="margin:0;font-family:'Big Shoulders Display','Arial Narrow',Arial,sans-serif;font-size:50px;font-weight:800;line-height:1.02;color:#efece6;">Dein Platz ist reserviert</h1>
     </td></tr></table>
     <!--[if mso]></td></tr></table><![endif]-->
   </td></tr>
@@ -82,7 +82,7 @@ export const registrationConfirmationHtml = (d: RegistrationConfirmationHtmlData
   <tr><td align="center" bgcolor="#efece6" style="background-color:#efece6;">
     <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
     <table role="presentation" class="em-sheet" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;"><tr><td class="em-pad" style="padding:40px 40px 36px;">
-<p class="em-sans" style="margin:0 0 18px;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.65;color:#1a1d1c;">Hallo ${e(d.firstName)}, dein Platz beim <strong style="font-weight:600;color:#1a1d1c;">${e(d.eventTitle)}</strong> ist reserviert. Schön, dass du kommst.</p>
+<p class="em-sans" style="margin:0 0 18px;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.65;color:#1a1d1c;">Hallo ${e(d.firstName)}, du bist für <strong style="font-weight:600;color:#1a1d1c;">„${e(d.eventTitle)}“</strong> angemeldet.</p>
 
 <!-- The date: open between two rules, the facts that belong together -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 30px;">
@@ -164,15 +164,15 @@ ${
 <p class="em-sans" style="margin:0 0 18px;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.65;color:#1a1d1c;white-space:pre-line;">${e(d.description)}</p>
 `
     : ''
-}<h2 class="em-serif" style="margin:36px 0 12px;font-family:'Big Shoulders Display','Arial Narrow',Arial,sans-serif;font-size:26px;font-weight:800;line-height:1.25;color:#1a1d1c;">Gut zu wissen</h2>
-<p class="em-sans" style="margin:0 0 18px;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.65;color:#1a1d1c;">Vorbereiten musst du nichts. Komm am besten ein paar Minuten früher, dann fangen wir gemeinsam an. Falls dir etwas dazwischenkommt, ${d.cancelUrl ? `<a href="${e(d.cancelUrl)}" class="em-link" style="color:#1a1d1c;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;">sag hier ab</a>` : `schreib mir kurz an <a href="mailto:${e(d.contactEmail)}" class="em-link" style="color:#1a1d1c;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;">${e(d.contactEmail)}</a>`}. Dann wird dein Platz wieder frei.</p>
+}<h2 class="em-serif" style="margin:36px 0 12px;font-family:'Big Shoulders Display','Arial Narrow',Arial,sans-serif;font-size:26px;font-weight:800;line-height:1.25;color:#1a1d1c;">Vor dem Treffen</h2>
+<p class="em-sans" style="margin:0 0 18px;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.65;color:#1a1d1c;">Komm gern ein paar Minuten früher, damit wir gemeinsam anfangen können. Du brauchst nichts vorzubereiten. Falls dir etwas dazwischenkommt, ${d.cancelUrl ? `<a href="${e(d.cancelUrl)}" class="em-link" style="color:#1a1d1c;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;">sag hier ab</a>` : `schreib mir kurz an <a href="mailto:${e(d.contactEmail)}" class="em-link" style="color:#1a1d1c;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;">${e(d.contactEmail)}</a>`}. Dann wird dein Platz wieder frei.</p>
 ${
   d.eventUrl
-    ? `<p class="em-sans" style="margin:0 0 18px;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:#565755;">Alle Infos zum Abend findest du jederzeit auf der <a href="${e(d.eventUrl)}" class="em-link" style="color:#1a1d1c;text-decoration:underline;text-underline-offset:3px;">Seite des Termins</a>.</p>
+    ? `<p class="em-sans" style="margin:0 0 18px;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:#565755;">Adresse und Anfahrt findest du auch auf der <a href="${e(d.eventUrl)}" class="em-link" style="color:#1a1d1c;text-decoration:underline;text-underline-offset:3px;">Seite des Termins</a>.</p>
 `
     : ''
 }
-<p class="em-sans" style="margin:32px 0 0;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.5;color:#1a1d1c;">Bis bald und herzliche Grüße</p>
+<p class="em-sans" style="margin:32px 0 0;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.5;color:#1a1d1c;">Bis zum Treffen</p>
 <p class="em-serif" style="margin:4px 0 0;font-family:'Big Shoulders Display','Arial Narrow',Arial,sans-serif;font-size:26px;font-weight:800;line-height:1.2;color:#1a1d1c;">Markus</p>
     </td></tr></table>
     <!--[if mso]></td></tr></table><![endif]-->
@@ -182,9 +182,9 @@ ${
     <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
     <table role="presentation" class="em-sheet" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;"><tr><td class="em-pad" style="padding:32px 40px 34px;">
         <p class="em-serif" style="margin:0;font-family:'Big Shoulders Display','Arial Narrow',Arial,sans-serif;font-size:21px;font-weight:800;line-height:1.25;color:#efece6;">Männerkreis Niederbayern</p>
-        <p class="em-sans" style="margin:10px 0 0;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#abaaa5;">Ein Männerkreis in Niederbayern, im Raum Straubing. Wir treffen uns alle zwei bis vier Wochen für zwei bis drei Stunden, auf Spendenbasis und ohne Vorerfahrung.</p>
+        <p class="em-sans" style="margin:10px 0 0;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#abaaa5;">Wir treffen uns alle zwei bis vier Wochen im Raum Straubing. Ein Abend dauert zwei bis drei Stunden. Du kannst ohne Vorerfahrung kommen und selbst entscheiden, wie viel du spendest.</p>
         <p class="em-sans" style="margin:16px 0 0;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;line-height:1.5;"><a href="https://mens-circle.de" target="_blank" style="color:#e78768;text-decoration:none;">mens-circle.de</a><span style="color:#abaaa5;">&nbsp;&nbsp;·&nbsp;&nbsp;</span><a href="mailto:${e(d.contactEmail)}" target="_blank" style="color:#e78768;text-decoration:none;white-space:nowrap;">${e(d.contactEmail)}</a></p>
-        <p class="em-sans" style="margin:20px 0 0;padding-top:16px;border-top:1px solid #3c3e3c;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#abaaa5;">Diese E-Mail ging an ${e(d.recipientEmail)}, weil du dich für einen Abend des Männerkreises angemeldet hast.</p>
+        <p class="em-sans" style="margin:20px 0 0;padding-top:16px;border-top:1px solid #3c3e3c;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#abaaa5;">Du hast dich mit ${e(d.recipientEmail)} für diesen Abend angemeldet.</p>
         <p class="em-sans" style="margin:10px 0 0;font-family:'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#abaaa5;"><a href="https://mens-circle.de/impressum" target="_blank" style="color:#efece6;text-decoration:underline;">Impressum</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://mens-circle.de/datenschutz" target="_blank" style="color:#efece6;text-decoration:underline;">Datenschutz</a></p>
     </td></tr></table>
     <!--[if mso]></td></tr></table><![endif]-->

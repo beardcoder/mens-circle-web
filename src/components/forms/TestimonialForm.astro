@@ -22,7 +22,7 @@ const { class: className } = Astro.props
       id="quote"
       name="quote"
       rows="6"
-      placeholder="Wie war der Abend für dich?"
+      placeholder="Was möchtest du über den Abend erzählen?"
       required
       minlength="10"
       maxlength="1000"
@@ -43,8 +43,8 @@ const { class: className } = Astro.props
     <input type="text" id="author_name" name="author_name" placeholder="z. B. Michael" maxlength="255" class={control()} />
   </Field>
 
-  <Field for="role" label="Rolle oder Beschreibung" optional>
-    <input type="text" id="role" name="role" placeholder="z. B. Teilnehmer seit 2023" maxlength="255" class={control()} />
+  <Field for="role" label="Ergänzung zu deinem Namen" optional>
+    <input type="text" id="role" name="role" placeholder="z. B. zum ersten Mal dabei" maxlength="255" class={control()} />
   </Field>
 
   <div>
@@ -56,7 +56,7 @@ const { class: className } = Astro.props
           Datenschutzerklärung
           <span class="sr-only"> (öffnet in neuem Tab)</span>
         </a>{' '}
-        zur Kenntnis genommen und bin damit einverstanden, dass meine Daten zum Zwecke der Veröffentlichung gespeichert werden.
+        gelesen und bin damit einverstanden, dass meine Angaben für die Veröffentlichung gespeichert werden.
       </span>
     </label>
     <span class={fieldError} id="testimonial-privacy-error" hidden></span>
@@ -66,7 +66,6 @@ const { class: className } = Astro.props
     <Button type="submit" size="lg" class="max-sm:w-full">
       Erfahrung teilen
     </Button>
-    <p class="text-sm text-fg-muted">Dein Text wird erst nach Prüfung veröffentlicht.</p>
   </div>
   <FormStatus form="testimonial" />
 </form>
