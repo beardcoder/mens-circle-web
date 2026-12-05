@@ -11,7 +11,7 @@ export const prerender = false
 
 const today = todayBerlin()
 const upcoming = listEvents({ from: today })
-const past = listEvents({ before: today, newestFirst: true, limit: 50 })
+const past = listEvents({ before: today, newestFirst: true })
 ---
 
 <AdminLayout title="Termine" current="termine" {...noteOf(Astro.url)}>
