@@ -15,10 +15,7 @@ ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL
 ARG PUBLIC_UMAMI_ID
 ARG PUBLIC_UMAMI_ENDPOINT
 ENV PUBLIC_UMAMI_ID=$PUBLIC_UMAMI_ID PUBLIC_UMAMI_ENDPOINT=$PUBLIC_UMAMI_ENDPOINT
-# EmDash bakes the database location (and the admin sessions beside it) into the build.
-# Prerendering opens it too: the directory must exist (the file stays in this stage).
-ENV DATABASE_PATH=/data/emdash.db
-RUN mkdir -p /data && bun run build
+RUN bun run build
 
 FROM ${BUN_IMAGE} AS production-deps
 WORKDIR /app
@@ -38,16 +35,14 @@ COPY --from=build /app/dist ./dist
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/server.ts ./server.ts
-# The collections EmDash applies on first start.
-COPY --from=build /app/seed ./seed
 # Read by the mail font route at request time.
 COPY --from=build /app/src/assets/mail ./src/assets/mail
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # The entrypoint starts as root only to hand /data to bun (a volume created by an
 # older image is root's), then runs the server as bun. The reminders and the
-# deletion of old registrations run inside the server (the plugin's cron).
-ENV DATABASE_PATH=/data/emdash.db
+# deletion of old registrations run inside the server (scheduler.ts).
+ENV DATABASE_PATH=/data/mens-circle.db
 VOLUME ["/data"]
 EXPOSE 8090
 

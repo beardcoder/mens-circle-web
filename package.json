@@ -3,7 +3,7 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Website of the Männerkreis — Astro 7 SSR on the Bun runtime, EmDash as the CMS (events, registrations, voices), listmonk for the newsletter.",
+  "description": "Website of the Männerkreis — Astro 7 SSR on the Bun runtime with its own back office on SQLite (events, registrations, voices), listmonk for the newsletter.",
   "scripts": {
     "dev": "bun --bun astro dev",
     "build": "bun --bun astro build",
@@ -21,7 +21,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.4",
     "@eslint/js": "^10.0.1",
     "@igloczek/astro-bun-adapter": "^1.2.0",
@@ -29,9 +28,8 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.4.4",
     "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
-    "@types/react": "^19.3.1",
-    "@types/react-dom": "^19.3.0",
     "astro": "7.4.11",
     "astro-icon": "^1.2.0",
     "axe-core": "^4.14.0",
@@ -53,10 +51,7 @@
     "@emnapi/runtime": "1.11.3"
   },
   "dependencies": {
-    "@emdash-cms/auth-atproto": "^0.2.52",
-    "emdash": "1.6.0",
-    "pdfkit": "^0.21.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "nodemailer": "^10.6.3",
+    "pdfkit": "^0.21.0"
   }
 }

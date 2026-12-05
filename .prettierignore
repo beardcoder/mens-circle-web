@@ -12,4 +12,3 @@ bun.lock
 
 # listmonk templates: Go template syntax inside hand-tuned email HTML
 listmonk-templates/
-.emdash/

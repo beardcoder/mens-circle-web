@@ -1,10 +1,7 @@
-/**
- * The event pages, listed at request time. EmDash's own `/sitemap-[collection].xml`
- * lists only collections with its SEO panel, which the events do not use.
- */
+/** The event pages, listed at request time. */
 import type { APIRoute } from 'astro'
-import { getEmDashCollection } from 'emdash'
 
+import { fetchPublishedEvents } from '@lib/server/content'
 import { PUBLIC_CACHE } from '@lib/server/public-data'
 import { escapeHtml } from '@lib/shared/html'
 
@@ -17,13 +14,11 @@ const lastmod = (value: unknown): string => {
   return Number.isNaN(d.getTime()) ? '' : d.toISOString()
 }
 
-export const GET: APIRoute = async ({ site, cache }) => {
-  const { entries, error } = await getEmDashCollection('events', { orderBy: { starts_at: 'desc' }, limit: 1000 })
-
-  if (error) return new Response('unavailable', { status: 503, headers: { 'cache-control': 'no-store' } })
-
+export const GET: APIRoute = ({ site, cache }) => {
   // Every published event page, past ones included (the sitemap is their only link).
-  const events = entries.map(({ id, data }) => ({ slug: String(data.slug ?? id), updatedAt: data.updatedAt }))
+  const events = fetchPublishedEvents()
+
+  if (!events) return new Response('unavailable', { status: 503, headers: { 'cache-control': 'no-store' } })
 
   cache.set(PUBLIC_CACHE)
 
@@ -32,7 +27,7 @@ export const GET: APIRoute = async ({ site, cache }) => {
       // An unescaped `&` from a hand-set slug would make the whole document unparseable.
       const loc = escapeHtml(new URL(`/event/${event.slug}`, site).href)
 
-      return `<url><loc>${loc}</loc><lastmod>${lastmod(event.updatedAt)}</lastmod></url>`
+      return `<url><loc>${loc}</loc><lastmod>${lastmod(event.updated_at)}</lastmod></url>`
     })
     .join('')
 

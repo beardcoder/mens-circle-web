@@ -1,16 +1,23 @@
 /**
  * Production HTML regression checks. Run after build; all data lives in a disposable
- * EmDash site (emdash-sandbox.ts).
+ * site (sandbox.ts).
  */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
-import { block, createSandbox, evening, root } from './emdash-sandbox'
+import { createSandbox, root } from './sandbox'
 
 const sandbox = await createSandbox('pages')
 
 process.env.CANCEL_LINK_SECRET = 'pages-check-secret-of-at-least-32-characters'
+
+const ADMIN_PASSWORD = 'pages-check-password'
+
+// The sandbox has already loaded the configuration, so the secret is set on it as well.
+const { config } = await import('../src/lib/server/config')
+
+config.CANCEL_LINK_SECRET = process.env.CANCEL_LINK_SECRET
 
 const { cancelUrlFor } = await import('../src/lib/server/cancel-token')
 
@@ -56,6 +63,8 @@ async function withServer(check: (origin: string) => Promise<void>): Promise<voi
       HOST: '127.0.0.1',
       PORT: String(port),
       CANCEL_LINK_SECRET: process.env.CANCEL_LINK_SECRET,
+      DATABASE_PATH: sandbox.dbFile,
+      ADMIN_PASSWORD,
     },
     stdout: 'ignore',
     stderr: 'pipe',
@@ -110,7 +119,7 @@ async function readPage(origin: string, path: string, status = 200): Promise<str
   return html
 }
 
-/** Headers every response carries; EmDash's admin brings its own complete policy. */
+/** Headers every response carries. */
 function checkHeaders(path: string, headers: Headers): string {
   const csp = headers.get('content-security-policy') ?? ''
 
@@ -118,8 +127,6 @@ function checkHeaders(path: string, headers: Headers): string {
   assert.match(headers.get('referrer-policy') ?? '', /strict-origin-when-cross-origin|no-referrer/, path)
   assert.match(headers.get('permissions-policy') ?? '', /camera=\(\)/, path)
   assert.match(csp, /frame-ancestors 'none'/, path)
-
-  if (path.startsWith('/_emdash')) assert.match(csp, /default-src 'self'/, `${path}: a complete admin policy`)
 
   return csp
 }
@@ -133,8 +140,7 @@ async function checkSecurity(origin: string, path: string): Promise<void> {
   const html = await response.text()
   const csp = checkHeaders(path, response.headers)
 
-  // EmDash's admin is its own app under its own policy.
-  if (!html.includes('<html') || path.startsWith('/_emdash')) return
+  if (!html.includes('<html')) return
 
   const meta = /<meta http-equiv="content-security-policy" content="([^"]*)"/.exec(html)?.[1]
   const policy = meta ?? csp.split(/,\s*(?=default-src)/).find((p) => /script-src/.test(p) && /sha256/.test(p))
@@ -186,6 +192,91 @@ async function checkRegistration(origin: string, eventId: string): Promise<void>
   assert.match(await valid.text(), /Anmeldung bestätigt/)
 }
 
+/** The back office: closed without a session, private, and working through plain forms once signed in. */
+async function checkAdmin(origin: string): Promise<void> {
+  for (const path of ['/admin', '/admin/termine', '/admin/termine/open', '/admin/termine/open/teilnehmer.csv', '/admin/teilnehmer', '/admin/stimmen']) {
+    const closed = await fetch(`${origin}${path}`, { redirect: 'manual' })
+
+    assert.equal(closed.status, 302, `${path}: needs a sign-in`)
+    assert.match(closed.headers.get('location') ?? '', /^\/admin\/login\?weiter=/)
+    assert.equal(closed.headers.get('cache-control'), 'private, no-store')
+  }
+
+  const form = (body: Record<string, string>, cookie = '') => ({
+    method: 'POST',
+    redirect: 'manual' as const,
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin', Cookie: cookie },
+    body: new URLSearchParams(body),
+  })
+
+  assert.equal((await fetch(`${origin}/admin/termine/open`, form({ intent: 'unpublish' }))).status, 401, 'no write without a session')
+  assert.equal((await fetch(`${origin}/admin/login`, form({ password: 'wrong-password' }))).status, 401)
+
+  const login = await fetch(`${origin}/admin/login`, form({ password: ADMIN_PASSWORD }))
+
+  assert.equal(login.status, 303)
+  const setCookie = login.headers.get('set-cookie') ?? ''
+
+  assert.match(setCookie, /HttpOnly/i)
+  assert.match(setCookie, /SameSite=Lax/i)
+  const cookie = setCookie.split(';')[0]
+  const get = (path: string) => fetch(`${origin}${path}`, { headers: { Cookie: cookie }, redirect: 'manual' })
+
+  const overview = await get('/admin')
+  const overviewHtml = await overview.text()
+
+  assert.equal(overview.status, 200)
+  assert.equal(overview.headers.get('cache-control'), 'private, no-store')
+  assert.equal(overview.headers.has('X-Astro-Cache'), false, 'the back office never enters the route cache')
+  assert.match(overviewHtml, /noindex/)
+  assert.match(overviewHtml, /Nächster Abend/)
+  assert.match(overviewHtml, /PRIVATE EVENT|1\. März 2099/, 'drafts are listed for the host')
+
+  // A new evening: prefilled from the latest one, created as a draft, then published.
+  const blank = await get('/admin/termine/neu').then((r) => r.text())
+
+  assert.match(blank, /name="start_time"[^>]*value="19:00"|value="19:00"[^>]*name="start_time"/)
+  const created = await fetch(
+    `${origin}/admin/termine/neu`,
+    form({ title: 'Neuer Abend', event_date: '2099-04-01', start_time: '19:00', end_time: '21:30', max_participants: '2', city: 'Straubing' }, cookie),
+  )
+
+  assert.equal(created.status, 303)
+  const eventPath = new URL(created.headers.get('location') ?? '', origin).pathname
+
+  assert.equal((await fetch(`${origin}/event/neuer-abend-2099-04-01`, { redirect: 'manual' })).status, 302, 'a draft is not public')
+  assert.equal((await fetch(`${origin}${eventPath}`, form({ intent: 'publish' }, cookie))).status, 303)
+  assert.equal((await fetch(`${origin}/event/neuer-abend-2099-04-01`)).status, 200, 'published and live at once')
+
+  // Seat someone by hand, then read the list and the CSV.
+  const add = { intent: 'add', first_name: 'Hand', last_name: 'Eingetragen', email: 'hand@example.invalid', phone: '0170 1234567' }
+
+  assert.match((await fetch(`${origin}${eventPath}`, form(add, cookie))).headers.get('location') ?? '', /ok=seated/)
+  assert.match((await fetch(`${origin}${eventPath}`, form(add, cookie))).headers.get('location') ?? '', /ok=duplicate/)
+  const detail = await get(eventPath).then((r) => r.text())
+
+  assert.match(detail, /Hand Eingetragen/)
+  assert.match(detail, /href="tel:\+491701234567"/)
+  assert.match(detail, /1 von 2 belegt/)
+  const csv = await get(`${eventPath}/teilnehmer.csv`)
+
+  assert.match(csv.headers.get('content-type') ?? '', /text\/csv/)
+  assert.match(await csv.text(), /"Hand";"Eingetragen";"hand@example\.invalid"/)
+  assert.match(await get('/admin/teilnehmer?q=hand').then((r) => r.text()), /Hand Eingetragen/)
+
+  // Voices: publishing the waiting one puts it on the home page at once.
+  assert.match(await get('/admin/stimmen').then((r) => r.text()), /PRIVATE QUOTE/)
+  assert.equal((await fetch(`${origin}/admin/stimmen`, form({ intent: 'publish', id: 'hidden' }, cookie))).status, 303)
+  assert.match(await fetch(origin).then((r) => r.text()), /PRIVATE QUOTE/)
+  assert.equal((await fetch(`${origin}/admin/stimmen`, form({ intent: 'unpublish', id: 'hidden' }, cookie))).status, 303)
+
+  // Deleting the evening takes its list along; signing out closes the door.
+  assert.equal((await fetch(`${origin}${eventPath}/bearbeiten`, form({ intent: 'delete' }, cookie))).status, 303)
+  assert.doesNotMatch(await get('/admin/teilnehmer').then((r) => r.text()), /Hand Eingetragen/)
+  assert.equal((await fetch(`${origin}/admin/logout`, form({}, cookie))).status, 303)
+  assert.equal((await get('/admin')).status, 302)
+}
+
 /** The portrait and the stylesheet are hashed build files; nothing is transformed on request. */
 async function checkAssets(origin: string, home: string): Promise<void> {
   const image = /<img[^>]+src="([^"]+)"/.exec(home)?.[1] ?? ''
@@ -213,8 +304,7 @@ async function checkAssets(origin: string, home: string): Promise<void> {
 }
 
 try {
-  // The collections without entries: an empty schedule.
-  await sandbox.seed()
+  // An empty database: an empty schedule.
   await withServer(async (origin) => {
     for (const path of ['/', '/event']) {
       const html = await readPage(origin, path)
@@ -231,45 +321,24 @@ try {
     }
   })
 
-  await sandbox.seed({
+  sandbox.seed({
     events: [
-      {
-        id: 'open',
-        slug: 'testabend',
-        data: {
-          title: 'Männerkreis',
-          ...evening('2099-01-01'),
-          city: 'Straubing',
-          max_participants: 8,
-          description: block('Ein Abend.'),
-        },
-      },
-      { id: 'full', slug: 'voll', data: { title: 'Männerkreis', ...evening('2099-02-01'), max_participants: 1 } },
-      {
-        id: 'draft',
-        slug: 'private',
-        status: 'draft',
-        data: { title: 'PRIVATE EVENT', ...evening('2099-03-01'), max_participants: 8 },
-      },
+      { id: 'open', slug: 'testabend', day: '2099-01-01', seats: 8, city: 'Straubing', description: 'Ein Abend.\n\n- Ankommen\n- Runde' },
+      { id: 'full', slug: 'voll', day: '2099-02-01', seats: 1 },
+      { id: 'draft', slug: 'private', day: '2099-03-01', seats: 8, draft: true, title: 'PRIVATE EVENT' },
     ],
     registrations: [
-      {
-        id: 'cancel-me',
-        data: { first_name: 'Gast', last_name: 'Test', email: 'guest@example.invalid', event: '$ref:open' },
-      },
-      {
-        id: 'seated',
-        data: { first_name: 'Sitz', last_name: 'Test', email: 'seat@example.invalid', event: '$ref:full' },
-      },
+      { id: 'cancel-me', event: 'open', first: 'Gast', last: 'Test', email: 'guest@example.invalid' },
+      { id: 'seated', event: 'full', first: 'Sitz', last: 'Test', email: 'seat@example.invalid' },
     ],
     testimonials: [
-      { id: 'approved', data: { quote: 'Eine freigegebene Erfahrung.', name: 'Testteilnehmer' } },
-      { id: 'long', data: { quote: 'Eine längere Erfahrung. '.repeat(25) } },
-      { id: 'hidden', status: 'draft', data: { quote: 'PRIVATE QUOTE' } },
+      { id: 'approved', quote: 'Eine freigegebene Erfahrung.', name: 'Testteilnehmer' },
+      { id: 'long', quote: 'Eine längere Erfahrung. '.repeat(25).trim() },
+      { id: 'hidden', quote: 'PRIVATE QUOTE', draft: true },
     ],
   })
 
-  const openId = sandbox.eventId('testabend')
+  const openId = 'open'
 
   await withServer(async (origin) => {
     const first = await fetch(origin)
@@ -304,7 +373,7 @@ try {
     assert.match(home, /Platz reservieren/)
     assert.match(home, /Eine freigegebene Erfahrung/)
     // Every voice is read in full; nothing folds behind a click.
-    assert.match(home, /(Eine längere Erfahrung\. ){25}/)
+    assert.match(home, /(Eine längere Erfahrung\. ?){25}/)
     assert.doesNotMatch(home, /<details class="group\/quote"/)
     assert.match(overview, /data-state="full"/)
     assert.match(overview, /Ausgebucht/)
@@ -312,7 +381,7 @@ try {
 
     await checkAssets(origin, home)
 
-    for (const path of ['/', '/event', '/event/testabend', '/impressum', '/_emdash/admin/setup', '/favicon.svg']) {
+    for (const path of ['/', '/event', '/event/testabend', '/impressum', '/admin/login', '/favicon.svg']) {
       await checkSecurity(origin, path)
     }
 
@@ -367,17 +436,8 @@ try {
     assert.equal((await fetch(`${origin}/fonts/mail/not-a-font.woff2`)).status, 404)
     assert.equal((await fetch(`${origin}/fonts/mail/cormorant-500.woff2`)).status, 404, 'the retired mail fonts are gone')
     assert.equal((await fetch(`${origin}/health`, { method: 'HEAD' })).status, 200)
-    // The old back office points at EmDash's admin, which wants a sign-in (or its setup).
-    const admin = await fetch(`${origin}/admin`, { redirect: 'manual' })
-
-    assert.equal(new URL(admin.headers.get('location') ?? '', origin).pathname, '/_emdash/admin')
-    const cms = await fetch(`${origin}/_emdash/admin`, { redirect: 'manual' })
-
-    assert.equal(cms.status, 302)
-    assert.match(cms.headers.get('location') ?? '', /\/_emdash\/admin\/(setup|login)/)
-    const registrationsApi = await fetch(`${origin}/_emdash/api/content/registrations`)
-
-    assert.equal(registrationsApi.status, 401, 'registrations never leave the CMS without a sign-in')
+    assert.match(eventHtml, /<p>Ein Abend\.<\/p><ul><li>Ankommen<\/li><li>Runde<\/li><\/ul>/, 'the description as paragraphs and a list')
+    await checkAdmin(origin)
 
     const retired = await fetch(`${origin}/atemuebung`, { redirect: 'manual' })
 
@@ -417,7 +477,7 @@ try {
       assert(paths.includes(path), `${path} is public and belongs in the sitemap`)
     }
 
-    assert(!paths.some((path) => path.startsWith('/_emdash')))
+    assert(!paths.some((path) => path.startsWith('/admin')))
 
     const events = await fetch(`${origin}/sitemap-events.xml`).then((r) => r.text())
 
@@ -428,7 +488,7 @@ try {
   })
 
   // A malformed disposable database exercises unavailable-data states on a fresh server/cache.
-  sandbox.breakTable('ec_testimonials')
+  sandbox.breakTable('testimonials')
 
   await withServer(async (origin) => {
     const response = await fetch(origin)
@@ -440,7 +500,7 @@ try {
     assert.match(html, /Die Erfahrungsberichte laden gerade nicht/)
   })
 
-  sandbox.breakTable('ec_events')
+  sandbox.breakTable('events')
 
   await withServer(async (origin) => {
     for (const path of ['/', '/event']) {

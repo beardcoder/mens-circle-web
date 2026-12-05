@@ -7,8 +7,8 @@ import { dateStatus, eventView, splitFee } from '@lib/shared/event-status'
 import { fetchTestimonialsState, fetchUpcomingEventsState } from './content'
 
 /**
- * Every cached public response shows CMS content, tagged with the collection names:
- * EmDash purges those tags itself when an entry is published, changed or trashed.
+ * Every cached public response shows stored content and carries these tags; the
+ * forms and every write in the back office purge them (`purgePublicCache`).
  */
 const PUBLIC_TAGS = ['events', 'registrations', 'testimonials']
 
@@ -19,7 +19,7 @@ const PUBLIC_TAGS = ['events', 'registrations', 'testimonials']
  */
 export const PUBLIC_CACHE = { maxAge: 300, swr: 300, tags: PUBLIC_TAGS }
 
-/** Called by the public forms after a registration took a seat. */
+/** Called after every write that changes what the public pages show. */
 export const purgePublicCache = ({ cache }: Pick<APIContext, 'cache'>): Promise<void> => cache.invalidate({ tags: PUBLIC_TAGS })
 
 export const publicEvent = (event: EventDTO): PublicEvent => ({

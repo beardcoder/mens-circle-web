@@ -1,0 +1,66 @@
+---
+import { config } from '@lib/server/config'
+import { clientIp, peerAddress, rateLimit } from '@lib/server/ratelimit'
+import { adminConfigured, passwordMatches, signedIn, signIn } from '@lib/server/session'
+import { button, control } from '@lib/ui'
+
+import Field from '../../components/ui/Field.astro'
+import AdminLayout from '../../layouts/AdminLayout.astro'
+
+export const prerender = false
+
+/** Only paths inside the back office, so the sign-in never sends anyone elsewhere. */
+const safeTarget = (value: string | null): string => (value && /^\/admin(\/[\w\-./]*)?$/.test(value) && !value.includes('//') ? value : '/admin')
+
+const target = safeTarget(Astro.url.searchParams.get('weiter'))
+
+if (signedIn(Astro.cookies)) return Astro.redirect(target, 302)
+
+let error = ''
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData().catch(() => null)
+
+  if (!rateLimit('admin-login', clientIp(Astro.request, peerAddress(Astro), config.TRUSTED_PROXY), 10, 900)) {
+    error = 'Zu viele Versuche. Warte eine Viertelstunde.'
+    Astro.response.status = 429
+  } else if (await passwordMatches(String(form?.get('password') ?? ''))) {
+    signIn(Astro.cookies, Astro.url.protocol === 'https:')
+
+    return Astro.redirect(target, 303)
+  } else {
+    error = 'Das Passwort stimmt nicht.'
+    Astro.response.status = 401
+  }
+}
+---
+
+<AdminLayout title="Anmelden" bare>
+  <div class="grid max-w-form gap-6 pt-8">
+    <h1 class="text-sub text-fg">Anmelden</h1>
+    {adminConfigured() ? (
+      <form method="post" class="grid gap-5">
+        <Field for="login-password" label="Passwort" errorId="login-password-error" error={error}>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            required
+            autofocus
+            autocomplete="current-password"
+            class={control('md')}
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby="login-password-error"
+          />
+        </Field>
+        <button type="submit" class:list={[button({ size: 'lg' }), 'sm:w-fit']}>
+          Anmelden
+        </button>
+      </form>
+    ) : (
+      <p class="text-md text-fg-soft">
+        Die Verwaltung ist noch nicht eingerichtet: Auf dem Server fehlt <code>ADMIN_PASSWORD</code> (mindestens 12 Zeichen).
+      </p>
+    )}
+  </div>
+</AdminLayout>

@@ -1,31 +1,22 @@
 /**
- * The participant and admin mails as finished messages, sent through EmDash's email
- * pipeline (`ctx.email.send`, SMTP under Settings → Email). The HTML comes from the
- * designed templates beside this file; the text part says the same in a few lines.
+ * The participant and admin mails as finished messages for `deliver` (mailer.ts).
+ * The HTML comes from the designed templates beside this file; the text part says
+ * the same in a few lines.
  */
 import site from '../../../data/site.json'
-import type { EventRecord } from '../../shared/event-entry'
+import type { EventRecord } from '../../shared/event-row'
 import { fullAddress } from '../../shared/format'
 import { formatDateLong, formatDateShort, formatTimeRange } from '../../shared/time'
 import { config } from '../config'
+import type { Message } from '../mailer'
+import type { Person } from '../store'
 import { adminNotificationHtml } from './admin-notification'
+import { eventMessageHtml, messageBodyHtml } from './event-message'
 import { eventReminderHtml } from './event-reminder'
 import { registrationConfirmationHtml } from './registration-confirmation'
 
-export interface Message {
-  to: string
-  subject: string
-  text: string
-  html: string
-}
-
 /** The person behind a registration, as the mails address them. */
-export interface Participant {
-  firstName: string
-  lastName: string
-  email: string
-  phone: string
-}
+export type Participant = Person
 
 const eventUrl = (ev: EventRecord): string => `${config.APP_URL}/event/${ev.slug}`
 
@@ -131,10 +122,10 @@ export const eventReminder = (ev: EventRecord, p: Participant, isToday: boolean,
 }
 
 /** The admin's note of a new registration. */
-export const adminNotification = (ev: EventRecord, p: Participant, taken: number, registrationId: string): Message => {
+export const adminNotification = (ev: EventRecord, p: Participant, taken: number): Message => {
   const subject = `Neue Anmeldung: ${ev.title}`
   const participantName = `${p.firstName} ${p.lastName}`.trim()
-  const adminUrl = `${config.APP_URL}/_emdash/admin/content/registrations/${registrationId}`
+  const adminUrl = `${config.APP_URL}/admin/termine/${ev.id}`
 
   return {
     to: config.MAIL_ADMIN_ADDRESS,
@@ -159,5 +150,29 @@ export const adminNotification = (ev: EventRecord, p: Participant, taken: number
       `Belegt: ${taken} von ${ev.max_participants}`,
       adminUrl,
     ),
+  }
+}
+
+/** What the host writes to everyone on an evening's list. */
+export const eventMessage = (ev: EventRecord, p: Participant, subject: string, body: string, cancelUrl: string): Message => {
+  const d = eventDetail(ev)
+
+  return {
+    to: p.email,
+    subject,
+    html: eventMessageHtml({
+      subject,
+      preview: body.replace(/\s+/g, ' ').trim().slice(0, 110),
+      firstName: p.firstName,
+      recipientEmail: p.email,
+      contactEmail: config.CONTACT_EMAIL,
+      cancelUrl,
+      bodyHtml: messageBodyHtml(body),
+      eventTitle: d.eventTitle,
+      eventUrl: d.eventUrl,
+      dateLong: d.dateLong,
+      timeRange: d.timeRange,
+    }),
+    text: lines(`Hallo ${p.firstName},`, '', body.trim(), '', 'Viele Grüße', 'Markus', '', textDetail(ev), '', cancelLine(cancelUrl)),
   }
 }

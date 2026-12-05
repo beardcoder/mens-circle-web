@@ -1,0 +1,133 @@
+---
+import { phoneLinks } from '@lib/shared/format'
+import type { RegistrationRecord } from '@lib/shared/records'
+import { formatInstant } from '@lib/shared/time'
+import { button, control, link } from '@lib/ui'
+
+/**
+ * One person on an evening's list: the name as the row, and behind it (a native
+ * `<details>`) how to reach him, the host's note and what can be done. Every action
+ * is a small form posting its `intent` to the evening's page.
+ */
+interface Props {
+  registration: RegistrationRecord
+  /** Whether he holds a seat (else: cancelled, or on the first back office's waiting list). */
+  seated: boolean
+}
+
+const { registration: r, seated } = Astro.props
+const phone = phoneLinks(r.phone)
+const state = seated ? '' : r.status === 'waitlist' ? 'Warteliste' : 'Abgesagt'
+const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 text-base font-bold text-fg hover:bg-fg hover:text-surface'
+---
+
+<li class="border-b border-line-strong">
+  <details class="group/person">
+    <summary class="flex min-h-14 list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
+      <span class="min-w-0">
+        <span class:list={['block text-md font-bold wrap-anywhere', seated ? 'text-fg' : 'text-fg-muted line-through']}>
+          {r.first_name} {r.last_name}
+        </span>
+        {(state || r.note) && <span class="block text-sm text-fg-muted">{[state, r.note].filter(Boolean).join(' · ')}</span>}
+      </span>
+      <span
+        aria-hidden="true"
+        class="shrink-0 font-display text-[1.75rem] leading-none font-extrabold text-accent transition-transform duration-180 group-open/person:rotate-45"
+      >
+        +
+      </span>
+    </summary>
+
+    <div class="grid gap-5 pb-6">
+      <div class="flex flex-wrap gap-2">
+        {phone && (
+          <>
+            <a href={phone.tel} class={chip}>
+              Anrufen
+            </a>
+            <a href={phone.whatsapp} rel="noopener noreferrer" target="_blank" class={chip}>
+              WhatsApp
+            </a>
+          </>
+        )}
+        <a href={`mailto:${r.email}`} class={chip}>
+          E-Mail
+        </a>
+      </div>
+
+      <dl class="grid gap-1 text-base text-fg-soft">
+        <div class="wrap-anywhere">
+          <dt class="sr-only">E-Mail</dt>
+          <dd>{r.email}</dd>
+        </div>
+        {r.phone && (
+          <div>
+            <dt class="sr-only">Telefon</dt>
+            <dd>{r.phone}</dd>
+          </div>
+        )}
+        <div>
+          <dt class="sr-only">Verlauf</dt>
+          <dd class="text-sm text-fg-muted">
+            {[
+              r.registered_at && `Angemeldet ${formatInstant(r.registered_at)}`,
+              r.cancelled_at && !seated && `abgesagt ${formatInstant(r.cancelled_at)}`,
+              seated && (r.confirmation_sent_at ? 'Bestätigung gesendet' : 'keine Bestätigung gesendet'),
+              r.reminder_sent_at && 'Erinnerung gesendet',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </dd>
+        </div>
+      </dl>
+
+      <form method="post" class="grid gap-2">
+        <input type="hidden" name="intent" value="note" />
+        <input type="hidden" name="registration" value={r.id} />
+        <label for={`note-${r.id}`} class="text-sm font-bold text-fg">
+          Notiz (nur für dich)
+        </label>
+        <div class="flex gap-2">
+          <input id={`note-${r.id}`} name="note" type="text" maxlength="1000" value={r.note} class={control('sm')} />
+          <button type="submit" class={button({ variant: 'secondary', size: 'sm' })}>
+            Sichern
+          </button>
+        </div>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <form method="post">
+          <input type="hidden" name="intent" value={seated ? 'cancel' : 'restore'} />
+          <input type="hidden" name="registration" value={r.id} />
+          <button type="submit" class={button({ variant: 'secondary', size: 'sm' })}>
+            {seated ? 'Absagen' : 'Platz geben'}
+          </button>
+        </form>
+        {seated && (
+          <form method="post">
+            <input type="hidden" name="intent" value="resend" />
+            <input type="hidden" name="registration" value={r.id} />
+            <button type="submit" class:list={[link, 'min-h-11 text-base font-bold']}>
+              Bestätigung senden
+            </button>
+          </form>
+        )}
+        <a href={`/admin/teilnehmer/${r.participant_id}`} class:list={[link, 'inline-flex min-h-11 items-center text-base font-bold']}>
+          Person
+        </a>
+      </div>
+
+      <details>
+        <summary class="min-h-11 text-base font-bold text-danger">Anmeldung löschen …</summary>
+        <form method="post" class="mt-2 grid gap-3">
+          <input type="hidden" name="intent" value="remove" />
+          <input type="hidden" name="registration" value={r.id} />
+          <p class="text-base text-fg-soft">Die Anmeldung verschwindet ganz, ohne Nachricht an ihn. Zum Freigeben des Platzes reicht „Absagen“.</p>
+          <button type="submit" class:list={[button({ variant: 'secondary', size: 'sm' }), 'w-fit']}>
+            Endgültig löschen
+          </button>
+        </form>
+      </details>
+    </div>
+  </details>
+</li>

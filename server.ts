@@ -28,8 +28,8 @@ const REVALIDATE = 'public, max-age=0'
 /**
  * Headers every response gets unless it set its own. The page CSP (script and style
  * hashes, allowed hosts) comes from Astro (astro.config.mjs): a header on rendered
- * pages, a <meta> on prerendered ones; EmDash sends its own complete policy for its
- * admin. A <meta> cannot forbid framing, so that part travels here as a second
+ * pages, a <meta> on prerendered ones; the back office renders under
+ * the same policy. A <meta> cannot forbid framing, so that part travels here as a second
  * policy; a browser enforces both.
  */
 const BASE_CSP = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"

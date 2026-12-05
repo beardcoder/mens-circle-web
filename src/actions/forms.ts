@@ -4,10 +4,10 @@ import { z } from 'astro/zod'
 import { config } from '@lib/server/config'
 import { accepted, type FormResult, rejected } from '@lib/server/form-submission'
 import { subscribeToNewsletter } from '@lib/server/listmonk'
-import { callPlugin, PluginRefusal } from '@lib/server/plugin-route'
 import { purgePublicCache } from '@lib/server/public-data'
 import { clientIp, peerAddress, rateLimit } from '@lib/server/ratelimit'
-import { confirmationMessage } from '@lib/server/registration'
+import { confirmationMessage, Refusal, register } from '@lib/server/registration'
+import { createTestimonial } from '@lib/server/store'
 
 /**
  * The public forms: rate-limited per IP, answered in the visitor's language, and never
@@ -37,7 +37,7 @@ const publicForm =
     try {
       result = await handler(input, context)
     } catch (err) {
-      if (err instanceof PluginRefusal) throw new ActionError({ code: ActionError.statusToCode(err.status), message: err.message })
+      if (err instanceof Refusal) throw new ActionError({ code: ActionError.statusToCode(err.status), message: err.message })
 
       // eslint-disable-next-line no-console
       console.error(`[actions] ${key} failed`, String(err))
@@ -84,14 +84,25 @@ const subscribe = async (input: { email: string }): Promise<FormResult> => {
 
 const TESTIMONIAL_SUCCESS = 'Danke, dein Text ist angekommen. Ich lese ihn, bevor er auf der Website erscheint.'
 
-/** Through the plugin, which writes the entry (and for a sign-up sends the mails). */
-const viaPlugin =
-  <T>(route: string, payload: (input: T) => Record<string, unknown>, message?: (input: T) => string) =>
-  async (input: T, context: ActionAPIContext): Promise<FormResult> => {
-    const data = await callPlugin<{ message?: string }>(context.locals, route, payload(input))
+/** Takes the seat and sends the mails; a refusal (full, twice, past) reaches the visitor in its own words. */
+const signUp = async (input: Registration): Promise<FormResult> => {
+  const { message } = await register({
+    event_id: input.event_id,
+    first_name: input.first_name,
+    last_name: input.last_name,
+    email: input.email,
+    phone: input.phone_number ?? undefined,
+  })
 
-    return accepted(data.message ?? message?.(input) ?? '')
-  }
+  return accepted(message)
+}
+
+/** Stored unpublished: the voice appears once the host publishes it in the back office. */
+const submitVoice = async (input: Testimonial): Promise<FormResult> => {
+  createTestimonial({ quote: input.quote, name: input.author_name ?? '', role: input.role ?? '' })
+
+  return accepted(TESTIMONIAL_SUCCESS)
+}
 
 type Registration = {
   event_id: string
@@ -114,19 +125,7 @@ export const forms = {
       privacy,
       website,
     }),
-    handler: publicForm(
-      'event-register',
-      5,
-      viaPlugin<Registration>('register', (input) => ({
-        event_id: input.event_id,
-        first_name: input.first_name,
-        last_name: input.last_name,
-        email: input.email,
-        phone: input.phone_number ?? undefined,
-      })),
-      (input) => confirmationMessage(input.first_name),
-      purgePublicCache,
-    ),
+    handler: publicForm('event-register', 5, signUp, (input) => confirmationMessage(input.first_name), purgePublicCache),
   }),
 
   subscribeNewsletter: defineAction({
@@ -146,15 +145,6 @@ export const forms = {
       privacy,
       website,
     }),
-    handler: publicForm(
-      'testimonial',
-      3,
-      viaPlugin<Testimonial>(
-        'testimonial',
-        (input) => ({ quote: input.quote, name: input.author_name ?? undefined, role: input.role ?? undefined }),
-        () => TESTIMONIAL_SUCCESS,
-      ),
-      () => TESTIMONIAL_SUCCESS,
-    ),
+    handler: publicForm('testimonial', 3, submitVoice, () => TESTIMONIAL_SUCCESS),
   }),
 }

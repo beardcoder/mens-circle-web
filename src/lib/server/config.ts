@@ -43,7 +43,21 @@ export function loadConfig(source: Env = process.env) {
     /** Who hears of every new registration. */
     MAIL_ADMIN_ADDRESS: env('MAIL_ADMIN_ADDRESS', 'hallo@mens-circle.de'),
     CONTACT_EMAIL: env('MAIL_CONTACT_ADDRESS', 'hallo@mens-circle.de'),
-    /** Days after an event until its registrations are anonymised (plugin cron); at most what /datenschutz names. */
+    /** The SQLite file (lib/server/db.ts); read at start, so one build runs anywhere. */
+    DATABASE_PATH: env('DATABASE_PATH', './data/mens-circle.db'),
+    /**
+     * The back office's one password (lib/server/session.ts): plain text of at least 12
+     * characters, or a hash from `bun -e 'console.log(await Bun.password.hash("…"))'`.
+     * No fallback: without it nobody can sign in.
+     */
+    ADMIN_PASSWORD: env('ADMIN_PASSWORD', ''),
+    /** SMTP for every mail the site sends (lib/server/mailer.ts); without a host nothing leaves. */
+    SMTP_HOST: env('EMAIL_SMTP_HOST', ''),
+    SMTP_PORT: envInt('EMAIL_SMTP_PORT', 587),
+    SMTP_USER: env('EMAIL_SMTP_USER', ''),
+    SMTP_PASS: env('EMAIL_SMTP_PASS', ''),
+    SMTP_FROM: env('EMAIL_SMTP_FROM', 'Männerkreis Niederbayern <hallo@mens-circle.de>'),
+    /** Days after an event until its registrations are deleted (scheduler.ts); at most what /datenschutz names. */
     RETENTION_DAYS: Math.min(DEFAULT_RETENTION_DAYS, Math.max(1, envInt('RETENTION_DAYS', DEFAULT_RETENTION_DAYS))),
     /** `cloudflare` or `none` (default): whose header names the visitor's IP (ratelimit.ts). */
     TRUSTED_PROXY: parseTrustedProxy(env('TRUSTED_PROXY', 'none')),
@@ -63,6 +77,8 @@ export type Config = ReturnType<typeof loadConfig>
 
 /** The app's configuration, from `process.env`; fields may be reassigned in tests. */
 export const config: Config = loadConfig()
+
+export const smtpConfigured = (): boolean => config.SMTP_HOST.length > 0
 
 export const listmonkConfigured = (): boolean =>
   config.LISTMONK_URL.length > 0 && config.LISTMONK_API_USER.length > 0 && config.LISTMONK_API_TOKEN.length > 0 && config.LISTMONK_LIST_IDS.length > 0

@@ -1,32 +1,31 @@
 # Männerkreis Niederbayern / Straubing
 
-Website for the Männerkreis. Astro 7 on the Bun runtime with [EmDash](https://github.com/emdash-cms/emdash)
-as the CMS: events, registrations and voices are EmDash collections on SQLite, the admin is
-EmDash's (`/_emdash/admin`, passkeys), and one native plugin (`src/plugin`) handles public
-sign-ups, the seat limit, the participant mails, cancel links, reminders and deletion.
-The newsletter list lives in an external listmonk. One Bun process serves everything through
-`@igloczek/astro-bun-adapter` on Bun's native HTTP server (`server.ts`); one Docker image,
-deployed with Coolify.
+Website for the Männerkreis. Astro 7 on the Bun runtime with its own back office
+(`/admin`): events, registrations, people and voices live in one SQLite file
+(`bun:sqlite`), the admin is server-rendered Astro pages built from the site's own
+components, and the site sends its mails itself over SMTP (confirmation, reminder, the
+host's messages to an evening). The newsletter list lives in an external listmonk. One
+Bun process serves everything through `@igloczek/astro-bun-adapter` on Bun's native HTTP
+server (`server.ts`); one Docker image, deployed with Coolify.
 
 ## Development
 
 ```bash
 bun install
-cp .env.example .env   # CANCEL_LINK_SECRET; SMTP and listmonk if you want mails
-bun run dev            # http://localhost:4321, admin at /_emdash/admin
+cp .env.example .env   # ADMIN_PASSWORD, CANCEL_LINK_SECRET; SMTP and listmonk if you want mails
+bun run dev            # http://localhost:4321, back office at /admin
 ```
 
 ```bash
 bun run check && bun run lint && bun test   # types, lint, tests
-bun run test:pages                          # production HTML on a disposable EmDash site; builds first
+bun run test:pages                          # production HTML and the back office on a disposable database; builds first
 bun run test:browser                        # Chromium, axe and forms; builds first
 bun run format                              # prettier
 bun run build                               # runs Astro on Bun; Sharp sizes images at build time
 ```
 
-The collections come from `seed/seed.json`, applied on first start. The database is
-`./data/emdash.db` (`DATABASE_PATH`, baked into the build); the admin sessions live beside
-it in `sessions/`. In `astro dev` mails go to the terminal (EmDash's console provider).
+The database is `./data/mens-circle.db` (`DATABASE_PATH`), created on first use. Without
+`EMAIL_SMTP_HOST` no mail leaves; the log names what would have been sent.
 
 ## Deployment (Coolify)
 
@@ -36,33 +35,39 @@ it in `sessions/`. In `astro dev` mails go to the terminal (EmDash's console pro
    volume (from an older image) to it on start.
 3. Runtime variables:
 
-| Variable                                                  | Purpose                                                        |
-| --------------------------------------------------------- | -------------------------------------------------------------- |
-| `APP_URL`                                                 | public URL for mail links and .ics                             |
-| `TRUSTED_PROXY`                                           | `cloudflare` or `none`: source of the form rate-limit IP       |
-| `EMDASH_TRUSTED_PROXY_HEADERS`                            | e.g. `cf-connecting-ip`, for EmDash's sign-in rate limits      |
-| `RETENTION_DAYS`                                          | delete registrations N days after the event (≤ 30)             |
-| `CANCEL_LINK_SECRET`                                      | ≥ 32 random characters; signs the cancel links                 |
-| `EMDASH_ENCRYPTION_KEY`                                   | `bunx emdash secrets generate`; for secrets saved in the admin |
-| `EMAIL_SMTP_*`                                            | SMTP for the participant mails (or Settings → Email)           |
-| `MAIL_ADMIN_ADDRESS`, `MAIL_CONTACT_ADDRESS`              | who hears of registrations; the address mails name             |
-| `LISTMONK_URL`, `LISTMONK_API_USER`, `LISTMONK_API_TOKEN` | listmonk API (URL without `/api`), newsletter only             |
-| `LISTMONK_LIST_IDS`                                       | numeric newsletter list IDs, comma-separated                   |
-| `PUBLIC_UMAMI_ID`, `PUBLIC_UMAMI_ENDPOINT`                | analytics at build time; none unless both are set              |
+| Variable                                                  | Purpose                                                     |
+| --------------------------------------------------------- | ----------------------------------------------------------- |
+| `APP_URL`                                                 | public URL for mail links and .ics                          |
+| `TRUSTED_PROXY`                                           | `cloudflare` or `none`: source of the form rate-limit IP    |
+| `RETENTION_DAYS`                                          | delete registrations N days after the event (≤ 30)          |
+| `ADMIN_PASSWORD`                                          | the back office's password, ≥ 12 characters (or a Bun hash) |
+| `DATABASE_PATH`                                           | the SQLite file; `/data/mens-circle.db` in the image        |
+| `CANCEL_LINK_SECRET`                                      | ≥ 32 random characters; signs the cancel links              |
+| `EMAIL_SMTP_HOST`, `_PORT`, `_USER`, `_PASS`, `_FROM`     | SMTP for every mail the site sends                          |
+| `MAIL_ADMIN_ADDRESS`, `MAIL_CONTACT_ADDRESS`              | who hears of registrations; the address mails name          |
+| `LISTMONK_URL`, `LISTMONK_API_USER`, `LISTMONK_API_TOKEN` | listmonk API (URL without `/api`), newsletter only          |
+| `LISTMONK_LIST_IDS`                                       | numeric newsletter list IDs, comma-separated                |
+| `PUBLIC_UMAMI_ID`, `PUBLIC_UMAMI_ENDPOINT`                | analytics at build time; none unless both are set           |
 
-4. Open `/_emdash/admin` once and create the first admin with a passkey (the setup wizard).
-   Invite further people under Users.
-5. No scheduled task: the plugin's cron runs inside the server.
+4. Open `/admin` and sign in with `ADMIN_PASSWORD`.
+5. No scheduled task: reminders and deletion run inside the server.
+
+### The database
+
+The server opens `/data/mens-circle.db` and creates whatever is missing. The file of the
+first back office (same name, same tables) is taken over as it is: put it on the volume
+and start. Nothing is read from EmDash's `emdash.db`; it can be deleted together with
+`sessions/` once nothing in it is needed any more.
 
 ## Operations
 
-| When (UTC)   | What                                                                                           |
+| When         | What                                                                                           |
 | ------------ | ---------------------------------------------------------------------------------------------- |
 | every 15 min | reminder pass; mails leave only 18:00–22:00 Berlin the evening before or from 10:00 on the day |
-| 02:30 daily  | retention: registrations `RETENTION_DAYS` (≤ 30) after their event anonymised and trashed      |
+| daily        | from 03:00 Berlin: registrations `RETENTION_DAYS` (≤ 30) after their event are deleted         |
 
-Trashed registrations hold no personal data; empty the trash in the admin to remove them.
-Back up `/data` (the database and `sessions/`) with Coolify's volume backups, and before
+A person whose last registration is deleted is removed with it.
+Back up `/data` (the database) with Coolify's volume backups, and before
 every rollout; the previous image stays a rollback while the schema is unchanged. Run
 anything by hand in the container as `bun` (`docker exec -u bun`), so the database and its
 WAL files keep one owner.
@@ -72,18 +77,20 @@ WAL files keep one owner.
 
 ## Content
 
-- Events, registrations, voices: `/_emdash/admin`. A sign-up arrives as a published
-  registration; a cancellation sets "Abgesagt am" and frees the seat. A full evening takes
-  no sign-ups (no waiting list). A submitted voice arrives as a draft; publishing shows it.
+- Events, registrations, people, voices: `/admin` (works on a phone). A new evening is
+  prefilled from the latest one and starts as a draft. An evening's page lists who is
+  signed up (call, WhatsApp, mail, a private note), seats someone by hand, cancels or
+  restores a seat, exports the list as CSV and sends a message to everyone on it. A full
+  evening takes no public sign-ups (no waiting list). A submitted voice waits under
+  "Stimmen" until it is published.
 - Page content and section order: directly in `src/pages/*.astro`
 - Section markup: `src/components/blocks/`; content arrives as explicit props and slots at its page location
-- Home, `/event` and event pages: server-rendered dates, seats and approved voices from EmDash
+- Home, `/event` and event pages: server-rendered dates, seats and approved voices from the database
   (`src/lib/server/content.ts`); no content hydration
 - Route cache: Astro's `memoryCache()` (path-keyed, 64 entries), 5 minutes + 5 minutes
-  stale-while-revalidate, tagged with the collection names, so EmDash purges it on every
-  publish; the forms purge it after a sign-up
+  stale-while-revalidate, purged by every sign-up and every write in the back office
 - Default `Cache-Control` and the CSRF origin check: `src/middleware.ts`, `src/lib/cache-policy.ts`
-- Participant mails: `src/lib/server/mail/`, sent through EmDash's email pipeline
+- Participant mails: `src/lib/server/mail/`, sent over SMTP (`src/lib/server/mailer.ts`)
 - Design rules: `CLAUDE.md` ("Design")
 - Live seats: `/api/public/events/<slug>` (no address details, no participant data, `no-store` on errors)
 - Legal pages: `src/pages/impressum.astro`, `src/pages/datenschutz.astro` (prerendered)

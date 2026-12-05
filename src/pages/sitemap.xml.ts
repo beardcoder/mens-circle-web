@@ -1,4 +1,4 @@
-/** The sitemap index lives at /sitemap-index.xml; this route also keeps EmDash's own /sitemap.xml out. */
+/** The sitemap index lives at /sitemap-index.xml; crawlers that guess /sitemap.xml are sent there. */
 import type { APIRoute } from 'astro'
 
 export const prerender = false

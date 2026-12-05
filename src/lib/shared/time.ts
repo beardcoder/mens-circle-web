@@ -143,3 +143,19 @@ export const isPast = (eventDate: string, now: Date = new Date()): boolean => {
 
   return !!day && day < todayBerlin(now)
 }
+
+const instantFormat = new Intl.DateTimeFormat('de-DE', {
+  timeZone: TIME_ZONE,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** A stored instant on Berlin's clock: "12.11.2026, 18:04"; '' for none. */
+export const formatInstant = (iso: string | null | undefined): string => {
+  const date = iso ? new Date(iso) : null
+
+  return date && !Number.isNaN(date.getTime()) ? instantFormat.format(date) : ''
+}

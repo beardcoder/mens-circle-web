@@ -1,13 +1,12 @@
 ---
-import { getEmDashEntry } from 'emdash'
-
 import site from '@data/site.json'
 import { readCancelToken } from '@lib/server/cancel-token'
 import { config } from '@lib/server/config'
-import { callPlugin, PluginRefusal } from '@lib/server/plugin-route'
 import { purgePublicCache } from '@lib/server/public-data'
 import { clientIp, peerAddress, rateLimit } from '@lib/server/ratelimit'
-import { eventFromEntry } from '@lib/shared/event-entry'
+import { cancelByToken } from '@lib/server/registration'
+import { eventById, registrationById } from '@lib/server/store'
+import { holdsASeat } from '@lib/shared/event-row'
 import { formatDateLong } from '@lib/shared/time'
 import { link } from '@lib/ui'
 
@@ -35,38 +34,25 @@ if (isPost) {
 }
 
 /** The registration the token names, with its event; null when either is gone. */
-const readRegistration = async (id: string | null) => {
-  const { entry } = id ? await getEmDashEntry('registrations', id) : { entry: null }
-  const eventId = entry ? String(entry.data.event ?? '') : ''
-  const { entry: eventEntry } = eventId ? await getEmDashEntry('events', eventId) : { entry: null }
+const readRegistration = (id: string | null) => {
+  const registration = id ? registrationById(id) : null
+  const event = registration ? eventById(registration.event_id) : null
 
-  return entry && eventEntry
-    ? {
-        firstName: String(entry.data.first_name ?? ''),
-        cancelled: !!entry.data.cancelled_at,
-        event: eventFromEntry(eventId, String(eventEntry.data.slug ?? eventEntry.id), eventEntry.data, 0),
-      }
-    : null
+  return registration && event ? { firstName: registration.first_name, cancelled: !holdsASeat(registration.status), event } : null
 }
 
-const found = await readRegistration(await readCancelToken(token))
+const found = readRegistration(await readCancelToken(token))
 let state: State = found ? (found.cancelled ? 'already' : 'confirm') : 'invalid'
 
 if (isPost && state === 'confirm') {
   if (!rateLimit('cancel', clientIp(Astro.request, peerAddress(Astro), config.TRUSTED_PROXY), 10, 3600)) {
     state = 'limited'
   } else {
-    try {
-      const { result } = await callPlugin<{ result: 'cancelled' | 'already' }>(Astro.locals, 'cancel', { token })
+    const result = await cancelByToken(token)
 
-      state = result === 'cancelled' ? 'done' : 'already'
+    state = result === 'cancelled' ? 'done' : result
 
-      if (result === 'cancelled') await purgePublicCache(Astro)
-    } catch (err) {
-      if (!(err instanceof PluginRefusal)) throw err
-
-      state = 'invalid'
-    }
+    if (result === 'cancelled') await purgePublicCache(Astro)
   }
 }
 

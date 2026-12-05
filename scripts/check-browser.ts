@@ -3,8 +3,8 @@
  * loads in Chromium without console errors (CSP included), axe finds nothing serious
  * or critical in light and dark, and the interactive pieces work: phone menu, mode
  * toggle, calendar popover, registration with and without JavaScript, newsletter,
- * testimonial and EmDash's admin setup. listmonk is a local fake; the site is a
- * disposable EmDash sandbox. Screenshots land in `dist/browser-shots/` (a CI artifact).
+ * testimonial and the back office on a phone. listmonk is a local fake; the site is a
+ * disposable sandbox. Screenshots land in `dist/browser-shots/` (a CI artifact).
  */
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -12,39 +12,36 @@ import { join } from 'node:path'
 
 import { type Browser, type BrowserContext, chromium, devices, type Page } from 'playwright'
 
-import { block, createSandbox, evening, root } from './emdash-sandbox'
+import { createSandbox, root } from './sandbox'
 
 const sandbox = await createSandbox('browser')
 const shots = new URL('../dist/browser-shots/', import.meta.url).pathname
 const axeSource = await readFile(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
 
-await sandbox.seed({
+sandbox.seed({
   events: [
     {
       id: 'open',
       slug: 'testabend',
-      data: {
-        title: 'Männerkreis',
-        ...evening('2099-01-01'),
-        max_participants: 2,
-        location: 'Gemeindehaus',
-        street: 'Teststraße 1',
-        postal_code: '94315',
-        city: 'Straubing',
-        description: block('Ein Abend im Kreis.'),
-      },
+      day: '2099-01-01',
+      seats: 2,
+      location: 'Gemeindehaus',
+      street: 'Teststraße 1',
+      postalCode: '94315',
+      city: 'Straubing',
+      description: 'Ein Abend im Kreis.',
     },
-    { id: 'full', slug: 'voll', data: { title: 'Männerkreis', ...evening('2099-02-01'), max_participants: 1 } },
-    { id: 'past', slug: 'vorbei', data: { title: 'Männerkreis', ...evening('2020-02-01'), max_participants: 8 } },
+    { id: 'full', slug: 'voll', day: '2099-02-01', seats: 1 },
+    { id: 'past', slug: 'vorbei', day: '2020-02-01', seats: 8 },
   ],
-  registrations: [
-    {
-      id: 'seated',
-      data: { first_name: 'Sitz', last_name: 'Test', email: 'seat@example.invalid', event: '$ref:full' },
-    },
+  registrations: [{ id: 'seated', event: 'full', first: 'Sitz', last: 'Test', email: 'seat@example.invalid' }],
+  testimonials: [
+    { id: 'tom', quote: 'Ein ruhiger, ehrlicher Abend.', name: 'Tom' },
+    { id: 'waiting', quote: 'Ich war zum ersten Mal da und komme wieder.', name: 'Jan', draft: true },
   ],
-  testimonials: [{ id: 'tom', data: { quote: 'Ein ruhiger, ehrlicher Abend.', name: 'Tom' } }],
 })
+
+const ADMIN_PASSWORD = 'browser-check-password'
 
 /** listmonk, faked: every call succeeds. */
 const listmonk = Bun.serve({
@@ -66,6 +63,8 @@ const server = Bun.spawn([process.execPath, '--no-env-file', join(root, 'server.
     HOST: '127.0.0.1',
     PORT: String(port),
     CANCEL_LINK_SECRET: 'browser-check-secret-of-at-least-32-characters',
+    DATABASE_PATH: sandbox.dbFile,
+    ADMIN_PASSWORD,
     LISTMONK_URL: `http://127.0.0.1:${listmonk.port}`,
     LISTMONK_API_USER: 'test',
     LISTMONK_API_TOKEN: 'test',
@@ -216,16 +215,75 @@ async function interactions(browser: Browser): Promise<void> {
   assert.equal(await plain.locator('#anmeldung [data-seat-text]').innerText(), 'Ausgebucht')
   await noScript.close()
 
-  // The old back office leads to EmDash's admin, which renders under its own policy.
-  const admin = await browser.newContext()
-  const adminPage = await admin.newPage()
+  await backOffice(browser)
+}
 
-  watch(adminPage, 'admin')
-  await adminPage.goto(`${origin}/admin`, { waitUntil: 'networkidle' })
-  assert.match(adminPage.url(), /\/_emdash\/admin\/(setup|login)/)
-  await adminPage.getByText('Set up your site').or(adminPage.getByRole('heading')).first().waitFor()
-  await adminPage.screenshot({ path: join(shots, 'admin-setup.png'), fullPage: true })
+/** The back office on a phone and on a desktop: sign in, every page clean, an evening created and filled. */
+async function backOffice(browser: Browser): Promise<void> {
+  const admin = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' })
+  const page = await admin.newPage()
+  const shot = (name: string) => page.screenshot({ path: join(shots, `admin-${name}.png`), fullPage: true })
+
+  watch(page, 'admin')
+  await page.goto(`${origin}/admin`)
+  assert.match(page.url(), /\/admin\/login\?weiter=/)
+  await axe(page, 'admin login')
+  await page.fill('#login-password', ADMIN_PASSWORD)
+  await Promise.all([page.waitForURL(`${origin}/admin`), page.click('button[type="submit"]')])
+  await axe(page, 'admin overview')
+  await shot('overview-phone')
+
+  // A new evening from the suggestion: only the day is checked, then created and published.
+  await page.click('text=Neuen Termin anlegen')
+  assert.equal(await page.inputValue('#event-start_time'), '19:00')
+  await page.goto(`${origin}/admin/termine/neu?von=open`)
+  assert.equal(await page.inputValue('#event-location'), 'Gemeindehaus', 'prefilled from the copied evening')
+  await axe(page, 'admin new event')
+  await shot('event-form-phone')
+  await page.fill('#event-event_date', '2099-03-05')
+  await Promise.all([page.waitForURL(/\/admin\/termine\/[\w-]+\?ok=created/), page.getByRole('button', { name: 'Termin anlegen', exact: true }).click()])
+  await Promise.all([page.waitForURL(/ok=published/), page.getByRole('button', { name: 'Veröffentlichen', exact: true }).click()])
+
+  // Seat someone by hand and open his row.
+  await page.fill('#add-first_name', 'Karl')
+  await page.fill('#add-email', 'karl@example.invalid')
+  await page.fill('#add-phone', '0171 2345678')
+  await Promise.all([page.waitForURL(/ok=seated/), page.getByRole('button', { name: 'Eintragen', exact: true }).click()])
+  await page.click('summary:has-text("Karl")')
+  await page.waitForSelector('a[href="tel:+491712345678"]')
+  await axe(page, 'admin event')
+  await shot('event-phone')
+
+  for (const [path, name] of [
+    ['/admin/termine', 'events'],
+    ['/admin/teilnehmer', 'people'],
+    ['/admin/stimmen', 'voices'],
+  ]) {
+    await page.goto(`${origin}${path}`)
+    await axe(page, `admin ${name}`)
+    await shot(`${name}-phone`)
+  }
+
+  await Promise.all([page.waitForURL(/ok=published-voice/), page.getByRole('button', { name: 'Freigeben', exact: true }).first().click()])
+  await page.goto(`${origin}/admin/teilnehmer`)
+  await page.click('a:has-text("Karl")')
+  await axe(page, 'admin person')
+  await shot('person-phone')
   await admin.close()
+
+  const wide = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' })
+  const desk = await wide.newPage()
+
+  watch(desk, 'admin desktop')
+  await desk.goto(`${origin}/admin/login`)
+  await desk.fill('#login-password', ADMIN_PASSWORD)
+  await Promise.all([desk.waitForURL(`${origin}/admin`), desk.click('button[type="submit"]')])
+  await axe(desk, 'admin overview dark')
+  await desk.screenshot({ path: join(shots, 'admin-overview-desktop-dark.png'), fullPage: true })
+  await desk.click('text=Teilnehmer und Nachrichten')
+  await axe(desk, 'admin event dark')
+  await desk.screenshot({ path: join(shots, 'admin-event-desktop-dark.png'), fullPage: true })
+  await wide.close()
 }
 
 try {
@@ -243,7 +301,8 @@ try {
     await Bun.sleep(50)
   }
 
-  const browser = await chromium.launch()
+  // CHROMIUM_PATH: a Chromium already on the machine instead of Playwright's download.
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 
   try {
     await pages(browser)

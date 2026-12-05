@@ -5,7 +5,7 @@ is versioned here (`campaign-mens-circle.html`). Edit it here, then paste it int
 (Campaigns → Templates).
 
 The participant mails (confirmation, reminder) and the admin's note of a registration
-leave the site itself, through EmDash's email pipeline: their HTML is in
+leave the site itself, over SMTP (`src/lib/server/mailer.ts`): their HTML is in
 `src/lib/server/mail/` (TypeScript functions, one per mail, built from the former
 listmonk templates) and their payload in `src/lib/server/mail/index.ts`. The rules
 below apply to both.

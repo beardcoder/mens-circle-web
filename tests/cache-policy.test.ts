@@ -6,9 +6,9 @@ import { cacheControlForRoute } from '../src/lib/cache-policy'
 
 test('nothing that carries live or signed-in state may be stored', () => {
   for (const pathname of [
-    '/_emdash/admin',
-    '/_emdash/admin/content/registrations',
-    '/_emdash/api/plugins/mens-circle/register',
+    '/admin',
+    '/admin/login',
+    '/admin/termine/abc/teilnehmer.csv',
     '/_server-islands/Testimonials',
     '/_actions/register',
     '/anmeldung/absagen',
@@ -19,7 +19,7 @@ test('nothing that carries live or signed-in state may be stored', () => {
 
 test('a path that merely starts with the same letters is not private', () => {
   // The prefix test has to mean the segment, not the substring.
-  expect(cacheControlForRoute('/_emdashfoo')).toBe('public, max-age=0, must-revalidate')
+  expect(cacheControlForRoute('/administration')).toBe('public, max-age=0, must-revalidate')
   expect(cacheControlForRoute('/anmeldungen')).toBe('public, max-age=0, must-revalidate')
 })
 

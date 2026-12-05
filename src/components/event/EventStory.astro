@@ -1,8 +1,7 @@
 ---
-import { PortableText } from 'emdash/ui'
-
 import site from '@data/site.json'
-import type { EventRecord } from '@lib/shared/event-entry'
+import type { EventRecord } from '@lib/shared/event-row'
+import { textToHtml } from '@lib/shared/text'
 import { link } from '@lib/ui'
 
 import Prose from '../ui/Prose.astro'
@@ -31,9 +30,7 @@ const { event } = Astro.props
   </div>
   <div class="min-w-0 lg:col-span-6 lg:col-start-7">
     {event.description ? (
-      <Prose>
-        <PortableText value={event.body} />
-      </Prose>
+      <Prose html={textToHtml(event.description)} />
     ) : (
       <Prose>
         <p>

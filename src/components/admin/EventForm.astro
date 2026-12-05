@@ -1,0 +1,120 @@
+---
+import { button, checkbox, control } from '@lib/ui'
+
+import Field from '../ui/Field.astro'
+
+/**
+ * The one form for an evening, new or stored. Native controls (the phone's own date
+ * and time pickers), a single column on phones; what was typed stays after a
+ * refusal.
+ */
+interface Props {
+  values: Record<string, string>
+  errors?: Record<string, string>
+  submit: string
+}
+
+const { values, errors = {}, submit } = Astro.props
+
+const input = (name: string) => ({
+  id: `event-${name}`,
+  name,
+  value: values[name] ?? '',
+  class: control('sm'),
+  'aria-invalid': errors[name] ? ('true' as const) : undefined,
+  'aria-describedby': `event-${name}-error`,
+})
+
+const group = 'grid gap-5 border-t-2 border-line-bold pt-5 sm:grid-cols-2'
+const legend = 'font-display text-xl font-extrabold text-fg sm:col-span-2'
+---
+
+<form method="post" class="grid max-w-form gap-8" novalidate>
+  <input type="hidden" name="intent" value="save" />
+
+  <div class={group}>
+    <h2 class={legend}>Wann</h2>
+    <Field for="event-event_date" label="Tag" errorId="event-event_date-error" error={errors.event_date} class="sm:col-span-2">
+      <input type="date" required {...input('event_date')} />
+    </Field>
+    <Field for="event-start_time" label="Beginn" errorId="event-start_time-error" error={errors.start_time}>
+      <input type="time" required {...input('start_time')} />
+    </Field>
+    <Field for="event-end_time" label="Ende" optional errorId="event-end_time-error" error={errors.end_time}>
+      <input type="time" {...input('end_time')} />
+    </Field>
+  </div>
+
+  <div class={group}>
+    <h2 class={legend}>Was</h2>
+    <Field for="event-title" label="Titel" errorId="event-title-error" error={errors.title} class="sm:col-span-2">
+      <input type="text" required maxlength="120" {...input('title')} />
+    </Field>
+    <Field for="event-max_participants" label="Plätze" errorId="event-max_participants-error" error={errors.max_participants}>
+      <input type="number" inputmode="numeric" min="1" max="200" required {...input('max_participants')} />
+    </Field>
+    <Field for="event-cost_basis" label="Beitrag" optional hint="Leer heißt: auf Spendenbasis." errorId="event-cost_basis-error">
+      <input type="text" maxlength="120" {...input('cost_basis')} />
+    </Field>
+    <Field
+      for="event-description"
+      label="Beschreibung"
+      optional
+      hint="Eine Leerzeile trennt Absätze, Zeilen mit „- “ werden eine Liste."
+      errorId="event-description-error"
+      class="sm:col-span-2"
+    >
+      <textarea id="event-description" name="description" rows="8" maxlength="5000" class={control('sm', 'multiline')}>{values.description ?? ''}</textarea>
+    </Field>
+  </div>
+
+  <div class={group}>
+    <h2 class={legend}>Wo</h2>
+    <Field for="event-location" label="Ort" optional hint="Der Name des Hauses oder Raums." errorId="event-location-error" class="sm:col-span-2">
+      <input type="text" maxlength="120" {...input('location')} />
+    </Field>
+    <Field for="event-street" label="Straße und Hausnummer" optional errorId="event-street-error" class="sm:col-span-2">
+      <input type="text" maxlength="120" autocomplete="off" {...input('street')} />
+    </Field>
+    <Field for="event-postal_code" label="PLZ" optional errorId="event-postal_code-error">
+      <input type="text" inputmode="numeric" maxlength="10" autocomplete="off" {...input('postal_code')} />
+    </Field>
+    <Field for="event-city" label="Stadt" optional errorId="event-city-error">
+      <input type="text" maxlength="80" autocomplete="off" {...input('city')} />
+    </Field>
+    <Field
+      for="event-location_details"
+      label="Treffpunkt"
+      optional
+      hint="Zum Beispiel: Eingang im Hof, zweiter Stock."
+      errorId="event-location_details-error"
+      class="sm:col-span-2"
+    >
+      <input type="text" maxlength="300" {...input('location_details')} />
+    </Field>
+    <Field
+      for="event-coordinates"
+      label="Koordinaten für die Karte"
+      optional
+      hint="Breite, Länge – so wie die Karten-App sie kopiert: 48.8817, 12.5731"
+      errorId="event-coordinates-error"
+      error={errors.coordinates}
+      class="sm:col-span-2"
+    >
+      <input type="text" inputmode="decimal" maxlength="60" autocomplete="off" {...input('coordinates')} />
+    </Field>
+  </div>
+
+  <div class="grid gap-5 border-t-2 border-line-bold pt-5">
+    <label class="flex items-start gap-3 text-md text-fg">
+      <input type="checkbox" name="is_published" value="1" checked={!!values.is_published} class={checkbox} />
+      <span>
+        <span class="font-bold">Öffentlich</span>
+        <span class="block text-sm text-fg-muted">Der Termin steht auf der Website und nimmt Anmeldungen an. Ohne Häkchen bleibt er ein Entwurf.</span>
+      </span>
+    </label>
+    <button type="submit" class:list={[button({ size: 'lg' }), 'sm:w-fit']}>
+      {submit}
+    </button>
+  </div>
+</form>

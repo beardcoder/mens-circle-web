@@ -1,0 +1,46 @@
+---
+import { noteOf } from '@lib/server/admin'
+import { listEvents } from '@lib/server/store'
+import { todayBerlin } from '@lib/shared/time'
+import { button } from '@lib/ui'
+
+import EventRow from '../../../components/admin/EventRow.astro'
+import AdminLayout from '../../../layouts/AdminLayout.astro'
+
+export const prerender = false
+
+const today = todayBerlin()
+const upcoming = listEvents({ from: today })
+const past = listEvents({ before: today, newestFirst: true, limit: 50 })
+---
+
+<AdminLayout title="Termine" current="termine" {...noteOf(Astro.url)}>
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <h1 class="text-sub text-fg">Termine</h1>
+    <a href="/admin/termine/neu" class:list={[button({ size: 'sm' }), 'max-sm:w-full']}>
+      Neuen Termin anlegen
+    </a>
+  </div>
+
+  <h2 class="mt-8 font-sans text-base font-bold text-fg-muted">Kommende</h2>
+  {upcoming.length > 0 ? (
+    <ul role="list" class="mt-2 border-t-2 border-line-bold">
+      {upcoming.map((event) => (
+        <EventRow event={event} />
+      ))}
+    </ul>
+  ) : (
+    <p class="mt-2 border-t-2 border-line-bold pt-4 text-md text-fg-soft">Kein Termin geplant.</p>
+  )}
+
+  {past.length > 0 && (
+    <>
+      <h2 class="mt-group font-sans text-base font-bold text-fg-muted">Vergangene</h2>
+      <ul role="list" class="mt-2 border-t-2 border-line-bold">
+        {past.map((event) => (
+          <EventRow event={event} />
+        ))}
+      </ul>
+    </>
+  )}
+</AdminLayout>

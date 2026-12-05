@@ -1,0 +1,202 @@
+---
+import { noteOf } from '@lib/server/admin'
+import { handleEventPost } from '@lib/server/admin-event'
+import { smtpConfigured } from '@lib/server/config'
+import { purgePublicCache } from '@lib/server/public-data'
+import { eventById, messagesOf, registrationsOf } from '@lib/server/store'
+import { holdsASeat } from '@lib/shared/event-row'
+import { fullAddress } from '@lib/shared/format'
+import { freeSeatLabel } from '@lib/shared/seats'
+import { formatDateLong, formatInstant, formatTimeRange } from '@lib/shared/time'
+import { button, checkbox, control, link } from '@lib/ui'
+
+import RegistrationRow from '../../../../components/admin/RegistrationRow.astro'
+import SeatBar from '../../../../components/brand/SeatBar.astro'
+import Field from '../../../../components/ui/Field.astro'
+import AdminLayout from '../../../../layouts/AdminLayout.astro'
+
+export const prerender = false
+
+const event = eventById(Astro.params.id ?? '')
+
+if (!event) return Astro.redirect('/admin/termine', 302)
+
+// Every form on this page posts here; the answer is a redirect back with a note.
+if (Astro.request.method === 'POST') {
+  const code = await handleEventPost(event, await Astro.request.formData())
+
+  await purgePublicCache(Astro)
+
+  return Astro.redirect(`/admin/termine/${event.id}?ok=${code}`, 303)
+}
+
+const registrations = registrationsOf(event.id)
+const seated = registrations.filter((registration) => holdsASeat(registration.status))
+const others = registrations.filter((registration) => !holdsASeat(registration.status))
+const messages = messagesOf(event.id)
+const over = event.seats_taken - event.max_participants
+
+const state = !event.is_published ? 'Entwurf, öffentlich nicht zu sehen' : event.is_past ? 'Hat stattgefunden' : 'Öffentlich'
+const address = fullAddress({ street: event.street, postalCode: event.postal_code, city: event.city })
+const allAddresses = seated.map((registration) => registration.email).join(',')
+const quiet = [link, 'inline-flex min-h-11 items-center text-base font-bold']
+const heading = 'font-display text-xl font-extrabold text-fg'
+---
+
+<AdminLayout title={formatDateLong(event.event_date)} current="termine" back={{ href: '/admin/termine', label: 'Termine' }} {...noteOf(Astro.url)}>
+  <div class="grid gap-group lg:grid-cols-12 lg:gap-x-grid">
+    <div class="min-w-0 lg:col-span-7">
+      <p class="text-base font-semibold text-fg-muted">{state}</p>
+      <h1 class="mt-2 text-sub text-fg">{formatDateLong(event.event_date)}</h1>
+      <p class="mt-3 text-md text-fg-soft">
+        {[formatTimeRange(event.start_time, event.end_time), event.title, event.location, address].filter(Boolean).join(' · ')}
+      </p>
+
+      <SeatBar
+        class="mt-6"
+        seats={{ total: event.max_participants, free: event.available_spots }}
+        text={
+          over > 0
+            ? `${event.seats_taken} angemeldet, ${over} über der Grenze von ${event.max_participants}`
+            : `${event.seats_taken} von ${event.max_participants} belegt · ${freeSeatLabel(event.available_spots)}`
+        }
+      />
+
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href={`/admin/termine/${event.id}/bearbeiten`} class:list={[button({ size: 'sm' }), 'max-sm:flex-1']}>
+          Bearbeiten
+        </a>
+        <form method="post" class="max-sm:flex-1">
+          <input type="hidden" name="intent" value={event.is_published ? 'unpublish' : 'publish'} />
+          <button type="submit" class={button({ variant: 'secondary', size: 'sm', block: true })}>
+            {event.is_published ? 'Zurückziehen' : 'Veröffentlichen'}
+          </button>
+        </form>
+      </div>
+      <div class="mt-2 flex flex-wrap gap-x-5">
+        {event.is_published && (
+          <>
+            <a href={`/event/${event.slug}`} class:list={quiet}>
+              Öffentliche Seite
+            </a>
+            <a href={`/event/${event.slug}/flyer.pdf`} class:list={quiet}>
+              Flyer
+            </a>
+          </>
+        )}
+        <a href={`/admin/termine/neu?von=${event.id}`} class:list={quiet}>
+          Als neuen Termin kopieren
+        </a>
+      </div>
+
+      <section aria-labelledby="people-title" class="mt-group">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 border-b-2 border-line-bold pb-2">
+          <h2 id="people-title" class={heading}>
+            Angemeldet ({seated.length})
+          </h2>
+          {seated.length > 0 && (
+            <span class="flex gap-x-5">
+              <a href={`mailto:?bcc=${encodeURIComponent(allAddresses)}`} class:list={quiet}>
+                Mail-App
+              </a>
+              <a href={`/admin/termine/${event.id}/teilnehmer.csv`} class:list={quiet}>
+                CSV
+              </a>
+            </span>
+          )}
+        </div>
+        {seated.length > 0 ? (
+          <ul role="list">
+            {seated.map((registration) => (
+              <RegistrationRow registration={registration} seated />
+            ))}
+          </ul>
+        ) : (
+          <p class="pt-4 text-md text-fg-soft">Noch niemand.</p>
+        )}
+
+        {others.length > 0 && (
+          <>
+            <h3 class="mt-8 border-b-2 border-line-bold pb-2 font-sans text-base font-bold text-fg-muted">Ohne Platz ({others.length})</h3>
+            <ul role="list">
+              {others.map((registration) => (
+                <RegistrationRow registration={registration} seated={false} />
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+    </div>
+
+    <div class="grid min-w-0 content-start gap-group lg:col-span-5">
+      <section aria-labelledby="add-title" class="border-t-2 border-line-bold pt-4">
+        <h2 id="add-title" class={heading}>
+          Jemanden eintragen
+        </h2>
+        <form method="post" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <input type="hidden" name="intent" value="add" />
+          <Field for="add-first_name" label="Vorname">
+            <input id="add-first_name" name="first_name" type="text" required maxlength="100" autocomplete="off" class={control('sm')} />
+          </Field>
+          <Field for="add-last_name" label="Nachname" optional>
+            <input id="add-last_name" name="last_name" type="text" maxlength="100" autocomplete="off" class={control('sm')} />
+          </Field>
+          <Field for="add-email" label="E-Mail">
+            <input id="add-email" name="email" type="email" required maxlength="200" autocomplete="off" class={control('sm')} />
+          </Field>
+          <Field for="add-phone" label="Telefon" optional>
+            <input id="add-phone" name="phone" type="tel" maxlength="50" autocomplete="off" class={control('sm')} />
+          </Field>
+          <label class="flex items-start gap-3 text-base text-fg sm:col-span-2 lg:col-span-1 xl:col-span-2">
+            <input type="checkbox" name="notify" value="1" checked={!event.is_past} class={checkbox} />
+            <span>Bestätigung per E-Mail senden</span>
+          </label>
+          <button type="submit" class:list={[button({ variant: 'secondary', size: 'sm' }), 'w-fit']}>
+            Eintragen
+          </button>
+          {event.is_full && (
+            <p class="text-sm text-fg-muted sm:col-span-2 lg:col-span-1 xl:col-span-2">Der Abend ist voll. Du kannst trotzdem jemanden dazusetzen.</p>
+          )}
+        </form>
+      </section>
+
+      <section aria-labelledby="message-title" class="border-t-2 border-line-bold pt-4">
+        <h2 id="message-title" class={heading}>
+          Nachricht an alle Angemeldeten
+        </h2>
+        {!smtpConfigured() && <p class="mt-3 text-base font-bold text-danger">Ohne SMTP-Server geht keine Nachricht raus.</p>}
+        <form method="post" class="mt-4 grid gap-4">
+          <input type="hidden" name="intent" value="message" />
+          <Field for="message-subject" label="Betreff">
+            <input id="message-subject" name="subject" type="text" required maxlength="150" class={control('sm')} />
+          </Field>
+          <Field for="message-body" label="Text" hint="Die Anrede „Hallo Vorname“, dein Gruß, der Termin und der Absagelink stehen von selbst dabei.">
+            <textarea id="message-body" name="body" required rows="7" maxlength="5000" class={control('sm', 'multiline')}></textarea>
+          </Field>
+          <button type="submit" disabled={seated.length === 0} class:list={[button({ size: 'sm' }), 'w-fit']}>
+            {seated.length === 1 ? 'An eine Person senden' : `An ${seated.length} Personen senden`}
+          </button>
+        </form>
+
+        {messages.length > 0 && (
+          <ul role="list" class="mt-6 border-t border-line-strong">
+            {messages.map((message) => (
+              <li class="border-b border-line-strong">
+                <details>
+                  <summary class="min-h-11 py-2.5 text-base text-fg">
+                    <span class="font-bold">{message.subject}</span>
+                    <span class="block text-sm text-fg-muted">
+                      {formatInstant(message.sent_at)} · an {message.recipients}
+                      {message.failed > 0 && `, ${message.failed} fehlgeschlagen`}
+                    </span>
+                  </summary>
+                  <p class="pb-4 text-base whitespace-pre-line text-fg-soft">{message.body}</p>
+                </details>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  </div>
+</AdminLayout>

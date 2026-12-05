@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-Website for the Männerkreis. Astro 7, Tailwind CSS v4, SSR on the Bun runtime, EmDash as the
-CMS (collections on SQLite, its admin with passkeys, one native plugin), the newsletter in
-an external listmonk.
+Website for the Männerkreis. Astro 7, Tailwind CSS v4, SSR on the Bun runtime, its own
+back office under `/admin` (server-rendered Astro pages on `bun:sqlite`, no UI framework),
+the newsletter in an external listmonk.
 Code, comments and docs are English; user-facing content is German.
 Commit messages are English too, in Conventional Commits form (`fix(seo): …`).
 
@@ -17,7 +17,7 @@ bun run lint:fix       # sets blank lines and import order, then runs prettier
 bun run format         # prettier
 bun run format:check   # what CI runs; CLAUDE.md and README.md are formatted too
 bun test               # each *.fixture.ts case runs in its own Bun process
-bun run test:pages     # builds, then checks production HTML and headers (disposable EmDash site)
+bun run test:pages     # builds, then checks production HTML, headers and the back office (disposable database)
 bun run test:browser   # builds, then Chromium: console/CSP errors, axe, forms (fake listmonk)
 bun run brand:logo     # after editing src/lib/brand/logo.ts: logo files, favicons, mail marks
 ```
@@ -33,53 +33,60 @@ its adapter (their own group, always reviewed by hand).
 **Runtime.** One Bun process runs `server.ts`: `Bun.serve()` around the handler of
 `@igloczek/astro-bun-adapter` (standalone, autostart off; `dist/server/entry.mjs`): static
 files (ETag/304, hashed `/assets/` immutable, the rest `public, max-age=0` added by
-`server.ts`), SSR, actions and EmDash (admin and API under `/_emdash`). The adapter is
+`server.ts`), SSR, actions and the back office (`/admin`). The adapter is
 bundled and stays a dev dependency (as a dependency its `astro` peer bloats the image).
 The build bundles everything. No compression in the app: the Coolify proxy and Cloudflare
 do it. `404.astro` is prerendered; unmatched paths get it from disk and never reach the
-middleware. `src/middleware.ts` checks the origin of every write outside `/_emdash` and
-applies `lib/cache-policy.ts`.
-Layers: `src/lib/server/*` is server-only (pages, actions, endpoints, the plugin);
+middleware. `src/middleware.ts` checks the origin of every write, lets nobody into `/admin`
+without a session, starts the scheduler and applies `lib/cache-policy.ts`.
+Layers: `src/lib/server/*` is server-only (pages, actions, endpoints);
 `src/lib/shared/*` holds pure functions and types for everyone (no Node or Bun
-imports; dates, HTML escaping, event views, DTOs, the entry → event mapping); components,
+imports; dates, HTML escaping, event views, DTOs, the row → event mapping, the record types); components,
 layouts and shared code never import the server lib (ESLint `no-restricted-imports`).
 Pages load data and pass it as props. Deployed as one Docker image on Coolify (Bun pinned
 to a minor, `oven/bun:1.4-slim`; the entrypoint hands `/data` to `bun` and runs the server
-as `bun`; port 8090, SQLite on the `/data` volume; `/health` answers 503 when the CMS
-database does not); env vars are in `.env.example` and the README. Retired URLs redirect in
-`astro.config.mjs` (`redirects`, `/admin` → `/_emdash/admin`); `trailingSlash: 'never'`.
+as `bun`; port 8090, SQLite on the `/data` volume; `/health` answers 503 when the database does not); env vars are in `.env.example` and the README. Retired URLs redirect in
+`astro.config.mjs` (`redirects`); `trailingSlash: 'never'`.
 
-**CMS.** EmDash (`emdash`, an Astro integration in `astro.config.mjs`) owns the content
-and the back office. Collections are defined in `seed/seed.json` (applied on first start;
-`events` with drafts and revisions, `registrations`, `testimonials` with drafts); change
-the model there and in the admin together. The database is `DATABASE_PATH`
-(`./data/emdash.db`), baked into the build; admin sessions are Astro sessions in files
-beside it. Pages read with `getEmDashCollection`/`getEmDashEntry`
-(`lib/server/content.ts`), mapped to the site's event shape by `lib/shared/event-entry.ts`
-(datetimes → Berlin day and `HH:MM`, Portable Text → plain text for meta, mails and
-`.ics`). Use EmDash's own features (drafts, publish, trash, roles, the email pipeline)
-before building around them. What collections cannot do lives in the one native plugin,
-`src/plugin/index.ts`: public routes `register`, `testimonial`, `cancel`, the cron
-tasks, and the admin's Block Kit views of who is signed up where (the page
-"Anmeldungen", the widget "Nächster Abend", the panel under each event; route `admin`
-and `event-registrations`, built in `lib/server/registration-admin.ts`); its logic is in `lib/server/registration.ts` and `registration-tasks.ts`, written
-against `Store` (the slice of the plugin context it uses) so tests pass a fake. The
-plugin API writes no reference links, so `registrations.event` is a reference field
-without a relation (a text column holding the event id, filterable).
+**Data layer.** One SQLite file (`DATABASE_PATH`, `./data/mens-circle.db`, read at start,
+never baked into the build), opened with `bun:sqlite` on first use (`lib/server/db.ts`;
+WAL, foreign keys on). `ensureSchema` creates what is missing on every start, so the
+file of the first back office is taken over as it is; there is no migration tool: a new
+column goes into `TABLES` and `COLUMNS`. Tables: `events`, `participants` (one row per
+address), `registrations` (one row per person and evening, `status` `registered` or
+`cancelled`; `waitlist` and `attended` only in old rows), `testimonials`,
+`event_messages`, `admin_sessions`, `meta`. Every query is in `lib/server/store.ts`
+(synchronous); pages and actions never write SQL. `lib/shared/event-row.ts` maps a row
+plus its seat count to the site's event shape (`EventRecord`); an event's description
+is plain text, rendered by `lib/shared/text.ts` (blank lines part paragraphs, "- " lines
+a list). An event's slug is set once on creation (`title-day`) and never changes.
 
-**Tests.** Nothing opens or reads on import: `loadConfig(env)` is pure. In-process tests
-pass their own env to `loadConfig` or assign `config` fields. The plugin logic is tested
-against a fake `Store` (`tests/registration.test.ts`). `test:pages` and `test:browser`
-run the built server in a disposable EmDash site (`scripts/emdash-sandbox.ts`: the seed
-plus test content through the `emdash seed` CLI, the server started in that directory).
-EmDash reads a missing table as empty; to simulate a failed read, break the table
-(`breakTable`).
+**Back office.** `/admin`, German, built from the site's own tokens, recipes and
+components (`layouts/AdminLayout.astro`, `components/admin/`, `Field`, `SeatBar`,
+`EventSummary`): Übersicht, Termine, Teilnehmer, Stimmen. No client framework and no
+script: every page under `src/pages/admin/` is server-rendered, answers its own POSTs
+(plain forms with an `intent` field) and redirects with `?ok=<code>` (the notes are in
+`lib/server/admin.ts`, an evening's intents in `lib/server/admin-event.ts`);
+destructive actions sit behind a native `<details>`. Phones first: a bar of the four
+sections at the thumb, native date and time pickers, call / WhatsApp / mail links per
+person. A new evening is prefilled from the latest one (`suggestEvent`), or copied from
+any (`?von=<id>`), and starts as a draft. Every write awaits `purgePublicCache`. Keep it
+this small: a feature is a form and a function in `store.ts`.
+
+**Tests.** Nothing opens or reads on import: `loadConfig(env)` is pure and the database
+opens on first use. In-process tests pass their own env to `loadConfig` or assign
+`config` fields, hand in an in-memory database (`useDatabase(openDatabase(':memory:'))`)
+and a collecting mail transport (`useMailTransport`); `tests/registration.test.ts` runs
+the whole logic that way. `test:pages` and `test:browser` run the built server on a
+disposable database (`scripts/sandbox.ts`: rows written straight into a temporary
+file, `DATABASE_PATH` of the server started there); both sign in to the back office
+and work through it. To simulate a failed read, break the table (`breakTable` renames
+a column every query names).
 
 **Actions.** The public forms are Astro Actions (`src/actions/forms.ts`, merged in
-`index.ts`). They validate only in their Zod schemas, then call the plugin's public
-routes through `lib/server/plugin-route.ts` (`locals.emdash.handlePublicPluginApiRoute`:
-EmDash gives anonymous requests no other way to write). A refusal the plugin words for
-the visitor (`NOT_FOUND`, `CONFLICT`) becomes the form's message; anything else is
+`index.ts`). They validate only in their Zod schemas, then call
+`lib/server/registration.ts` (`register`) or the store. A `Refusal` (worded for the
+visitor: full, twice, past) becomes the form's message; anything else is
 "Es ist ein Fehler aufgetreten". `lib/form.ts` owns submit, field errors and the result
 line of every public form (`FormStatus`); it loads the actions client on the first focus
 in the form, not with the page. The registration (`components/event/EventRegister.astro`)
@@ -93,7 +100,7 @@ through `publicForm()` in `actions/forms.ts`: an in-process per-IP rate limit
 `X-Forwarded-For`), a honeypot field (`website`) answered with a fake success, German
 messages, and no internal error ever shown. Other endpoints: `/anmeldung/absagen` (the
 signed cancel link from the participant mails, `lib/server/cancel-token.ts`; GET shows,
-POST cancels through the plugin; private, noindex), `/health`, `/sitemap-events.xml`,
+POST cancels; private, noindex), `/health`, `/sitemap-events.xml`,
 `/api/public/events/<slug>` (live seats), `/api/public/events/<slug>/ics` (served inline
 from a URL: iOS cannot open a `data:` calendar link; fields in `lib/shared/ics.ts`),
 `/fonts/mail/*` (CORS for listmonk),
@@ -101,50 +108,54 @@ from a URL: iOS cannot open a `data:` calendar link; fields in `lib/shared/ics.t
 in `src/assets/pdf-fonts/`; `/flyer.pdf` redirects to the next evening's). pdfkit stays
 external to the bundle (`vite.ssr.external`): it reads its own data files at runtime.
 
-**Auth.** EmDash's own: passkeys, invites and roles under `/_emdash/admin`; the first admin
-is created in its setup wizard. The site has no sign-in of its own. `CANCEL_LINK_SECRET`
-(≥ 32 chars) signs the cancel links and has no fallback; never add a default.
+**Auth.** The back office has one password, `ADMIN_PASSWORD` (≥ 12 characters, plain or
+a `Bun.password` hash; no fallback, never add a default), checked in
+`lib/server/session.ts` (rate-limited per IP on the sign-in page). A session is a random
+token in an `HttpOnly`, `SameSite=Lax` cookie scoped to `/admin`, valid 30 days; the
+database keeps only its hash. The middleware redirects every `/admin` request without
+one to `/admin/login` (401 for writes). `CANCEL_LINK_SECRET` (≥ 32 chars) signs the
+cancel links and has no fallback either.
 
-**CSRF.** EmDash turns Astro's `checkOrigin` off for the whole site and guards only its own
-routes. `src/middleware.ts` therefore refuses every write outside `/_emdash` whose
-`Origin` is neither the public origin nor the requested host. Never remove that check.
-`security.allowedDomains` (from `PUBLIC_SITE_URL`) lets Astro trust the proxy's
+**CSRF.** Astro's `checkOrigin` is on, but lets a request without an `Origin` pass.
+`src/middleware.ts` therefore refuses every write whose `Origin` is neither the public
+origin nor the requested host, the back office's forms included. Never remove that
+check. `security.allowedDomains` (from `PUBLIC_SITE_URL`) lets Astro trust the proxy's
 forwarded headers.
 
 **CSP.** Astro's `security.csp` hashes every script it renders (a header on SSR
 pages, a `<meta>` on prerendered ones); `server.ts` adds a second policy
 (`frame-ancestors 'none'`, `object-src`, `base-uri`) plus `nosniff`, `Referrer-Policy` and
-`Permissions-Policy`. EmDash sends its own complete policy for `/_emdash`. An
+`Permissions-Policy`. The back office renders under the same policy. An
 `is:inline` script must come from `src/scripts/inline.ts`, whose strings
 `astro.config.mjs` hashes: a hash added from a component arrives after the SSR headers.
 A new third-party host goes into the config's directives. Styles keep
 `'unsafe-inline'` (the BayernAtlas component renders `<style>` into its shadow root).
 JSON-LD escapes `<`. `test:pages` checks the hashes; HSTS is set at the proxy.
 
-**Data.** A seat holds while its registration has no `cancelled_at`
-(`holdsASeat()` in `lib/shared/event-entry.ts`); seats are counted from the
-registrations of the event. A sign-up is created and then published, so the public pages
-(which read published entries) count it. Full is full: no waiting list. The seat check
-and the insert are two steps (`shortcut:` in `registration.ts`). Cancelling sets
-`cancelled_at`; the admin can also trash a registration. More than one web replica on
-the same SQLite file is not supported.
+**Data.** A seat holds while its registration's status is `registered`
+(`holdsASeat()` in `lib/shared/event-row.ts`); seats are counted from the registrations
+of the event in the query that reads it. `takeSeat` (store.ts) counts and inserts in
+one transaction; a cancelled registration of the same person is taken up again. Full is
+full for the public: no waiting list; the host may seat someone beyond the limit.
+Cancelling sets `cancelled_at` and the status; the host can also delete a registration,
+a person or an event for good (cascades; a person on no list is removed). More than one
+web replica on the same SQLite file is not supported.
 
 **Rendering.** Home, `/event` and the event pages are SSR with no content hydration:
 dates, seats and approved testimonials are in the HTML. They sit in Astro's route cache
 (`memoryCache` in `astro.config.mjs`: keyed by path, query ignored, at most 64 entries).
 A page calls `Astro.cache.set(PUBLIC_CACHE)` (`lib/server/public-data.ts`: 5 min + 5 min
-stale-while-revalidate, tagged with the collection names, which EmDash purges on every
-publish, edit and trash in the admin) only after complete reads; the sign-up and the
-cancel page await `purgePublicCache(context)`, so the lifetime only bounds what changes
+stale-while-revalidate, tagged) only after complete reads; the sign-up, the cancel page
+and every write in the back office await `purgePublicCache(context)`, so the lifetime only bounds what changes
 with the clock. A failed read is a 503 with
 `no-store`; a testimonial-only failure renders the page without storing it. An empty
 schedule shows the "in Planung" card, never the error. No public page hydrates
-an island; the registration shows the rendered seat snapshot. Public DTOs exclude precise addresses and participant data. The plugin counts the seats again on every sign-up; cached counts
+an island; the registration shows the rendered seat snapshot. Public DTOs exclude precise addresses and participant data. Every sign-up counts the seats again; cached counts
 do not reserve seats. Legal pages, personal page and testimonial form stay
 prerendered.
 
 **Caching.** `lib/cache-policy.ts` is the default for rendered responses (middleware):
-`/_emdash`, `/anmeldung`, actions and server islands `private, no-store`; everything else
+`/admin`, `/anmeldung`, actions and server islands `private, no-store`; everything else
 `public, max-age=0, must-revalidate` unless the route sets its own. The route cache wraps
 the middleware: a hit is served with the headers stored on its miss. `server.ts` keeps
 such a hit as bytes for one second per path (emptied by every non-GET request) and
@@ -153,8 +164,8 @@ the adapter's headers. No `s-maxage`: the purge cannot reach Cloudflare. Public 
 errors are `no-store`.
 
 **Generated files.** `sitemap()` lists `/sitemap-events.xml` in the index (`customSitemaps`);
-that route is ours (EmDash's per-collection sitemap lists only collections with its SEO
-panel), and `src/pages/sitemap.xml.ts` sends EmDash's `/sitemap.xml` to the index.
+that route lists the published events from the database, and `src/pages/sitemap.xml.ts`
+sends `/sitemap.xml` to the index.
 `src/pages/llms.txt.ts` prerenders a short index of the three public content pages.
 No live-site fetching, Markdown export or post-build patching is needed. Every
 favicon, touch and app icon, the JSON-LD logo and the mail marks are generated and
@@ -175,25 +186,28 @@ production. The home page uses pre-sized files beside the original with a writte
 regenerate them when the photo changes. Sharp is a build-time dev
 dependency. All events use `/images/og-default.png`.
 
-**Cron.** The plugin's cron, in process (EmDash's scheduler, UTC; scheduled on
-`plugin:activate`): the reminder pass every 15 min, the retention at 02:30. No
-`Bun.cron` (throws at boot) and no host-driven task. Reminders go out in Berlin
+**Cron.** In process (`lib/server/scheduler.ts`, plain timers started by the middleware
+on the first rendered request; the health probe sees to that): the reminder pass every
+15 min, the retention once a Berlin day from 03:00 (`meta.retention_day`). No
+`Bun.cron` (throws at boot) and no host-driven task. The passes are in
+`lib/server/tasks.ts`. Reminders go out in Berlin
 wall-clock time (`lib/server/reminder-window.ts`): 18:00–22:00 the evening before
 ("morgen"), else from 10:00 on the day until the start ("heute"), once per registration
-(`reminder_sent_at`). Time: the admin stores `starts_at`/`ends_at` as instants; the site
-works with a Berlin calendar day (`"2026-11-12"`) and `HH:MM` (`event-entry.ts`), and
+(`reminder_sent_at`). Time: an event is stored as
+a Berlin calendar day (`"2026-11-12"`) and `HH:MM`, and
 every label, comparison, `.ics` and JSON-LD time comes from `lib/shared/time.ts`
 (`formatDateLong`, `formatTimeRange` with one spelling, `zonedTime`, `isPast`,
-`todayBerlin`). Never `getUTC*` on an event date. The retention anonymises the
-registrations of events `RETENTION_DAYS` past (≤ `DEFAULT_RETENTION_DAYS`, the number
-`/datenschutz` prints) and moves them to the trash; change the period in
+`todayBerlin`). Never `getUTC*` on an event date. The retention deletes the registrations of events `RETENTION_DAYS` past (≤ `DEFAULT_RETENTION_DAYS`, the number
+`/datenschutz` prints), and with them every person on no other list; change the period in
 `lib/shared/retention.ts` and the policy together. Logs never carry an address
-(`logId()` in `listmonk.ts`). Beside `dist/`, the Docker image keeps `seed/`, the mail fonts
-(`src/assets/mail`) and the production `dependencies`.
+(`logId()` in `listmonk.ts`). Beside `dist/`, the Docker image keeps the mail fonts
+(`src/assets/mail`) and the production `dependencies` (pdfkit and nodemailer stay
+external to the bundle).
 
-**Email.** Participant mails (confirmation with the calendar link, reminder) and the
-admin's note of a registration go through EmDash's email pipeline (`ctx.email.send`;
-SMTP from `EMAIL_SMTP_*` or Settings → Email; the console in `astro dev`). Their HTML is
+**Email.** Participant mails (confirmation with the calendar link, reminder, the host's
+message to everyone on an evening's list, logged in `event_messages`) and the host's
+note of a registration go out over SMTP (`lib/server/mailer.ts`: nodemailer,
+`EMAIL_SMTP_*`; without a host nothing is sent and the back office says so). Their HTML is
 in `lib/server/mail/` (one function per mail), the messages in `mail/index.ts`; a mail
 that fails is logged and never fails the sign-up. Participant mails carry `cancelUrl`
 (empty without `CANCEL_LINK_SECRET`; the templates then fall back to "write to us").
@@ -214,8 +228,8 @@ Keep the attribution line under the map.
 **Styling.** Tailwind v4 (`@tailwindcss/vite`), CSS-first. `styles/theme.css` holds the
 tokens, variants, surfaces and keyframes; `global.css` (public, one shared hashed file)
 is the entry. It reads classes from `src/` only (`source('..')`, so words in mail
-templates and tests never become utilities) and skips server-only code and the plugin
-with `@source not`; EmDash's admin brings its own styles. Printing a page of the site (`@media print`) lives in `global.css`.
+templates and tests never become utilities) and skips server-only code
+with `@source not`; the back office uses the same stylesheet. Printing a page of the site (`@media print`) lives in `global.css`.
 Reading text stays sharp as the page scrolls. Everything tied to the scroll (the
 ember line, the horizon's drift, the reveal, the event dock) uses CSS scroll and view
 timelines (`animation-timeline`); the FAQ is native `<details>`; no animation
@@ -351,11 +365,10 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
 - The brand name comes from `site.siteName`; never type it out.
 - Canonical URLs come from `lib/canonical.ts`.
 - Prefetch is one Speculation Rules block in `Layout.astro`: same-origin links on hover
-  or press (Chromium), never `/admin`, `/_emdash` or `/api`. No Astro prefetch script and
+  or press (Chromium), never `/admin` or `/api`. No Astro prefetch script and
   no per-link attributes.
 - Search: every public page is indexed and in the sitemap, the legal pages and
-  `/teile-deine-erfahrung` included; only `/_emdash` (EmDash's admin and API), the
-  cancel page and the 404 stay out (`noindex` on the cancel page and the 404). llms.txt lists the
+  `/teile-deine-erfahrung` included; only the back office (`/admin`), the cancel page and the 404 stay out (`noindex` on the cancel page and the 404). llms.txt lists the
   three content pages. An event held outside Straubing names its
   place in the `<title>` (≤ 60 chars, brand dropped first). Structured data states only
   what the pages say (Person, `areaServed`); no FAQPage for rich results.
