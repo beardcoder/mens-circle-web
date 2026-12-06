@@ -66,8 +66,7 @@ pub struct Navigation {
     pub footer_legal: Vec<NavLink>,
 }
 
-static SITE: LazyLock<Site> =
-    LazyLock::new(|| serde_json::from_str(include_str!("../../assets/data/site.json")).expect("site.json"));
+static SITE: LazyLock<Site> = LazyLock::new(|| serde_json::from_str(include_str!("../../assets/data/site.json")).expect("site.json"));
 static NAVIGATION: LazyLock<Navigation> =
     LazyLock::new(|| serde_json::from_str(include_str!("../../assets/data/navigation.json")).expect("navigation.json"));
 

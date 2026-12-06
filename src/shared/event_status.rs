@@ -153,11 +153,7 @@ fn date_facts(next: &NextEventSummary, seats: Option<String>) -> SummaryFacts {
         place: next.place.clone(),
         fee: split_fee(&next.cost_basis).main,
         seats: seats.unwrap_or_else(|| {
-            if next.is_full {
-                "Ausgebucht".into()
-            } else {
-                format!("{} von {} Plätzen frei", next.available_spots, next.max_participants)
-            }
+            if next.is_full { "Ausgebucht".into() } else { format!("{} von {} Plätzen frei", next.available_spots, next.max_participants) }
         }),
     }
 }
@@ -179,10 +175,8 @@ pub fn event_view(event: &Event, kicker: &str, with_action: bool) -> SummaryView
         title: date_lines(&next.date_label),
         datetime: next.day.clone(),
         facts: date_facts(&next, event.is_past.then(|| "Hat stattgefunden".to_string())),
-        seats: (!event.is_past).then(|| Seats {
-            total: next.max_participants,
-            free: if event.is_full { 0 } else { next.available_spots.max(0) },
-        }),
+        seats: (!event.is_past)
+            .then(|| Seats { total: next.max_participants, free: if event.is_full { 0 } else { next.available_spots.max(0) } }),
         action: (with_action && !event.is_past).then(|| Action {
             label: if event.is_full { "Zum Termin".into() } else { "Zur Anmeldung".into() },
             href: format!("/event/{}", event.slug),
@@ -196,7 +190,10 @@ mod tests {
 
     #[test]
     fn splits_fees() {
-        assert_eq!(split_fee("Auf Spendenbasis (Empfehlung 15–25 €)"), Fee { main: "Auf Spendenbasis".into(), note: "Empfehlung 15–25 €".into() });
+        assert_eq!(
+            split_fee("Auf Spendenbasis (Empfehlung 15–25 €)"),
+            Fee { main: "Auf Spendenbasis".into(), note: "Empfehlung 15–25 €".into() }
+        );
         assert_eq!(split_fee("20 €, ermäßigt 10 €"), Fee { main: "20 €".into(), note: "ermäßigt 10 €".into() });
         assert_eq!(split_fee("").main, "Spendenbasis");
         assert_eq!(split_fee("Kostenlos").main, "Kostenlos");

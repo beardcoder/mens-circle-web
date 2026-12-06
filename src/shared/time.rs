@@ -51,10 +51,8 @@ pub fn parse_clock_time(value: &str) -> Option<u32> {
 /// The calendar day of a stored event date ("2026-11-12"; older rows "2026-11-12T00:00:00.000Z").
 pub fn event_day(value: &str) -> String {
     let b = value.as_bytes();
-    let ok = b.len() >= 10
-        && b[4] == b'-'
-        && b[7] == b'-'
-        && b[..10].iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
+    let ok =
+        b.len() >= 10 && b[4] == b'-' && b[7] == b'-' && b[..10].iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
 
     if ok { value[..10].to_string() } else { String::new() }
 }
@@ -62,8 +60,7 @@ pub fn event_day(value: &str) -> String {
 const WEEKDAYS: [&str; 7] = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 const MONTHS: [&str; 12] =
     ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-const MONTHS_SHORT: [&str; 12] =
-    ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
+const MONTHS_SHORT: [&str; 12] = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
 
 fn date_of(day: &str) -> Option<NaiveDate> {
     parse_day(&event_day(day))
@@ -73,13 +70,7 @@ fn date_of(day: &str) -> Option<NaiveDate> {
 pub fn format_date_long(day: &str) -> String {
     date_of(day)
         .map(|d| {
-            format!(
-                "{}, {}. {} {}",
-                WEEKDAYS[d.weekday().num_days_from_monday() as usize],
-                d.day(),
-                MONTHS[d.month0() as usize],
-                d.year()
-            )
+            format!("{}, {}. {} {}", WEEKDAYS[d.weekday().num_days_from_monday() as usize], d.day(), MONTHS[d.month0() as usize], d.year())
         })
         .unwrap_or_default()
 }
@@ -96,9 +87,7 @@ pub fn format_date_short(day: &str) -> String {
 
 /// The date's seal: "18" and "Sept.".
 pub fn day_seal(day: &str) -> (String, String) {
-    date_of(day)
-        .map(|d| (format!("{:02}", d.day()), MONTHS_SHORT[d.month0() as usize].to_string()))
-        .unwrap_or_default()
+    date_of(day).map(|d| (format!("{:02}", d.day()), MONTHS_SHORT[d.month0() as usize].to_string())).unwrap_or_default()
 }
 
 /// "19:00–21:30 Uhr", "19:00 Uhr", or "" without a start: the one spelling, on pages and in mails.

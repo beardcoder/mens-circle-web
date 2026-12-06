@@ -58,11 +58,7 @@ pub fn sign_in(store: &Store) -> crate::store::Result<String> {
 
 /// The `Set-Cookie` value for a new session.
 pub fn session_cookie(token: &str, secure: bool) -> String {
-    format!(
-        "{COOKIE}={token}; Max-Age={}; Path=/admin; HttpOnly; SameSite=Lax{}",
-        DAYS * 86_400,
-        if secure { "; Secure" } else { "" }
-    )
+    format!("{COOKIE}={token}; Max-Age={}; Path=/admin; HttpOnly; SameSite=Lax{}", DAYS * 86_400, if secure { "; Secure" } else { "" })
 }
 
 /// The `Set-Cookie` value that removes the session cookie.

@@ -23,7 +23,8 @@ pub struct Store {
     conn: Mutex<Option<Connection>>,
 }
 
-const SEATS: &str = "(select count(*) from registrations r where r.event_id = e.id and r.deleted is null and r.status in ('registered', 'attended'))";
+const SEATS: &str =
+    "(select count(*) from registrations r where r.event_id = e.id and r.deleted is null and r.status in ('registered', 'attended'))";
 
 fn event_sql() -> String {
     format!(
@@ -271,10 +272,7 @@ impl Store {
             values.push((published as i64).into());
         }
 
-        sql.push_str(&format!(
-            " order by e.event_date {}, e.start_time limit ?",
-            if filter.newest_first { "desc" } else { "asc" }
-        ));
+        sql.push_str(&format!(" order by e.event_date {}, e.start_time limit ?", if filter.newest_first { "desc" } else { "asc" }));
         values.push(filter.limit.unwrap_or(500).into());
 
         self.with(|c| {
@@ -415,7 +413,9 @@ impl Store {
     }
 
     pub fn set_registration_note(&self, id: &str, note: &str) -> Result<()> {
-        self.with(|c| c.execute("update registrations set note = ?1, updated_at = ?2 where id = ?3", params![note, now_iso(), id]).map(|_| ()))
+        self.with(|c| {
+            c.execute("update registrations set note = ?1, updated_at = ?2 where id = ?3", params![note, now_iso(), id]).map(|_| ())
+        })
     }
 
     pub fn stamp_registration(&self, id: &str, column: StampColumn, at: &str) -> Result<()> {
@@ -471,7 +471,10 @@ impl Store {
     /// False when the address already belongs to someone else.
     pub fn update_participant(&self, id: &str, person: &Person) -> Result<bool> {
         self.with(|c| {
-            if c.query_row("select 1 from participants where email = ?1 and id <> ?2", [&person.email, id], |_| Ok(())).optional()?.is_some() {
+            if c.query_row("select 1 from participants where email = ?1 and id <> ?2", [&person.email, id], |_| Ok(()))
+                .optional()?
+                .is_some()
+            {
                 return Ok(false);
             }
 
@@ -632,16 +635,23 @@ impl Store {
 
         self.with(|c| {
             c.execute("delete from admin_sessions where expires_at < ?1", [&now])?;
-            c.execute("insert into admin_sessions (token_hash, expires_at, created_at) values (?1, ?2, ?3)", params![token_hash, expires_at, now])
-                .map(|_| ())
+            c.execute(
+                "insert into admin_sessions (token_hash, expires_at, created_at) values (?1, ?2, ?3)",
+                params![token_hash, expires_at, now],
+            )
+            .map(|_| ())
         })
     }
 
     pub fn session_exists(&self, token_hash: &str) -> Result<bool> {
         self.with(|c| {
-            Ok(c.query_row("select 1 from admin_sessions where token_hash = ?1 and expires_at > ?2", params![token_hash, now_iso()], |_| Ok(()))
-                .optional()?
-                .is_some())
+            Ok(c.query_row(
+                "select 1 from admin_sessions where token_hash = ?1 and expires_at > ?2",
+                params![token_hash, now_iso()],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some())
         })
     }
 
@@ -727,10 +737,10 @@ fn take_seat_in(c: &Connection, event_id: &str, person: &Person, overbook: bool)
         None => None,
     };
 
-    if let Some((_, status, None)) = &existing {
-        if holds_a_seat(status) {
-            return Ok(Err(SeatRefusal::Duplicate));
-        }
+    if let Some((_, status, None)) = &existing
+        && holds_a_seat(status)
+    {
+        return Ok(Err(SeatRefusal::Duplicate));
     }
 
     if event.is_full && !overbook {

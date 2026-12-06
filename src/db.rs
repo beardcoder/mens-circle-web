@@ -123,10 +123,10 @@ pub fn ensure_schema(conn: &Connection) -> rusqlite::Result<()> {
 
 /// Opens (and creates) a database file, or `:memory:` for tests.
 pub fn open_database(path: &str) -> rusqlite::Result<Connection> {
-    if path != ":memory:" {
-        if let Some(dir) = Path::new(path).parent().filter(|d| !d.as_os_str().is_empty()) {
-            let _ = std::fs::create_dir_all(dir);
-        }
+    if path != ":memory:"
+        && let Some(dir) = Path::new(path).parent().filter(|d| !d.as_os_str().is_empty())
+    {
+        let _ = std::fs::create_dir_all(dir);
     }
 
     let conn = Connection::open(path)?;

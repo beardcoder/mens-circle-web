@@ -5,7 +5,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
-use lettre::message::{Mailbox, MultiPart, header::ContentType};
+use lettre::message::{Mailbox, MultiPart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::transport::smtp::client::{Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
@@ -58,9 +58,7 @@ fn smtp(config: &Config) -> Result<Transport, String> {
                 builder = builder.reply_to(r);
             }
 
-            let email = builder
-                .multipart(MultiPart::alternative_plain_html(m.text, m.html))
-                .map_err(|e| e.to_string())?;
+            let email = builder.multipart(MultiPart::alternative_plain_html(m.text, m.html)).map_err(|e| e.to_string())?;
 
             transport.send(email).await.map(|_| ()).map_err(|e| e.to_string())
         }) as SendFuture

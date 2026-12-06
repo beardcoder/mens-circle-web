@@ -50,7 +50,10 @@ mod tests {
 
     #[test]
     fn paragraphs_lists_and_escaping() {
-        assert_eq!(text_to_html("Hallo\nWelt\n\n- eins\n- zwei\n\n<b>"), "<p>Hallo<br>Welt</p><ul><li>eins</li><li>zwei</li></ul><p>&lt;b&gt;</p>");
+        assert_eq!(
+            text_to_html("Hallo\nWelt\n\n- eins\n- zwei\n\n<b>"),
+            "<p>Hallo<br>Welt</p><ul><li>eins</li><li>zwei</li></ul><p>&lt;b&gt;</p>"
+        );
         assert_eq!(text_to_html("  "), "");
     }
 }

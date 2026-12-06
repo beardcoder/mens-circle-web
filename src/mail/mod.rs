@@ -17,7 +17,12 @@ pub fn event_reminder(config: &Config, ev: &Event, p: &Person, is_today: bool, c
 
 pub fn admin_notification(config: &Config, ev: &Event, p: &Person, taken: i64) -> Message {
     let _ = (p, taken);
-    Message { to: config.mail_admin_address.clone(), subject: format!("Neue Anmeldung: {}", ev.title), text: String::new(), html: String::new() }
+    Message {
+        to: config.mail_admin_address.clone(),
+        subject: format!("Neue Anmeldung: {}", ev.title),
+        text: String::new(),
+        html: String::new(),
+    }
 }
 
 pub fn event_message(config: &Config, ev: &Event, p: &Person, subject: &str, body: &str, cancel_url: &str) -> Message {

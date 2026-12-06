@@ -190,8 +190,7 @@ pub fn build_event_meta(event: &Event, site_url: &str) -> EventMeta {
     let day = format_day_month_year(&event.event_date);
     let long_date = format_date_long(&event.event_date);
     let image = format!("{}/images/og-default.png?v=14", site_url.trim_end_matches('/'));
-    let brand =
-        if name.to_lowercase().contains(&s.site_name.to_lowercase()) { String::new() } else { format!(" – {}", s.site_name) };
+    let brand = if name.to_lowercase().contains(&s.site_name.to_lowercase()) { String::new() } else { format!(" – {}", s.site_name) };
     let elsewhere = place.to_lowercase() != s.geo.locality.to_lowercase();
     let base = if day.is_empty() {
         name.clone()

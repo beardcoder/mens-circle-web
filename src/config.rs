@@ -138,7 +138,11 @@ mod tests {
 
     #[test]
     fn defaults_and_parsing() {
-        let c = Config::from_env(&env(&[("APP_URL", "https://example.org///"), ("LISTMONK_LIST_IDS", "1, 2,uuid-x,3"), ("RETENTION_DAYS", "900")]));
+        let c = Config::from_env(&env(&[
+            ("APP_URL", "https://example.org///"),
+            ("LISTMONK_LIST_IDS", "1, 2,uuid-x,3"),
+            ("RETENTION_DAYS", "900"),
+        ]));
 
         assert_eq!(c.app_url, "https://example.org");
         assert_eq!(c.listmonk_list_ids, vec![1, 2, 3]);

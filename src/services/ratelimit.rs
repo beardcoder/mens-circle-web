@@ -63,10 +63,10 @@ impl RateLimiter {
 
 /// The address a rate-limit bucket is keyed by.
 pub fn client_ip(headers: &HeaderMap, peer: Option<SocketAddr>, trust: TrustedProxy) -> String {
-    if trust == TrustedProxy::Cloudflare {
-        if let Some(cf) = headers.get("cf-connecting-ip").and_then(|v| v.to_str().ok()).map(str::trim).filter(|s| !s.is_empty()) {
-            return cf.to_string();
-        }
+    if trust == TrustedProxy::Cloudflare
+        && let Some(cf) = headers.get("cf-connecting-ip").and_then(|v| v.to_str().ok()).map(str::trim).filter(|s| !s.is_empty())
+    {
+        return cf.to_string();
     }
 
     peer.map(|p| p.ip().to_string()).unwrap_or_else(|| "unknown".into())
