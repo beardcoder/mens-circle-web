@@ -14,6 +14,7 @@ use crate::app::AppState;
 
 pub mod assets;
 pub mod cache_policy;
+pub mod feeds;
 pub mod middleware;
 pub mod respond;
 pub mod route_cache;
@@ -89,6 +90,7 @@ pub fn not_found(_app: &AppState) -> Response {
 pub fn router(app: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
+        .merge(feeds::routes())
         .fallback(fallback)
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
         .layer(axum::middleware::from_fn_with_state(app.clone(), middleware::site))
