@@ -4,6 +4,7 @@ use percent_encoding::{AsciiSet, NON_ALPHANUMERIC};
 
 pub mod cancel_token;
 pub mod content;
+pub mod flyer;
 pub mod listmonk;
 pub mod mailer;
 pub mod ratelimit;

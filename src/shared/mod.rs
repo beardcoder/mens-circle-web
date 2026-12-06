@@ -3,6 +3,7 @@
 pub mod brand;
 pub mod event_meta;
 pub mod event_status;
+pub mod fire_scene;
 pub mod format;
 pub mod html;
 pub mod ics;
