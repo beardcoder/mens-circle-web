@@ -4,8 +4,6 @@ use std::net::SocketAddr;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use axum::http::HeaderMap;
-
 use crate::config::TrustedProxy;
 
 struct Bucket {
@@ -61,10 +59,11 @@ impl RateLimiter {
     }
 }
 
-/// The address a rate-limit bucket is keyed by.
-pub fn client_ip(headers: &HeaderMap, peer: Option<SocketAddr>, trust: TrustedProxy) -> String {
+/// The address a rate-limit bucket is keyed by; `cf_connecting_ip` is the request's
+/// `CF-Connecting-IP` header, if any.
+pub fn client_ip(cf_connecting_ip: Option<&str>, peer: Option<SocketAddr>, trust: TrustedProxy) -> String {
     if trust == TrustedProxy::Cloudflare
-        && let Some(cf) = headers.get("cf-connecting-ip").and_then(|v| v.to_str().ok()).map(str::trim).filter(|s| !s.is_empty())
+        && let Some(cf) = cf_connecting_ip.map(str::trim).filter(|s| !s.is_empty())
     {
         return cf.to_string();
     }
@@ -92,15 +91,11 @@ mod tests {
 
     #[test]
     fn trusts_cloudflare_only_when_told() {
-        let mut headers = HeaderMap::new();
-
-        headers.insert("cf-connecting-ip", "9.9.9.9".parse().unwrap());
-        headers.insert("x-forwarded-for", "6.6.6.6".parse().unwrap());
-
         let peer: SocketAddr = "1.2.3.4:5".parse().unwrap();
 
-        assert_eq!(client_ip(&headers, Some(peer), TrustedProxy::Cloudflare), "9.9.9.9");
-        assert_eq!(client_ip(&headers, Some(peer), TrustedProxy::None), "1.2.3.4");
-        assert_eq!(client_ip(&HeaderMap::new(), None, TrustedProxy::None), "unknown");
+        assert_eq!(client_ip(Some("9.9.9.9"), Some(peer), TrustedProxy::Cloudflare), "9.9.9.9");
+        assert_eq!(client_ip(Some("9.9.9.9"), Some(peer), TrustedProxy::None), "1.2.3.4");
+        assert_eq!(client_ip(Some(" "), Some(peer), TrustedProxy::Cloudflare), "1.2.3.4");
+        assert_eq!(client_ip(None, None, TrustedProxy::None), "unknown");
     }
 }

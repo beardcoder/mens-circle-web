@@ -1,15 +1,15 @@
 /**
- * Public site entry: Tailwind plus the shared design system (theme.css).
+ * Public site entry: Tailwind plus the shared design system (theme.css). Built by
+ * the Tailwind standalone CLI from build.rs; the result is served as one hashed file.
  */
-@import 'tailwindcss' source('..');
-@import 'tailwind-animations';
+@import 'tailwindcss' source(none);
+@import './vendor/tailwind-animations.css';
 @import './theme.css';
 
-/* Classes come from src/ only (`source('..')`): words in docs, mail templates or
-   tests never become utilities. Server-only code holds no markup. */
-@source not '../pages/api';
-@source not '../actions';
-@source not '../lib/server';
+/* Classes come from the markup only: the views and the browser scripts. Words in
+   mail templates, services or tests never become utilities. */
+@source '../../src/views';
+@source '../scripts';
 
 /* Printing a page of the site: black on white, A4 margins. */
 @media print {

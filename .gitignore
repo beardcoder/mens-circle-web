@@ -29,3 +29,6 @@ output/playwright/
 
 # Rust build output
 /target/
+
+# The Tailwind standalone CLI (scripts/tailwind.sh)
+/bin/

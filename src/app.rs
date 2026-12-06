@@ -15,6 +15,8 @@ pub struct App {
     pub limiter: RateLimiter,
     pub cache: RouteCache,
     pub http: reqwest::Client,
+    /// The CSP of every HTML page (web/security.rs).
+    pub page_csp: String,
 }
 
 pub type AppState = Arc<App>;
@@ -23,7 +25,9 @@ impl App {
     pub fn new(config: Config, store: Store, mailer: Mailer) -> AppState {
         let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(15)).build().expect("http client");
 
-        Arc::new(App { config, store, mailer, limiter: RateLimiter::default(), cache: RouteCache::default(), http })
+        let page_csp = crate::web::security::page_policy(&config);
+
+        Arc::new(App { config, store, mailer, limiter: RateLimiter::default(), cache: RouteCache::default(), http, page_csp })
     }
 
     /// The production app: the process environment, the database file, SMTP if configured.
