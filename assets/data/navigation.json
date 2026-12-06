@@ -1,0 +1,69 @@
+{
+  "header": {
+    "links": [
+      {
+        "label": "Der Abend",
+        "url": "/#abend",
+        "umamiTarget": "abend"
+      },
+      {
+        "label": "Atemübungen",
+        "url": "/#atmen",
+        "umamiTarget": "atmen"
+      },
+      {
+        "label": "Fragen",
+        "url": "/#fragen",
+        "umamiTarget": "fragen"
+      },
+      {
+        "label": "Markus",
+        "url": "/warum-ich-den-maennerkreis-leite",
+        "umamiTarget": "markus"
+      }
+    ],
+    "cta": {
+      "label": "Termine",
+      "url": "/event",
+      "umamiTarget": "termine"
+    }
+  },
+  "footerPrimary": [
+    {
+      "label": "Der Abend",
+      "url": "/#abend"
+    },
+    {
+      "label": "Fragen",
+      "url": "/#fragen"
+    },
+    {
+      "label": "Markus",
+      "url": "/warum-ich-den-maennerkreis-leite"
+    },
+    {
+      "label": "Termine",
+      "url": "/event"
+    },
+    {
+      "label": "Erfahrung teilen",
+      "url": "/teile-deine-erfahrung"
+    }
+  ],
+  "footerContact": [
+    {
+      "label": "Termine per E-Mail erhalten",
+      "url": "/#benachrichtigung"
+    }
+  ],
+  "footerLegal": [
+    {
+      "label": "Impressum",
+      "url": "/impressum"
+    },
+    {
+      "label": "Datenschutz",
+      "url": "/datenschutz"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ dist/
 node_modules/
 
 # SQLite runtime data (persisted in a Coolify volume, never committed)
-data/
+/data/
 *.db
 *.db-wal
 *.db-shm
