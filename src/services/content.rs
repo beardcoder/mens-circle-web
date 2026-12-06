@@ -7,15 +7,16 @@ use crate::shared::records::{Event, Testimonial};
 use crate::shared::time::today_berlin;
 use crate::store::{EventFilter, Store};
 
-/// Every upcoming published event, soonest first; Err when they cannot be read.
-pub fn upcoming_events(store: &Store, limit: i64) -> Result<Vec<Event>, ()> {
+/// Every upcoming published event, soonest first; None when they cannot be read.
+pub fn upcoming_events(store: &Store, limit: i64) -> Option<Vec<Event>> {
     store
         .list_events(&EventFilter { from: Some(today_berlin(Utc::now())), published: Some(true), limit: Some(limit), ..Default::default() })
         .map_err(|err| tracing::error!("[content] upcoming events failed {err}"))
+        .ok()
 }
 
 pub enum EventState {
-    Ok(Event),
+    Ok(Box<Event>),
     NotFound,
     Unavailable,
 }
@@ -23,7 +24,7 @@ pub enum EventState {
 /// One published event by slug.
 pub fn event_state(store: &Store, slug: &str) -> EventState {
     match store.event_by_slug(slug) {
-        Ok(Some(e)) if e.is_published => EventState::Ok(e),
+        Ok(Some(e)) if e.is_published => EventState::Ok(Box::new(e)),
         Ok(_) => EventState::NotFound,
         Err(err) => {
             tracing::error!("[content] event failed {err}");
@@ -78,7 +79,7 @@ pub struct PublicEvents {
 
 /// Upcoming dates for home and /event; None when they cannot be read, never "no date".
 pub fn read_public_events(store: &Store) -> Option<PublicEvents> {
-    let events = upcoming_events(store, 12).ok()?;
+    let events = upcoming_events(store, 12)?;
     let status = if events.is_empty() { NextEventStatus::None } else { NextEventStatus::Scheduled };
 
     Some(PublicEvents {

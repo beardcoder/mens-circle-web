@@ -2,12 +2,19 @@
 //! the newsletter, the flyer and the scheduled passes. Views never import this.
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC};
 
+pub mod admin;
+pub mod admin_event;
 pub mod cancel_token;
 pub mod content;
+pub mod flyer;
+pub mod listmonk;
 pub mod mailer;
 pub mod ratelimit;
 pub mod registration;
+pub mod reminder_window;
+pub mod scheduler;
 pub mod session;
+pub mod tasks;
 pub mod token;
 
 /// What `encodeURIComponent` leaves alone.
