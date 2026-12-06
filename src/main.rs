@@ -92,7 +92,11 @@ async fn main() -> std::io::Result<()> {
         hash_password();
     }
 
-    tracing_subscriber::fmt().with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"))).init();
+    // Colours only on a terminal: Coolify's log view shows escape codes as text.
+    tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stdout()))
+        .init();
 
     let app = App::from_env();
 
