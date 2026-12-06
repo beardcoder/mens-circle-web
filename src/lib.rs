@@ -7,4 +7,5 @@ pub mod mail;
 pub mod services;
 pub mod shared;
 pub mod store;
+pub mod views;
 pub mod web;
