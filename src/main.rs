@@ -68,6 +68,9 @@ async fn main() -> std::io::Result<()> {
     tracing_subscriber::fmt().with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"))).init();
 
     let app = App::from_env();
+
+    // Reminders every quarter hour, the retention once a Berlin day.
+    mens_circle::services::scheduler::start_scheduler(app.clone());
     let address = format!("{}:{}", app.config.host, app.config.port);
     let listener = TcpListener::bind(&address).await?;
 

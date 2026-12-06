@@ -20,6 +20,7 @@ use serde_json::json;
 
 use super::Peer;
 use crate::app::{App, AppState};
+use crate::services::listmonk::{SubscribeStatus, subscribe_to_newsletter};
 use crate::services::ratelimit::client_ip;
 use crate::services::registration::{RegisterError, RegistrationInput, confirmation_message, register};
 
@@ -204,6 +205,39 @@ pub async fn testimonial_form(app: &App, headers: &HeaderMap, peer: &Peer, form:
     }
 }
 
+/// The newsletter: listmonk keeps the list and sends its own confirmation (double opt-in).
+pub async fn newsletter_form(app: &App, headers: &HeaderMap, peer: &Peer, form: &Fields) -> Outcome {
+    let mut check = Check::default();
+    let email = check.email(form);
+
+    if let Err(refusal) = check.done() {
+        return refusal;
+    }
+
+    if honeypot(form) {
+        return Outcome::Accepted(NEWSLETTER_SUCCESS.into());
+    }
+
+    if !allowed(app, "newsletter", 5, headers, peer) {
+        return Outcome::refused(StatusCode::TOO_MANY_REQUESTS, TOO_MANY);
+    }
+
+    let result = subscribe_to_newsletter(app, &email, "").await;
+
+    match result.status {
+        SubscribeStatus::Exists => Outcome::refused(StatusCode::CONFLICT, "Diese Adresse steht schon im Verteiler."),
+        _ if !result.ok => Outcome::refused(
+            StatusCode::BAD_GATEWAY,
+            "Ich konnte deine Adresse gerade nicht in den Verteiler aufnehmen. Versuch es später noch einmal.",
+        ),
+        _ => Outcome::Accepted(NEWSLETTER_SUCCESS.into()),
+    }
+}
+
+async fn newsletter_action(State(app): State<AppState>, headers: HeaderMap, peer: Peer, Form(form): Form<Fields>) -> Response {
+    newsletter_form(&app, &headers, &peer, &form).await.into_json()
+}
+
 async fn register_action(State(app): State<AppState>, headers: HeaderMap, peer: Peer, Form(form): Form<Fields>) -> Response {
     register_form(&app, &headers, &peer, &form).await.into_json()
 }
@@ -213,7 +247,10 @@ async fn testimonial_action(State(app): State<AppState>, headers: HeaderMap, pee
 }
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/_actions/register", post(register_action)).route("/_actions/submitTestimonial", post(testimonial_action))
+    Router::new()
+        .route("/_actions/register", post(register_action))
+        .route("/_actions/submitTestimonial", post(testimonial_action))
+        .route("/_actions/subscribeNewsletter", post(newsletter_action))
 }
 
 #[cfg(test)]
