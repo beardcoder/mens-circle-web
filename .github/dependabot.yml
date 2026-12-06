@@ -23,6 +23,22 @@ updates:
           - 'minor'
           - 'patch'
 
+  # The browser check's tools (Playwright, axe); nothing of it ships.
+  - package-ecosystem: 'npm'
+    directory: '/browser'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '06:00'
+      timezone: 'Europe/Berlin'
+    labels:
+      - 'dependencies'
+    groups:
+      browser-check:
+        update-types:
+          - 'minor'
+          - 'patch'
+
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:

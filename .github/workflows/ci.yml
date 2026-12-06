@@ -50,6 +50,30 @@ jobs:
       - name: Build
         run: cargo build --release --locked
 
+      # Chromium against the release binary: console and CSP errors, axe in light and
+      # dark, the forms with and without JavaScript, the back office on a phone.
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: browser/package-lock.json
+
+      - name: Browser check
+        working-directory: browser
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run check
+
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-shots
+          path: target/browser-shots/
+          if-no-files-found: ignore
+
   image:
     name: Docker image
     runs-on: ubuntu-latest
@@ -61,11 +85,13 @@ jobs:
       - name: Build
         run: docker build -t mens-circle:ci .
 
+      # From inside (the image's HEALTHCHECK) and from outside, through the published
+      # port: the server must listen on every interface, not only on loopback.
       - name: Start and probe
         run: |
-          docker run -d --name site -e ADMIN_PASSWORD=ci-password-123 mens-circle:ci
+          docker run -d --name site -p 8090:8090 -e ADMIN_PASSWORD=ci-password-123 mens-circle:ci
           for i in $(seq 1 30); do
-            if docker exec site mens-circle healthcheck; then exit 0; fi
+            if docker exec site mens-circle healthcheck && curl -fsS http://127.0.0.1:8090/health; then exit 0; fi
             sleep 1
           done
           docker logs site

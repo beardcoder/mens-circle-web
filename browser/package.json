@@ -1,0 +1,13 @@
+{
+  "name": "mens-circle-browser-check",
+  "private": true,
+  "type": "module",
+  "description": "Chromium against the release binary: console and CSP errors, axe, the forms and the back office.",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.65.2"
+  }
+}

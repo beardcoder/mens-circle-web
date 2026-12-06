@@ -35,3 +35,4 @@ output/playwright/
 
 # Agent worktrees
 /.claude/worktrees/
+/browser/node_modules/
