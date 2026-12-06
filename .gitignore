@@ -32,3 +32,6 @@ output/playwright/
 
 # The Tailwind standalone CLI (scripts/tailwind.sh)
 /bin/
+
+# Agent worktrees
+/.claude/worktrees/
