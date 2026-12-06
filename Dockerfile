@@ -38,7 +38,9 @@ COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 # older image may belong to root or to Bun's uid 1000, which is the same uid), then
 # runs the server as `app`. The reminders and the deletion of old registrations run
 # inside the server.
-ENV DATABASE_PATH=/data/mens-circle.db
+ENV DATABASE_PATH=/data/mens-circle.db \
+  HOST=0.0.0.0 \
+  PORT=8090
 VOLUME ["/data"]
 EXPOSE 8090
 

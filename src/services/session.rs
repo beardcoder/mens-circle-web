@@ -47,6 +47,14 @@ pub fn password_matches(config: &Config, candidate: &str) -> bool {
     sha256(candidate).ct_eq(&sha256(stored)).into()
 }
 
+/// An argon2id hash of a password for `ADMIN_PASSWORD` (`mens-circle hash-password`),
+/// in the same PHC form `Bun.password.hash` wrote, so either kind verifies.
+pub fn hash_password(password: &str) -> Option<String> {
+    use argon2::{Argon2, PasswordHasher};
+
+    Argon2::default().hash_password(password.as_bytes()).ok().map(|hash| hash.to_string())
+}
+
 /// A new session: the token for the cookie, its hash stored with its expiry.
 pub fn sign_in(store: &Store) -> crate::store::Result<String> {
     let token = format!("{}{}", uuid::Uuid::new_v4(), uuid::Uuid::new_v4());

@@ -128,3 +128,16 @@ fn a_session_lives_in_its_cookie_until_sign_out_a_foreign_token_is_nothing() {
 
     assert!(!signed_in(&config, &store, Some(&token)));
 }
+
+#[test]
+fn a_hashed_password_signs_in() {
+    use mens_circle::services::session::{hash_password, password_matches};
+
+    let mut config = mens_circle::config::Config::for_tests();
+
+    config.admin_password = hash_password("lang-genug-und-geheim").unwrap();
+
+    assert!(config.admin_password.starts_with("$argon2id$"));
+    assert!(password_matches(&config, "lang-genug-und-geheim"));
+    assert!(!password_matches(&config, "lang-genug-und-falsch"));
+}

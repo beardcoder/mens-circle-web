@@ -94,8 +94,14 @@ impl Config {
         }
     }
 
+    /// The process environment over a `.env` file in the working directory, if there
+    /// is one (for development; the image passes real variables).
     pub fn from_process_env() -> Self {
-        Self::from_env(&std::env::vars().collect())
+        let mut env = std::fs::read_to_string(".env").map(|text| parse_dotenv(&text)).unwrap_or_default();
+
+        env.extend(std::env::vars());
+
+        Self::from_env(&env)
     }
 
     /// A configuration for tests: no SMTP, no listmonk, an in-memory database.
@@ -128,12 +134,41 @@ impl Config {
     }
 }
 
+/// `KEY=value` lines; `#` comments and blank lines skipped, one pair of surrounding
+/// quotes removed. No interpolation.
+pub fn parse_dotenv(text: &str) -> HashMap<String, String> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .filter_map(|line| line.split_once('='))
+        .map(|(key, value)| {
+            let value = value.trim();
+            let unquoted = [('\'', '\''), ('"', '"')]
+                .iter()
+                .find_map(|(open, close)| value.strip_prefix(*open).and_then(|v| v.strip_suffix(*close)))
+                .unwrap_or(value);
+
+            (key.trim().trim_start_matches("export ").to_string(), unquoted.to_string())
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn env(pairs: &[(&str, &str)]) -> HashMap<String, String> {
         pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    #[test]
+    fn reads_a_dotenv_file() {
+        let env = parse_dotenv("# c\nA=1\nB='x y'\n\nexport C=\"q\"\nEMAIL_SMTP_FROM=Kreis <a@b.de>\n");
+
+        assert_eq!(env["A"], "1");
+        assert_eq!(env["B"], "x y");
+        assert_eq!(env["C"], "q");
+        assert_eq!(env["EMAIL_SMTP_FROM"], "Kreis <a@b.de>");
     }
 
     #[test]

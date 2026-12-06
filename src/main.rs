@@ -59,10 +59,37 @@ fn healthcheck() -> ! {
     std::process::exit(if ok { 0 } else { 1 })
 }
 
+/// `mens-circle hash-password`: reads a password from stdin and prints the argon2id
+/// hash to put into `ADMIN_PASSWORD`.
+fn hash_password() -> ! {
+    let mut line = String::new();
+
+    let _ = std::io::stdin().read_line(&mut line);
+
+    let password = line.trim_end_matches(['\r', '\n']);
+
+    if password.chars().count() < 12 {
+        eprintln!("The password needs at least 12 characters.");
+        std::process::exit(1);
+    }
+
+    match mens_circle::services::session::hash_password(password) {
+        Some(hash) => {
+            println!("{hash}");
+            std::process::exit(0)
+        }
+        None => std::process::exit(1),
+    }
+}
+
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     if std::env::args().nth(1).as_deref() == Some("healthcheck") {
         healthcheck();
+    }
+
+    if std::env::args().nth(1).as_deref() == Some("hash-password") {
+        hash_password();
     }
 
     tracing_subscriber::fmt().with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"))).init();
