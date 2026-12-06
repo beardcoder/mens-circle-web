@@ -1,7 +1,7 @@
 //! The headers every response carries, and the page CSP. The page policy (script
 //! hashes, allowed hosts) goes on every HTML page; a second policy forbids framing,
 //! plugins and a foreign `<base>`, on every response. A browser enforces both.
-use actix_web::http::header::{self, HeaderMap, HeaderName, HeaderValue};
+use axum::http::header::{self, HeaderMap, HeaderName, HeaderValue};
 
 use super::assets::CSP_SCRIPT_HASHES;
 use crate::config::Config;

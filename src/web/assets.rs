@@ -3,9 +3,9 @@
 //! inline scripts of every page head and the hashes the CSP admits them by.
 use std::sync::LazyLock;
 
-use actix_web::HttpResponse;
-use actix_web::http::header::{self, HeaderMap};
-use actix_web::http::{Method, StatusCode};
+use axum::body::Body;
+use axum::http::{HeaderMap, Method, StatusCode, header};
+use axum::response::Response;
 use base64::Engine;
 use sha2::{Digest, Sha256};
 
@@ -50,27 +50,25 @@ fn not_modified(headers: &HeaderMap, etag: &str) -> bool {
         .is_some_and(|v| v.split(',').any(|t| t.trim().trim_start_matches("W/") == etag))
 }
 
-fn respond(method: &Method, headers: &HeaderMap, bytes: &'static [u8], mime: &str, etag: String, cache: &str) -> HttpResponse {
+fn respond(method: &Method, headers: &HeaderMap, bytes: &'static [u8], mime: &str, etag: String, cache: &str) -> Response {
     let status = if not_modified(headers, &etag) { StatusCode::NOT_MODIFIED } else { StatusCode::OK };
-    let mut builder = HttpResponse::build(status);
-
-    builder.insert_header((header::CACHE_CONTROL, cache)).insert_header((header::ETAG, etag)).insert_header((header::CONTENT_TYPE, mime));
+    let builder = Response::builder()
+        .status(status)
+        .header(header::CACHE_CONTROL, cache)
+        .header(header::ETAG, etag)
+        .header(header::CONTENT_TYPE, mime);
 
     if status == StatusCode::NOT_MODIFIED {
-        return builder.finish();
+        return builder.body(Body::empty()).unwrap();
     }
 
-    if method == Method::HEAD {
-        builder.insert_header((header::CONTENT_LENGTH, bytes.len()));
+    let builder = builder.header(header::CONTENT_LENGTH, bytes.len());
 
-        return builder.finish();
-    }
-
-    builder.body(bytes)
+    builder.body(if method == Method::HEAD { Body::empty() } else { Body::from(bytes) }).unwrap()
 }
 
 /// The static file at `path`, if there is one (GET and HEAD only).
-pub fn serve(method: &Method, path: &str, headers: &HeaderMap) -> Option<HttpResponse> {
+pub fn serve(method: &Method, path: &str, headers: &HeaderMap) -> Option<Response> {
     if method != Method::GET && method != Method::HEAD {
         return None;
     }

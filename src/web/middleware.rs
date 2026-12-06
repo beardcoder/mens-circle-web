@@ -1,18 +1,19 @@
 //! What every request passes: static files, the route cache, the CSRF guard, the
 //! back office's door, the cache policy of rendered responses and the security headers.
-use actix_web::body::{BoxBody, MessageBody, to_bytes};
-use actix_web::dev::{ServiceRequest, ServiceResponse};
-use actix_web::http::header::{self, HeaderValue};
-use actix_web::http::{Method, StatusCode};
-use actix_web::middleware::Next;
-use actix_web::{Error, HttpResponse, web};
+use axum::body::{Body, to_bytes};
+use axum::extract::{Request, State};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
+use axum::middleware::Next;
+use axum::response::{IntoResponse, Response};
 
 use super::route_cache::PublicCache;
 use super::{assets, cache_policy, security};
-use crate::app::App;
+use crate::app::AppState;
 use crate::services::{encode_uri_component, session};
 
 const LOGIN: &str = "/admin/login";
+/// Rendered pages are small; anything bigger is not a page.
+const MAX_CACHED_BODY: usize = 4 * 1024 * 1024;
 
 fn safe(method: &Method) -> bool {
     matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS)
@@ -21,12 +22,12 @@ fn safe(method: &Method) -> bool {
 /// The origin check for every write, the back office included: a write that names no
 /// origin or another site's is refused before any handler sees it. It accepts the
 /// public origin (`APP_URL`) and the host the request was sent to. Never remove it.
-fn cross_site_write(req: &ServiceRequest, public_origin: &str) -> bool {
-    if safe(req.method()) {
+pub fn cross_site_write(method: &Method, headers: &HeaderMap, public_origin: &str) -> bool {
+    if safe(method) {
         return false;
     }
 
-    let Some(origin) = req.headers().get(header::ORIGIN).and_then(|v| v.to_str().ok()) else {
+    let Some(origin) = headers.get(header::ORIGIN).and_then(|v| v.to_str().ok()) else {
         return true;
     };
 
@@ -34,7 +35,7 @@ fn cross_site_write(req: &ServiceRequest, public_origin: &str) -> bool {
         return false;
     }
 
-    let host = req.headers().get(header::HOST).and_then(|v| v.to_str().ok());
+    let host = headers.get(header::HOST).and_then(|v| v.to_str().ok());
 
     match url::Url::parse(origin) {
         Ok(url) => {
@@ -53,12 +54,12 @@ fn is_admin(path: &str) -> bool {
     path == "/admin" || path.starts_with("/admin/")
 }
 
-fn finish(mut res: ServiceResponse<BoxBody>, page_csp: &str) -> ServiceResponse<BoxBody> {
-    let status = res.status();
+fn finish(mut res: Response, page_csp: &str) -> Response {
+    let status = res.status().as_u16();
     let headers = res.headers_mut();
 
     // A response without a policy of its own is revalidated.
-    if !headers.contains_key(header::CACHE_CONTROL) && matches!(status.as_u16(), 200 | 206 | 304) {
+    if !headers.contains_key(header::CACHE_CONTROL) && matches!(status, 200 | 206 | 304) {
         headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=0"));
     }
 
@@ -66,39 +67,38 @@ fn finish(mut res: ServiceResponse<BoxBody>, page_csp: &str) -> ServiceResponse<
     res
 }
 
-pub async fn site(req: ServiceRequest, next: Next<impl MessageBody + 'static>) -> Result<ServiceResponse<BoxBody>, Error> {
-    let app = req.app_data::<web::Data<App>>().expect("app data").clone();
-    let path = req.path().to_string();
+fn private(mut res: Response) -> Response {
+    res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(cache_policy::PRIVATE_NO_STORE));
+    res
+}
+
+pub async fn site(State(app): State<AppState>, req: Request, next: Next) -> Response {
+    let path = req.uri().path().to_string();
     let method = req.method().clone();
     let readable = method == Method::GET || method == Method::HEAD;
 
     if let Some(file) = assets::serve(&method, &path, req.headers()) {
-        return Ok(finish(req.into_response(file), &app.page_csp));
+        return finish(file, &app.page_csp);
     }
 
-    if readable {
-        if let Some(hit) = app.cache.get(&path) {
-            let mut response = HttpResponse::build(hit.status);
+    if readable && let Some(hit) = app.cache.get(&path) {
+        let mut res = if method == Method::HEAD { Response::new(Body::empty()) } else { Response::new(Body::from(hit.body)) };
 
-            for (name, value) in hit.headers.iter() {
-                response.append_header((name.clone(), value.clone()));
-            }
+        *res.status_mut() = hit.status;
+        *res.headers_mut() = hit.headers;
+        res.headers_mut().insert("x-route-cache", HeaderValue::from_static("HIT"));
 
-            response.insert_header(("x-route-cache", "HIT"));
-
-            let response = if method == Method::HEAD { response.finish() } else { response.body(hit.body) };
-
-            return Ok(finish(req.into_response(response), &app.page_csp));
-        }
+        return finish(res, &app.page_csp);
     }
 
-    if cross_site_write(&req, &app.config.app_url) {
-        let refusal = HttpResponse::Forbidden()
-            .insert_header((header::CACHE_CONTROL, cache_policy::PRIVATE_NO_STORE))
-            .content_type("text/plain; charset=utf-8")
-            .body("Cross-site POST form submissions are forbidden");
+    if cross_site_write(&method, req.headers(), &app.config.app_url) {
+        let refusal = (
+            StatusCode::FORBIDDEN,
+            [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+            "Cross-site POST form submissions are forbidden",
+        );
 
-        return Ok(finish(req.into_response(refusal), &app.page_csp));
+        return finish(private(refusal.into_response()), &app.page_csp);
     }
 
     // Everything under /admin but the sign-in itself needs a session.
@@ -107,45 +107,56 @@ pub async fn site(req: ServiceRequest, next: Next<impl MessageBody + 'static>) -
 
         if !session::signed_in(&app.config, &app.store, token.as_deref()) {
             let refusal = if safe(&method) {
-                HttpResponse::Found().insert_header((header::LOCATION, format!("{LOGIN}?weiter={}", encode_uri_component(&path)))).finish()
+                (StatusCode::FOUND, [(header::LOCATION, format!("{LOGIN}?weiter={}", encode_uri_component(&path)))]).into_response()
             } else {
-                HttpResponse::Unauthorized().content_type("text/plain; charset=utf-8").body("Nicht angemeldet")
+                (StatusCode::UNAUTHORIZED, [(header::CONTENT_TYPE, "text/plain; charset=utf-8")], "Nicht angemeldet").into_response()
             };
-            let mut res = req.into_response(refusal);
 
-            res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(cache_policy::PRIVATE_NO_STORE));
-
-            return Ok(finish(res, &app.page_csp));
+            return finish(private(refusal), &app.page_csp);
         }
     }
 
-    let mut res = next.call(req).await?.map_into_boxed_body();
+    let mut res = next.run(req).await;
 
     if !res.headers().contains_key(header::CACHE_CONTROL) {
         res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static(cache_policy::for_route(&path)));
     }
 
-    let storable = method == Method::GET && res.status() == StatusCode::OK && res.response().extensions().get::<PublicCache>().is_some();
+    let storable = method == Method::GET && res.status() == StatusCode::OK && res.extensions().get::<PublicCache>().is_some();
 
     if !storable {
-        return Ok(finish(res, &app.page_csp));
+        return finish(res, &app.page_csp);
     }
 
     // Kept as bytes: a hit is served with the headers stored on its miss.
-    let (req, response) = res.into_parts();
-    let status = response.status();
-    let headers = response.headers().clone();
-    let body = to_bytes(response.into_body()).await.map_err(|_| actix_web::error::ErrorInternalServerError("body"))?;
+    let (mut parts, body) = res.into_parts();
+    let Ok(bytes) = to_bytes(body, MAX_CACHED_BODY).await else {
+        return finish(StatusCode::INTERNAL_SERVER_ERROR.into_response(), &app.page_csp);
+    };
 
-    app.cache.put(&path, status, headers.clone(), body.clone());
+    app.cache.put(&path, parts.status, parts.headers.clone(), bytes.clone());
+    parts.headers.insert("x-route-cache", HeaderValue::from_static("MISS"));
 
-    let mut fresh = HttpResponse::build(status);
+    finish(Response::from_parts(parts, Body::from(bytes)), &app.page_csp)
+}
 
-    for (name, value) in headers.iter() {
-        fresh.append_header((name.clone(), value.clone()));
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn headers(pairs: &[(&'static str, &'static str)]) -> HeaderMap {
+        pairs.iter().map(|(k, v)| (header::HeaderName::from_static(k), HeaderValue::from_static(v))).collect()
     }
 
-    fresh.insert_header(("x-route-cache", "MISS"));
+    #[test]
+    fn refuses_writes_from_elsewhere() {
+        let site = "https://mens-circle.de";
 
-    Ok(finish(ServiceResponse::new(req, fresh.body(body)), &app.page_csp))
+        assert!(!cross_site_write(&Method::GET, &headers(&[]), site));
+        assert!(cross_site_write(&Method::POST, &headers(&[]), site), "no origin");
+        assert!(!cross_site_write(&Method::POST, &headers(&[("origin", "https://mens-circle.de")]), site));
+        assert!(!cross_site_write(&Method::POST, &headers(&[("origin", "http://127.0.0.1:4321"), ("host", "127.0.0.1:4321")]), site));
+        assert!(cross_site_write(&Method::POST, &headers(&[("origin", "https://evil.example"), ("host", "mens-circle.de")]), site));
+        assert!(cross_site_write(&Method::POST, &headers(&[("origin", "null"), ("host", "mens-circle.de")]), site));
+    }
 }
