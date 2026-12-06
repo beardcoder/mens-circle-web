@@ -1,6 +1,6 @@
 version: 2
 updates:
-  - package-ecosystem: 'bun'
+  - package-ecosystem: 'cargo'
     directory: '/'
     schedule:
       interval: 'weekly'
@@ -11,20 +11,17 @@ updates:
     labels:
       - 'dependencies'
     groups:
-      # Astro and its adapter come in their own PR: never auto-merged.
+      # The web framework comes in its own PR: never auto-merged.
       framework:
         patterns:
-          - 'astro'
-          - '@astrojs/*'
-          - '@igloczek/astro-bun-adapter'
+          - 'axum'
+          - 'axum-*'
+          - 'tower'
+          - 'hyper'
       minor-and-patch:
         update-types:
           - 'minor'
           - 'patch'
-    ignore:
-      # TS 7 breaks astro check and typescript-eslint.
-      - dependency-name: 'typescript'
-        update-types: ['version-update:semver-major']
 
   - package-ecosystem: 'github-actions'
     directory: '/'

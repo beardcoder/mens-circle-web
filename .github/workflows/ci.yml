@@ -13,55 +13,39 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  CARGO_TERM_COLOR: always
+  # Every build in CI has its stylesheet.
+  REQUIRE_CSS: '1'
+
 jobs:
   build:
-    name: Lint · Format · Types · Test · Build
+    name: Format · Lint · Test · Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          # The Docker image's minor (Dockerfile, BUN_IMAGE).
-          bun-version: 1.4.x
+      # The toolchain of the image's minor (Dockerfile, RUST_IMAGE).
+      - name: Set up Rust
+        run: rustup toolchain install 1.97 --profile minimal --component rustfmt,clippy && rustup default 1.97
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
 
-      - name: Lint (ESLint)
-        run: bun run lint
+      - name: Tailwind CLI
+        run: scripts/tailwind.sh
 
-      - name: Format check (Prettier)
-        run: bun run format:check
+      - name: Format check
+        run: cargo fmt --check
 
-      - name: Type check
-        run: bun run check
+      - name: Lint (Clippy)
+        run: cargo clippy --all-targets --locked -- -D warnings
 
+      # Unit tests and the in-process page checks (tests/): headers, CSP hashes, the
+      # cache, the registration without JavaScript, the back office, health.
       - name: Test
-        run: bun test
+        run: cargo test --locked
 
       - name: Build
-        run: bun run build
-
-      # The only checks against the built server: headers, CSP hashes, the cache,
-      # the registration without JavaScript, health.
-      - name: Production pages
-        run: bun --no-env-file scripts/check-public-pages.ts
-
-      - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
-
-      # Every page in Chromium, light and dark: no console or CSP errors, axe without
-      # serious or critical findings, menu, mode, calendar and all forms work.
-      - name: Browser
-        run: bun --no-env-file scripts/check-browser.ts
-
-      - name: Screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: browser-shots
-          path: dist/browser-shots/
-          if-no-files-found: ignore
+        run: cargo build --release --locked

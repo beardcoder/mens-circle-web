@@ -37,8 +37,34 @@ async fn stop_signal() {
     });
 }
 
+/// `mens-circle healthcheck`: the image's HEALTHCHECK without curl or wget. Exits 0
+/// when `/health` on this machine answers 200.
+fn healthcheck() -> ! {
+    use std::io::{Read, Write};
+
+    let port = std::env::var("PORT").unwrap_or_else(|_| "8090".into());
+    let ok = std::net::TcpStream::connect(("127.0.0.1", port.parse::<u16>().unwrap_or(8090)))
+        .and_then(|mut stream| {
+            stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+            stream.write_all(b"GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")?;
+
+            let mut head = [0u8; 12];
+
+            stream.read_exact(&mut head)?;
+
+            Ok(head.starts_with(b"HTTP/1.1 200"))
+        })
+        .unwrap_or(false);
+
+    std::process::exit(if ok { 0 } else { 1 })
+}
+
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("healthcheck") {
+        healthcheck();
+    }
+
     tracing_subscriber::fmt().with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"))).init();
 
     let app = App::from_env();
