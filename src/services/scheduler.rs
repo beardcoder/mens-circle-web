@@ -64,3 +64,31 @@ pub fn start_scheduler(app: AppState) {
         }
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+
+    fn at(iso: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(iso).unwrap().with_timezone(&Utc)
+    }
+
+    #[tokio::test]
+    async fn the_retention_runs_once_a_berlin_day_from_three() {
+        let (app, _) = App::for_tests(Config::for_tests());
+        let day = |app: &App| app.store.get_meta(RETENTION_KEY).unwrap();
+
+        // 02:30 in Berlin: not yet.
+        tick(&app, at("2026-11-24T01:30:00Z")).await;
+        assert_eq!(day(&app), None);
+        // 03:30 in Berlin: the pass runs and marks the day.
+        tick(&app, at("2026-11-24T02:30:00Z")).await;
+        assert_eq!(day(&app).as_deref(), Some("2026-11-24"));
+        // 00:30 the next Berlin day is before 03:00: still the old mark.
+        tick(&app, at("2026-11-24T23:30:00Z")).await;
+        assert_eq!(day(&app).as_deref(), Some("2026-11-24"));
+        tick(&app, at("2026-11-25T02:00:00Z")).await;
+        assert_eq!(day(&app).as_deref(), Some("2026-11-25"));
+    }
+}
