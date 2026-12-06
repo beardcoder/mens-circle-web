@@ -2,6 +2,8 @@
 //! the newsletter, the flyer and the scheduled passes. Views never import this.
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC};
 
+pub mod admin;
+pub mod admin_event;
 pub mod cancel_token;
 pub mod content;
 pub mod mailer;
