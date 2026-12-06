@@ -1,0 +1,424 @@
+/**
+ * The design system's tokens, variants, surfaces and the few rules Tailwind
+ * utilities cannot express. Rock, wide land, fire: stone and basalt as the
+ * grounds, each the other's text, moss for the land, one ember accent for the
+ * fire, the one thing to do and what is marked. Every other tone is mixed from
+ * these; every ground is flat: no gradient, no glow, no shadow. Titles in Big
+ * Shoulders Display (tall, condensed, heavy) beside Public Sans; straight edges,
+ * cut corners and diagonal section edges, thick rules instead of boxes.
+ * CLAUDE.md ("Design") describes the system.
+ */
+
+/* ── Variants ─────────────────────────────────────────────────────────────── */
+
+/* The mode toggle picks its label from the mode the boot script resolved. */
+@custom-variant dark (&:where([data-mode-resolved='dark'], [data-mode-resolved='dark'] *));
+
+/* Inside an open FAQ item (`AccordionItem`). */
+@custom-variant item-open (&:where(details[open] *));
+
+/* A device with a real pointer that hovers (a desktop): the only place a fixed bar
+   may blur what lies behind it, which is redrawn on every scroll frame. */
+@custom-variant hover-device (@media (hover: hover) and (pointer: fine));
+
+/* ── Tokens ───────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Only the system's own values: no default palette, fonts, sizes or radii. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --breakpoint-*: initial;
+
+  /* Breakpoints: `md` is the tablet, `lg` the desktop, `nav` the width from which
+     the header shows its links, `xl` the wide desktop. */
+  --breakpoint-sm: 36rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-nav: 68.75rem;
+  --breakpoint-xl: 80rem;
+
+  /* Colour roles, built from the primitives on :root (base layer below): a role
+     is a primitive or two of them mixed. `light-dark()` follows the page's
+     color-scheme; the dark ground re-declares the roles. */
+  --color-ground: light-dark(var(--p-paper), color-mix(in srgb, var(--p-ink) 70%, var(--p-char))); /* the page */
+  --color-ground-alt: light-dark(color-mix(in srgb, var(--p-ink) 5%, var(--p-paper)), color-mix(in srgb, var(--p-paper) 4%, var(--p-ink))); /* the stone band */
+  --color-surface: light-dark(var(--p-paper), color-mix(in srgb, var(--p-ink) 70%, var(--p-char))); /* the ground of the current block */
+  --color-fg: light-dark(var(--p-ink), var(--p-paper));
+  --color-fg-soft: light-dark(color-mix(in srgb, var(--p-ink) 90%, var(--p-paper)), color-mix(in srgb, var(--p-paper) 90%, var(--p-ink))); /* running text */
+  --color-fg-muted: light-dark(
+    color-mix(in srgb, var(--p-ink) 72%, var(--p-paper)),
+    color-mix(in srgb, var(--p-paper) 68%, var(--p-ink))
+  ); /* notes, captions */
+  /* The ember, the same on every ground: the fire, the one thing to do, numerals,
+     strike marks, the focus ring. Large or drawn only (3:1); never small text. */
+  --color-accent: var(--p-accent);
+  --color-accent-strong: color-mix(in srgb, var(--p-accent) 88%, var(--p-paper)); /* a lighter ember under the pointer */
+  --color-on-accent: var(--p-char); /* the label on the ember: deeper than ink, which reads only 4.2:1 there */
+  /* A text link: the ember deepened until it reads as small text. */
+  --color-link: light-dark(color-mix(in srgb, var(--p-accent) 66%, var(--p-ink)), color-mix(in srgb, var(--p-accent) 62%, var(--p-paper)));
+  /* Lines: `line` parts things quietly; `line-bold` is the thick rule and the
+     outline of a control (3:1). */
+  --color-line: light-dark(color-mix(in srgb, var(--p-ink) 18%, transparent), color-mix(in srgb, var(--p-paper) 16%, transparent));
+  --color-line-strong: light-dark(color-mix(in srgb, var(--p-ink) 32%, transparent), color-mix(in srgb, var(--p-paper) 30%, transparent));
+  --color-line-bold: light-dark(var(--p-ink), var(--p-paper));
+  --color-moss: light-dark(var(--p-moss), color-mix(in srgb, var(--p-moss) 70%, var(--p-paper))); /* the land in drawings, quiet lines on the dark ground */
+  --color-overlay: color-mix(in srgb, var(--p-char) 70%, transparent); /* behind a dialog */
+  /* A refusal, always with words and a mark: the ember, deepened. */
+  --color-danger: light-dark(color-mix(in srgb, var(--p-accent) 60%, var(--p-ink)), color-mix(in srgb, var(--p-accent) 50%, var(--p-paper)));
+  --color-paper: var(--p-paper); /* the light text over the dark opening, where the bar lies on it */
+
+  /* Fonts — loaded by the Astro Fonts API (astro.config.mjs). */
+  --font-sans: var(--font-public-sans);
+  --font-display: var(--font-big-shoulders); /* Big Shoulders Display, variable: 800 for titles, 900 for the opening */
+
+  /* Type scale. Small sizes for labels and data, the reading size, then the
+     titles by role: `sub` (subheadings), `section` (section titles), `page` (a
+     sub-page's title), `hero` (the home statement, upper case) and `poster` (one
+     line across the window). Titles are Big Shoulders Display 800, a tall,
+     condensed face, so its sizes run large and its lines tight. */
+  --text-xs: 0.8125rem; /* 13px: the small print */
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem; /* 15px: labels, hints, captions */
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem; /* 16px: controls, data */
+  --text-base--line-height: 1.5;
+  --text-md: 1.125rem; /* 18px: running text */
+  --text-md--line-height: 1.55;
+  --text-lg: clamp(1.25rem, 1.15rem + 0.4vw, 1.375rem); /* 20–22px: a lead */
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.25rem; /* 20px: FAQ questions, data values */
+  --text-xl--line-height: 1.25;
+  --text-quote: clamp(1.75rem, 1.2rem + 2.2vw, 3rem); /* 28–48px: one short quote */
+  --text-quote--line-height: 1.02;
+  --text-sub: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem); /* 28–40px */
+  --text-sub--line-height: 1;
+  --text-section: clamp(2.6rem, 1.4rem + 4.8vw, 5.5rem); /* 42–88px: a section's title */
+  --text-section--line-height: 0.92;
+  --text-page: clamp(2.6rem, 1.3rem + 5.6vw, 5.25rem); /* 42–84px: a sub-page's title */
+  --text-page--line-height: 1;
+  --text-hero: clamp(3.4rem, 0.8rem + 10.4vw, 11rem); /* 54–176px: the home statement, upper case */
+  --text-hero--line-height: 1.04;
+  --text-index: clamp(5rem, 2rem + 11vw, 15rem); /* 80–240px: a numeral, a step or a letter */
+  --text-index--line-height: 0.8;
+  --text-poster: clamp(2.75rem, 0.5rem + 10.5vw, 12.5rem); /* 44–200px: one line across the window */
+  --text-poster--line-height: 0.9;
+
+  /* Space. `section` the vertical space of a section, `band` that of a compact
+     band, `group` from an explanation to the module after it, `grid` the column
+     gap, `gutter` the content's edge from the window (the same in every section),
+     `card` the padding of a card or a dialog, `panel` that of the registration
+     panel. Values per width on :root below. */
+  --spacing-section: var(--space-section);
+  --spacing-band: var(--space-band);
+  --spacing-group: var(--space-group);
+  --spacing-grid: var(--space-grid);
+  --spacing-gutter: var(--space-gutter);
+  --spacing-card: var(--space-card);
+  --spacing-panel: var(--space-panel);
+  --spacing-header: 4.5rem; /* the fixed bar, 72px */
+  --spacing-clearance: 6rem; /* the bar plus air, for anchors and sticky columns */
+
+  /* 1280px of content between the side margins: every section, the header and the
+     footer share these edges. `--edge` (on :root) is the distance from the content
+     to the window's edge, for what breaks out. */
+  --container-page: calc(80rem + 2 * var(--space-gutter));
+  --container-form: 42rem; /* a form's column */
+  --container-column: 45rem; /* a reading column (legal pages, essays) */
+  --container-measure: 38rem; /* a line of running text, ~62 characters */
+
+  /* Straight edges: no radius anywhere. What you press and the photographs are
+     cut at one corner instead (`cut` and `cut-lg` below). */
+  --radius-none: 0; /* the one radius */
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* For what leaves: a slow start, then away (the page a transition leaves behind). */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.4, 1);
+  /* For fading in: a gentle start, so the fade is seen, then a long settle. */
+  --ease-fade: cubic-bezier(0.33, 0, 0.2, 1);
+  /* Motion's spring without overshoot (bounce 0), sampled into CSS for what moves
+     without a script: the opening and the page transitions. A shape only; each use
+     sets its duration (sampled at visualDuration 1.1 s, 1.74 s to rest). */
+  --ease-spring: linear(
+    0,
+    0.0475,
+    0.1524,
+    0.2772,
+    0.4014,
+    0.5146,
+    0.6128,
+    0.695,
+    0.7622,
+    0.8161,
+    0.8588,
+    0.8923,
+    0.9182,
+    0.9382,
+    0.9535,
+    0.9651,
+    0.9739,
+    0.9806,
+    0.9855,
+    0.9893,
+    0.9921,
+    0.9941,
+    0.9957,
+    0.9968,
+    1
+  );
+  /* A softer spring (sampled at visualDuration 1.6 s): the photo and the ring. */
+  --ease-spring-slow: linear(
+    0,
+    0.0432,
+    0.1402,
+    0.2575,
+    0.3764,
+    0.4867,
+    0.584,
+    0.667,
+    0.7361,
+    0.7925,
+    0.838,
+    0.8743,
+    0.9029,
+    0.9254,
+    0.9428,
+    0.9564,
+    0.9668,
+    0.9748,
+    0.9809,
+    0.9856,
+    0.9892,
+    0.9918,
+    0.9939,
+    0.9954,
+    1
+  );
+
+  /* Short CSS animations: what opens or replaces itself rises in (the phone menu's
+     links, the registration form), a placeholder pulses while it loads. */
+  --animate-rise: rise 240ms var(--ease-out) both;
+  --animate-skeleton: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* A short rise into place (`animate-rise`). `translate` and `opacity` only, which
+   the compositor runs. Kept here, outside @theme, so it is always emitted. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+}
+
+/* ── Surfaces ─────────────────────────────────────────────────────────────── */
+
+/* A ground re-declares the colour roles, so text, lines, buttons, focus rings
+   and form controls inside follow it. */
+
+/* The quiet band: information that belongs together (the facts, the dates). */
+@utility surface-alt {
+  --color-surface: var(--color-ground-alt);
+  color: var(--color-fg);
+  background-color: var(--color-surface);
+}
+
+/* The dark ground, ink in both modes: the opening, the agreements, the voices, the
+   registration, the menu and the footer. Flat. It re-declares the roles with
+   their dark values (a role on :root is resolved there, so `color-scheme` alone
+   would not turn it; tests/contrast.test.ts holds the two equal). */
+@utility surface-dark {
+  --color-surface: var(--p-ink);
+  --color-fg: var(--p-paper);
+  --color-fg-soft: color-mix(in srgb, var(--p-paper) 90%, var(--p-ink));
+  --color-fg-muted: color-mix(in srgb, var(--p-paper) 68%, var(--p-ink));
+  --color-link: color-mix(in srgb, var(--p-accent) 62%, var(--p-paper));
+  --color-line: color-mix(in srgb, var(--p-paper) 16%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--p-paper) 30%, transparent);
+  --color-line-bold: var(--p-paper);
+  --color-moss: color-mix(in srgb, var(--p-moss) 70%, var(--p-paper));
+  --color-danger: color-mix(in srgb, var(--p-accent) 50%, var(--p-paper));
+  color-scheme: dark;
+  color: var(--color-fg);
+  background-color: var(--color-surface);
+}
+
+/* Cut corners: buttons at 0.7rem, photographs and slabs at 2.5rem. */
+@utility cut {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.7rem), calc(100% - 0.7rem) 100%, 0 100%);
+}
+
+@utility cut-lg {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2.5rem), calc(100% - 2.5rem) 100%, 0 100%);
+}
+
+/* Diagonal section edges: the section climbs over the one before it. Its own
+   space (`py-section`) starts below the edge. */
+@utility cut-up {
+  clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+  margin-top: calc(var(--cut) * -1);
+  padding-top: calc(var(--cut) + var(--spacing-section));
+}
+
+@utility cut-down {
+  clip-path: polygon(0 0, 100% var(--cut), 100% 100%, 0 100%);
+  margin-top: calc(var(--cut) * -1);
+  padding-top: calc(var(--cut) + var(--spacing-section));
+}
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+
+@layer base {
+  :root {
+    /* `data-mode` absent follows the OS; "light"/"dark" pins it (Layout.astro). */
+    color-scheme: light dark;
+
+    /* The primitives. Stone (paper) and basalt (ink) are the two grounds and each
+       other's text; char is the deepest basalt (the label on the ember, the dark
+       mode's page); moss is the land; the ember is the fire. Nothing else has a
+       hex: every other tone is mixed from these (the roles in @theme). Every text
+       pair is ≥ 4.5:1, every control line and the ember ≥ 3:1
+       (tests/contrast.test.ts). */
+    --p-paper: #efece6;
+    --p-ink: #1a1d1c;
+    --p-char: #0b0d0c;
+    --p-moss: #3b4a3a;
+    --p-accent: #e2491b;
+
+    /* The height of a diagonal section edge. */
+    --cut: clamp(1.25rem, 4vw, 4.5rem);
+    /* From the content's edge to the window's, for what breaks out. */
+    --edge: max(var(--space-gutter), calc((100vw - 80rem) / 2));
+
+    /* Space per width. Sections 56px on phones, 128px on the desktop: wide and
+       open. */
+    --space-gutter: 1.25rem;
+    --space-section: 3.5rem;
+    --space-band: 3rem;
+    --space-group: 2.5rem;
+    --space-grid: 2rem;
+    --space-card: 1.5rem;
+    --space-panel: 1.5rem;
+
+    @media (width >= 48rem) {
+      --space-gutter: 2.5rem;
+      --space-section: 6rem;
+      --space-band: 4rem;
+      --space-group: 3rem;
+      --space-grid: 3rem;
+      --space-card: 2rem;
+      --space-panel: 2rem;
+    }
+
+    @media (width >= 64rem) {
+      --space-gutter: 4rem;
+      --space-section: 8rem;
+      --space-band: 5rem;
+      --space-group: 4rem;
+    }
+
+    @media (width >= 80rem) {
+      --space-gutter: 5rem;
+    }
+  }
+
+  :root[data-mode='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-mode='dark'] {
+    color-scheme: dark;
+  }
+
+  /* The page holds still behind the open phone menu (Header.astro sets the flag once
+     on open and close, never while the page moves; no `:has()` on the root). */
+  :root[data-menu-open] {
+    overflow: hidden;
+  }
+
+  html {
+    /* Anchors clear the fixed bar. */
+    scroll-padding-top: var(--spacing-clearance);
+    scrollbar-gutter: stable;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    min-block-size: 100dvh;
+    overflow-x: clip;
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    line-height: 1.55;
+    color: var(--color-fg);
+    background-color: var(--color-ground);
+    font-kerning: normal;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Titles in Big Shoulders Display 800, tight; sizes come from the components.
+     Plain selectors, not :where(): preflight's `font-weight: inherit` on headings
+     has element specificity and would win over a zero-specificity rule. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: 0.005em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Drop the tap delay on controls. */
+  :where(button, summary, [role='button']) {
+    touch-action: manipulation;
+  }
+
+  :where(button:not(:disabled), summary, [role='button']) {
+    cursor: pointer;
+  }
+
+  /* The focus ring: the accent, offset, on every ground. */
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+  }
+
+  /* The reduced-motion floor: whatever a component sets, nothing moves. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
