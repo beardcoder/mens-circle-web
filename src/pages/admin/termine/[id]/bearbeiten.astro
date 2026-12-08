@@ -1,7 +1,8 @@
 ---
 import { actions, isInputError } from 'astro:actions'
 
-import { eventFormValues, firstErrors, noteOf, typedValues } from '@lib/server/admin'
+import { firstErrors, noteOf, typedValues } from '@lib/server/admin'
+import { eventFormValues } from '@lib/server/forms/events'
 import { eventStore } from '@lib/server/stores'
 import { formatDateLong } from '@lib/shared/time'
 import { button } from '@lib/ui'
@@ -16,7 +17,7 @@ const event = eventStore.byId(Astro.params.id ?? '')
 if (!event) return Astro.redirect('/admin/termine', 302)
 
 /** Only a refusal renders here after a POST (a saved evening redirects to its page). */
-const refused = Astro.getActionResult(actions.admin.event.update)?.error
+const refused = Astro.getActionResult(actions.event.update)?.error
 const values = refused ? typedValues(await Astro.request.formData()) : eventFormValues(event)
 const errors = isInputError(refused) ? firstErrors(refused.fields) : {}
 ---
@@ -29,12 +30,12 @@ const errors = isInputError(refused) ? firstErrors(refused.fields) : {}
 >
   <h1 class="text-sub text-fg">Termin bearbeiten</h1>
   <div class="mt-8">
-    <EventForm action={actions.admin.event.update.toString()} id={event.id} values={values} errors={errors} submit="Speichern" />
+    <EventForm action={actions.event.update.toString()} id={event.id} values={values} errors={errors} submit="Speichern" />
   </div>
 
   <details class="mt-group max-w-form border-t-2 border-line-bold pt-4">
     <summary class="min-h-11 text-base font-bold text-danger">Termin löschen …</summary>
-    <form method="post" action={actions.admin.event.remove} class="mt-3 grid gap-4">
+    <form method="post" action={actions.event.remove} class="mt-3 grid gap-4">
       <input type="hidden" name="id" value={event.id} />
       <p class="text-md text-fg-soft">
         Der Termin verschwindet mit {event.seats_taken === 1 ? 'seiner einen Anmeldung' : `seinen ${event.seats_taken} Anmeldungen`} und allen Nachrichten. Das

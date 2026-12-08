@@ -38,10 +38,10 @@ async function checkCancelLink(origin: string): Promise<void> {
   assert.equal(page.headers.get('referrer-policy'), 'no-referrer')
   assert.match(await page.text(), /Anmeldung absagen\?/)
 
-  assert.match(await fetch(`${origin}${link.pathname}${link.search}`).then((r) => r.text()), /action="\?_action=cancelRegistration"/)
+  assert.match(await fetch(`${origin}${link.pathname}${link.search}`).then((r) => r.text()), /action="\?_action=registration.cancelByLink"/)
 
   const post = () =>
-    fetch(`${origin}/anmeldung/absagen?_action=cancelRegistration`, {
+    fetch(`${origin}/anmeldung/absagen?_action=registration.cancelByLink`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
       body: new URLSearchParams({ token: link.searchParams.get('token')! }),
@@ -164,11 +164,11 @@ async function checkSecurity(origin: string, path: string): Promise<void> {
 async function checkRegistration(origin: string, eventId: string): Promise<void> {
   const page = await readPage(origin, '/event/testabend')
 
-  assert.match(page, /<form id="register" method="post" action="\?_action=register"/)
+  assert.match(page, /<form id="register" method="post" action="\?_action=registration\.register"/)
   assert.match(page, /Über den Link in der Mail kannst du bei Bedarf absagen\./)
 
   const post = (body: Record<string, string>) =>
-    fetch(`${origin}/event/testabend?_action=register`, {
+    fetch(`${origin}/event/testabend?_action=registration.register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
       body: new URLSearchParams(body),
@@ -211,13 +211,14 @@ async function checkAdmin(origin: string): Promise<void> {
     body: new URLSearchParams(body),
   })
 
-  /** A back-office action, posted as its form does from the page at `path`. */
+  /** A host action (`<type>.<name>`), posted as its form does from the page at `path`. */
   const act = (path: string, action: string, body: Record<string, string>, cookie = '') =>
-    fetch(`${origin}${path}${path.includes('?') ? '&' : '?'}_action=admin.${action}`, form(body, cookie))
+    fetch(`${origin}${path}${path.includes('?') ? '&' : '?'}_action=${action}`, form(body, cookie))
 
   assert.equal((await act('/admin/termine/open', 'event.unpublish', { id: 'open' })).status, 401, 'no write without a session')
   assert.equal((await act('/admin/login', 'event.unpublish', { id: 'open' })).status, 401, 'nor from the sign-in page')
-  assert.equal((await fetch(`${origin}/_actions/admin.event.unpublish`, form({ id: 'open' }))).status, 404, 'never over /_actions')
+  assert.equal((await fetch(`${origin}/_actions/event.unpublish`, form({ id: 'open' }))).status, 404, 'never over /_actions')
+  assert.equal((await act('/event', 'event.unpublish', { id: 'open' })).status, 404, 'nor from a public page')
   assert.equal((await act('/admin/login', 'session.signIn', { password: 'wrong-password' })).status, 401)
 
   const login = await act('/admin/login?weiter=%2Fadmin%2Ftermine', 'session.signIn', { password: ADMIN_PASSWORD })
@@ -240,7 +241,7 @@ async function checkAdmin(origin: string): Promise<void> {
   assert.match(overviewHtml, /noindex/)
   assert.match(overviewHtml, /Nächster Abend/)
   assert.match(overviewHtml, /PRIVATE EVENT|1\. März 2099/, 'drafts are listed for the host')
-  assert.match(overviewHtml, /action="\?_action=admin\.session\.signOut"/)
+  assert.match(overviewHtml, /action="\?_action=session\.signOut"/)
 
   // A new evening: prefilled from the latest one; a refusal keeps what was typed; created as a draft, then published.
   const blank = await get('/admin/termine/neu').then((r) => r.text())
@@ -284,9 +285,9 @@ async function checkAdmin(origin: string): Promise<void> {
 
   // Voices: publishing the waiting one puts it on the home page at once.
   assert.match(await get('/admin/stimmen').then((r) => r.text()), /PRIVATE QUOTE/)
-  assert.match((await act('/admin/stimmen', 'voice.publish', { id: 'hidden' }, cookie)).headers.get('location') ?? '', /ok=published-voice/)
+  assert.match((await act('/admin/stimmen', 'testimonial.publish', { id: 'hidden' }, cookie)).headers.get('location') ?? '', /ok=published-voice/)
   assert.match(await fetch(origin).then((r) => r.text()), /PRIVATE QUOTE/)
-  assert.equal((await act('/admin/stimmen', 'voice.unpublish', { id: 'hidden' }, cookie)).status, 303)
+  assert.equal((await act('/admin/stimmen', 'testimonial.unpublish', { id: 'hidden' }, cookie)).status, 303)
 
   // Deleting the evening takes its list along; signing out closes the door.
   assert.equal((await act(`${eventPath}/bearbeiten`, 'event.remove', { id: eventId }, cookie)).status, 303)
@@ -461,7 +462,7 @@ try {
 
     assert.equal(retired.status, 301)
     assert.equal(new URL(retired.headers.get('location') ?? '', origin).pathname, '/')
-    const crossSite = await fetch(`${origin}/_actions/register`, {
+    const crossSite = await fetch(`${origin}/_actions/registration.register`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -472,7 +473,7 @@ try {
     })
 
     assert.equal(crossSite.status, 403)
-    const sameSite = await fetch(`${origin}/_actions/register`, {
+    const sameSite = await fetch(`${origin}/_actions/registration.register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
       body: '',

@@ -18,7 +18,7 @@ const person = participantStore.byId(Astro.params.id ?? '')
 if (!person) return Astro.redirect('/admin/teilnehmer', 302)
 
 /** Only a refusal renders here after a POST; an address taken by someone else is the address field's error. */
-const refused = Astro.getActionResult(actions.admin.person.update)?.error
+const refused = Astro.getActionResult(actions.participant.update)?.error
 const values: Values = refused
   ? typedValues(await Astro.request.formData())
   : { first_name: person.first_name, last_name: person.last_name, email: person.email, phone: person.phone }
@@ -86,7 +86,7 @@ const input = (name: string) => ({
       <h2 id="data-title" class="border-b-2 border-line-bold pb-2 font-display text-xl font-extrabold text-fg">
         Angaben
       </h2>
-      <form method="post" action={actions.admin.person.update} class="mt-4 grid gap-4" novalidate>
+      <form method="post" action={actions.participant.update} class="mt-4 grid gap-4" novalidate>
         <input type="hidden" name="id" value={person.id} />
         <Field for="person-first_name" label="Vorname" errorId="person-first_name-error" error={errors.first_name}>
           <input type="text" required maxlength="100" {...input('first_name')} />
@@ -107,7 +107,7 @@ const input = (name: string) => ({
 
       <details class="mt-8 border-t-2 border-line-bold pt-4">
         <summary class="min-h-11 text-base font-bold text-danger">Person löschen …</summary>
-        <form method="post" action={actions.admin.person.remove} class="mt-2 grid gap-3">
+        <form method="post" action={actions.participant.remove} class="mt-2 grid gap-3">
           <input type="hidden" name="id" value={person.id} />
           <p class="text-base text-fg-soft">Löscht alle Angaben und jede Anmeldung dieser Person, auch für kommende Abende. Niemand wird benachrichtigt.</p>
           <button type="submit" class:list={[button({ variant: 'secondary', size: 'sm' }), 'w-fit']}>

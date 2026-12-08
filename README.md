@@ -4,7 +4,7 @@ Website for the Männerkreis. Astro 7 on the Bun runtime with its own back offic
 (`/admin`): events, registrations, people and voices live in one SQLite file
 (drizzle-orm on `bun:sqlite`, one store per table in `src/lib/server/stores/`,
 migrations in `drizzle/`), the admin is server-rendered Astro pages whose forms post to
-Astro Actions (`src/actions/admin.ts`), built from the site's own components, and the site sends its mails itself over SMTP (confirmation, reminder, the
+Astro Actions (`src/actions/`, one file per type), built from the site's own components, and the site sends its mails itself over SMTP (confirmation, reminder, the
 host's messages to an evening). The newsletter list lives in an external listmonk. One
 Bun process serves everything through `@igloczek/astro-bun-adapter` on Bun's native HTTP
 server (`server.ts`); one Docker image, deployed with Coolify.

@@ -11,6 +11,7 @@ import { config } from './config'
 import { eventReminder } from './mail'
 import { deliver } from './mailer'
 import { candidateDays, reminderDue } from './reminder-window'
+import { personOf } from './registration'
 import { eventStore, registrationStore } from './stores'
 
 /** One idempotent pass: every seat of a published event in its reminder window that has none yet. */
@@ -27,9 +28,7 @@ export async function runReminders(now: Date = new Date()): Promise<number> {
       if (!holdsASeat(registration.status) || registration.reminder_sent_at) continue
 
       const cancelUrl = await cancelUrlFor(registration.id, event.event_date)
-      const person = { firstName: registration.first_name, lastName: registration.last_name, email: registration.email, phone: registration.phone }
-
-      if (!(await deliver(eventReminder(event, person, kind === 'today', cancelUrl)))) continue
+      if (!(await deliver(eventReminder(event, personOf(registration), kind === 'today', cancelUrl)))) continue
 
       registrationStore.stamp(registration.id, 'reminder_sent_at', now.toISOString())
       sent++

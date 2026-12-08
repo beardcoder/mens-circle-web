@@ -7,8 +7,16 @@
  * instead of clearing the form.
  */
 
-/** The actions these forms call; each takes the form's `FormData`. */
-type FormAction = 'subscribeNewsletter' | 'submitTestimonial' | 'register'
+type Actions = (typeof import('astro:actions'))['actions']
+
+/** Each public form (`data-form`) and the action it calls with its `FormData`. */
+const ACTIONS = {
+  register: (actions: Actions) => actions.registration.register,
+  testimonial: (actions: Actions) => actions.testimonial.submit,
+  newsletter: (actions: Actions) => actions.newsletter.subscribe,
+}
+
+type FormName = keyof typeof ACTIONS
 
 type Outcome = { message: string; fields: Record<string, string> } | { error: string; fields: Record<string, string> }
 
@@ -20,10 +28,10 @@ let client: Promise<typeof import('astro:actions')> | undefined
 const loadActions = () => (client ??= import('astro:actions'))
 
 /** Calls the action; field messages by name, or a failure that never leaks an internal error. */
-async function send(name: FormAction, body: FormData): Promise<Outcome> {
+async function send(name: FormName, body: FormData): Promise<Outcome> {
   try {
     const { actions, isInputError } = await loadActions()
-    const { data, error } = await actions[name](body)
+    const { data, error } = await ACTIONS[name](actions)(body)
 
     if (data) return { message: data.message, fields: {} }
 
@@ -47,7 +55,7 @@ function trackEvent(eventName: string, eventData?: Record<string, string>): void
   }
 }
 
-function enhance(form: HTMLFormElement, action: FormAction): void {
+function enhance(form: HTMLFormElement, name: FormName): void {
   // Taken over only now, not in the markup: before this runs, a static
   // `novalidate` would let an empty submit through as a native GET.
   form.noValidate = true
@@ -116,7 +124,7 @@ function enhance(form: HTMLFormElement, action: FormAction): void {
 
     say(null)
     setBusy(true)
-    const outcome = await send(action, body)
+    const outcome = await send(name, body)
 
     setBusy(false)
     errors = outcome.fields
@@ -152,6 +160,6 @@ function enhance(form: HTMLFormElement, action: FormAction): void {
 }
 
 /** Wire every `form[data-form="<name>"]` on the page to its action. */
-export function enhanceForms(name: string, action: FormAction): void {
-  for (const form of document.querySelectorAll<HTMLFormElement>(`form[data-form="${name}"]`)) enhance(form, action)
+export function enhanceForms(name: FormName): void {
+  for (const form of document.querySelectorAll<HTMLFormElement>(`form[data-form="${name}"]`)) enhance(form, name)
 }

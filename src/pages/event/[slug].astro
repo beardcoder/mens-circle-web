@@ -28,7 +28,7 @@ if (!event) {
 }
 
 // The registration posted without JavaScript: answer on this page, never from or into the cache.
-const posted = Astro.getActionResult(actions.register)
+const posted = Astro.getActionResult(actions.registration.register)
 let values: Record<string, string> = {}
 
 if (posted) {

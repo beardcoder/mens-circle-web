@@ -2,6 +2,7 @@ import { getActionContext, isInputError } from 'astro:actions'
 import { defineMiddleware } from 'astro:middleware'
 import type { APIContext } from 'astro'
 
+import type { Done } from './actions/guards'
 import { cacheControlForRoute } from '@lib/cache-policy'
 import { CHECK_FIELDS } from '@lib/server/admin'
 import { startScheduler } from '@lib/server/scheduler'
@@ -49,23 +50,21 @@ const LOGIN = '/admin/login'
 const PRIVATE = { 'Cache-Control': 'private, no-store' }
 
 /**
- * Runs a back-office action (`actions.admin.*`, `src/actions/admin.ts`): only as a
- * plain form on a page under `/admin`, never over `/_actions`. A write that went
- * through redirects to the page it names with its note (POST, redirect, GET); a
- * refused one renders the page it was posted from again, with the message
+ * Runs an action posted as a form from a page under `/admin` (the host's actions,
+ * `host()` in `src/actions/guards.ts`, which also refuses them anywhere else). A write
+ * that went through redirects to the page it names with its note (POST, redirect,
+ * GET); a refused one renders the page it was posted from again, with the message
  * (`locals.actionError`) and, for its fields, `Astro.getActionResult()`.
  */
-const runAdminAction = async (context: APIContext): Promise<Response | undefined> => {
+const runBackOfficeAction = async (context: APIContext): Promise<Response | undefined> => {
   const { action, setActionResult, serializeActionResult } = getActionContext(context)
 
-  if (!action?.name.startsWith('admin.')) return undefined
-
-  if (action.calledFrom !== 'form' || !ADMIN.test(context.url.pathname)) return new Response('Not found', { status: 404, headers: PRIVATE })
+  if (action?.calledFrom !== 'form' || !ADMIN.test(context.url.pathname)) return undefined
 
   const result = await action.handler()
 
   if (!result.error) {
-    const { to, ok } = result.data as { to: string; ok: string }
+    const { to, ok } = result.data as Done
 
     return withCacheControl(context.redirect(ok ? `${to}?ok=${ok}` : to, 303), PRIVATE['Cache-Control'])
   }
@@ -103,7 +102,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return withCacheControl(context.redirect(`${LOGIN}?weiter=${encodeURIComponent(pathname)}`, 302), PRIVATE['Cache-Control'])
   }
 
-  const answered = await runAdminAction(context)
+  const answered = await runBackOfficeAction(context)
 
   if (answered) return answered
 

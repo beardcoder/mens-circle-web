@@ -95,7 +95,7 @@ const field = (name: string) => ({
       <form
         id={id}
         method="post"
-        action={actions.register}
+        action={actions.registration.register}
         autocomplete="on"
         data-form="register"
         data-on-success="replace"
@@ -174,7 +174,7 @@ const field = (name: string) => ({
   import { enhanceForms } from '@lib/form'
   import { freeSeatLabel, seatSlots } from '@lib/shared/seats'
 
-  enhanceForms('register', 'register')
+  enhanceForms('register')
 
   /**
    * The moment someone has joined: his chair is taken. The next free slot of the

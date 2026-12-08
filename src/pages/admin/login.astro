@@ -15,8 +15,8 @@ const target = safeTarget(Astro.url.searchParams.get('weiter'))
 if (signedIn(Astro.cookies)) return Astro.redirect(target, 302)
 
 /** `weiter` stays in the address, so a wrong password keeps it for the next try. */
-const signInPath = `${actions.admin.session.signIn}&weiter=${encodeURIComponent(target)}`
-const error = Astro.getActionResult(actions.admin.session.signIn)?.error?.message ?? ''
+const signInPath = `${actions.session.signIn}&weiter=${encodeURIComponent(target)}`
+const error = Astro.getActionResult(actions.session.signIn)?.error?.message ?? ''
 ---
 
 <AdminLayout title="Anmelden" bare>

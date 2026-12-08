@@ -1,26 +1,17 @@
 /**
- * What happens to a registration: the public sign-up and the cancel link, and what
- * the host does in the back office (seat someone by hand, cancel, send the
- * confirmation again, write to everyone on the list). The database work is in
- * the stores; here it meets the mails. A mail that fails is logged and never undoes
- * what caused it.
+ * What happens to a registration beyond its row: the public sign-up and the cancel
+ * link, the host seating someone by hand, and the confirmation mail. Writes
+ * `registrationStore` (and through it `participants`), reads `eventStore`; here the
+ * database work meets the mails. A mail that fails is logged and never undoes what
+ * caused it.
  */
 import type { EventRecord } from '../shared/event-row'
 import { holdsASeat } from '../shared/event-row'
 import { cancelUrlFor, readCancelToken } from './cancel-token'
-import { adminNotification, eventMessage, registrationConfirmation } from './mail'
+import { adminNotification, registrationConfirmation } from './mail'
 import { deliver } from './mailer'
-import { eventStore, messageStore, type Person, type RegistrationRecord, registrationStore } from './stores'
-
-/** A refusal worded for whoever asked, with its HTTP status. */
-export class Refusal extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message)
-  }
-}
+import { Refusal } from './refusal'
+import { eventStore, type Person, type RegistrationRecord, registrationStore } from './stores'
 
 export interface RegistrationInput {
   event_id: string
@@ -32,7 +23,8 @@ export interface RegistrationInput {
 
 export const confirmationMessage = (firstName: string): string => `Dein Platz ist reserviert, ${firstName}. Die Bestätigung kommt per E-Mail.`
 
-const personOf = (registration: RegistrationRecord): Person => ({
+/** The person behind a registration, as the mails address him. */
+export const personOf = (registration: RegistrationRecord): Person => ({
   firstName: registration.first_name,
   lastName: registration.last_name,
   email: registration.email,
@@ -106,25 +98,4 @@ export async function seatByHand(eventId: string, person: Person, notify: boolea
   if (notify) await sendConfirmation(event, seat.registration)
 
   return 'seated'
-}
-
-/** The host's message to everyone who holds a seat; each mail carries the recipient's own cancel link. */
-export async function sendEventMessage(eventId: string, subject: string, body: string): Promise<{ sent: number; failed: number }> {
-  const event = eventStore.byId(eventId)
-
-  if (!event) return { sent: 0, failed: 0 }
-
-  let sent = 0
-  let failed = 0
-
-  for (const registration of registrationStore.ofEvent(eventId).filter((r) => holdsASeat(r.status))) {
-    const cancelUrl = event.is_past ? '' : await cancelUrlFor(registration.id, event.event_date)
-
-    if (await deliver(eventMessage(event, personOf(registration), subject, body, cancelUrl))) sent++
-    else failed++
-  }
-
-  messageStore.log(eventId, { subject, body, recipients: sent, failed })
-
-  return { sent, failed }
 }

@@ -10,7 +10,7 @@ const allowedDomains = config.security?.allowedDomains ?? []
 
 /** What Astro does per request: build the URL from the (plain HTTP) request, then let the forwarded headers correct it if `allowedDomains` permits. */
 function rejects(host: string, headers: Record<string, string>, domains: typeof allowedDomains = allowedDomains): boolean {
-  const request = new Request(`http://${host}/_actions/register`, {
+  const request = new Request(`http://${host}/_actions/registration.register`, {
     method: 'POST',
     headers: { 'content-type': 'multipart/form-data; boundary=x', ...headers },
     body: 'x',

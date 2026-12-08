@@ -10,7 +10,7 @@ test('nothing that carries live or signed-in state may be stored', () => {
     '/admin/login',
     '/admin/termine/abc/teilnehmer.csv',
     '/_server-islands/Testimonials',
-    '/_actions/register',
+    '/_actions/registration.register',
     '/anmeldung/absagen',
   ]) {
     expect(cacheControlForRoute(pathname)).toBe('private, no-store')

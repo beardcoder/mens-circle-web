@@ -15,7 +15,7 @@ import Layout from '../../layouts/Layout.astro'
 /**
  * The signed cancel link from the participant mails. GET only shows what would be
  * cancelled (mail scanners open links); the button posts the token to the
- * `cancelRegistration` action, and this page shows its answer. Private:
+ * `registration.cancelByLink` action, and this page shows its answer. Private:
  * never cached, never indexed, and the token is not sent on as a referrer.
  */
 type State = 'confirm' | 'done' | 'already' | 'invalid' | 'limited'
@@ -23,7 +23,7 @@ type State = 'confirm' | 'done' | 'already' | 'invalid' | 'limited'
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 Astro.response.headers.set('Referrer-Policy', 'no-referrer')
 
-const answer = Astro.getActionResult(actions.cancelRegistration)
+const answer = Astro.getActionResult(actions.registration.cancelByLink)
 const token = answer ? String((await Astro.request.formData()).get('token') ?? '') : (Astro.url.searchParams.get('token') ?? '')
 
 /** The registration the token names, with its event; null when either is gone. */
@@ -89,7 +89,7 @@ const titles: Record<State, string> = {
       {state === 'limited' && <>Bitte versuche es in einer Stunde noch einmal.</>}
     </Fragment>
     {state === 'confirm' ? (
-      <form method="post" action={actions.cancelRegistration} class="contents">
+      <form method="post" action={actions.registration.cancelByLink} class="contents">
         <input type="hidden" name="token" value={token} />
         <Button type="submit" size="lg" class="max-sm:w-full">
           Ja, ich sage ab

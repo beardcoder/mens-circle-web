@@ -75,21 +75,19 @@ a list). An event's slug is set once on creation (`title-day`) and never changes
 **Back office.** `/admin`, German, built from the site's own tokens, recipes and
 components (`layouts/AdminLayout.astro`, `components/admin/`, `Field`, `SeatBar`,
 `EventSummary`): Übersicht, Termine, Teilnehmer, Stimmen. No client framework and no
-script: every page under `src/pages/admin/` is server-rendered, and every write is an
-Astro Action in `src/actions/admin.ts` (`actions.admin.event.publish`,
-`.registration.add`, `.person.update`, `.voice.create`, `.session.signIn` …), posted by a
-plain `<form method="post" action={actions.admin.…}>` with a hidden `id`. The middleware
-runs them only as forms on a page under `/admin` (never over `/_actions`): a write that
-goes through redirects to the page it names with `?ok=<code>` (the notes and the form
-rules, Zod, are in `lib/server/admin.ts`); a refusal renders the posting page again with
+script: every page under `src/pages/admin/` is server-rendered, and every write is a
+host action (see Actions: `actions.event.publish`, `actions.registration.add` …), posted
+by a plain `<form method="post" action={actions.<type>.<name>}>` with a hidden `id`. The
+middleware runs every form action posted from a page under `/admin`: a write that goes
+through redirects to the page it names with `?ok=<code>` (the notes in
+`lib/server/admin.ts`); a refusal renders the posting page again with
 its message (`locals.actionError`, shown by `noteOf`) and its field errors
 (`Astro.getActionResult` + `isInputError`, the typed values from the request).
 Destructive actions sit behind a native `<details>`. Phones first: a bar of the four
 sections at the thumb, native date and time pickers, call / WhatsApp / mail links per
 person. A new evening is prefilled from the latest one (`suggestEvent`), or copied from
-any (`?von=<id>`), and starts as a draft. Every write goes through `host()` in
-`actions/admin.ts` (session check, then `purgePublicCache`). Keep it this small: a
-feature is a form, an action and a function in a store.
+any (`?von=<id>`), and starts as a draft. Keep it this small: a feature is a form, an
+action in the file of its type and a function in that type's store.
 
 **Tests.** Nothing opens or reads on import: `loadConfig(env)` is pure and the database
 opens on first use. In-process tests pass their own env to `loadConfig` or assign
@@ -98,30 +96,48 @@ and a collecting mail transport (`useMailTransport`); `tests/registration.test.t
 the whole logic that way. `test:pages` and `test:browser` run the built server on a
 disposable database (`scripts/sandbox.ts`: rows written through drizzle into a
 temporary file, `DATABASE_PATH` of the server started there); both sign in to the back
-office and work through its actions. The form rules are tested as Zod schemas, the
-host's writes through the functions the actions call. To simulate a failed read, break
+office and work through its actions. The form rules (`lib/server/forms/`) are tested as
+Zod schemas, the host's writes through the stores and services the actions call. To simulate a failed read, break
 the table (`breakTable` renames it: SQLite reads an unknown double-quoted column as a
 string literal, so a renamed column fails nothing). `tests/db.test.ts` adopts a file of
 the first back office.
 
-**Actions.** The public forms are Astro Actions (`src/actions/forms.ts`, merged in
-`index.ts`). They validate only in their Zod schemas, then call
-`lib/server/registration.ts` (`register`) or a store. A `Refusal` (worded for the
-visitor: full, twice, past) becomes the form's message; anything else is
-"Es ist ein Fehler aufgetreten". `lib/form.ts` owns submit, field errors and the result
-line of every public form (`FormStatus`); it loads the actions client on the first focus
-in the form, not with the page. The registration (`components/event/EventRegister.astro`)
-is a server-rendered form posting to `actions.register`: without JS the event page
-answers the POST itself (`private, no-store`, never from or into the route cache; errors
-keep the inputs). A full evening shows no form (no waiting list). Newsletter and
-testimonial need JS. Feedback stays at the form rather than a toast. Public forms go
-through `publicForm()` in `actions/forms.ts`: an in-process per-IP rate limit
-(`lib/server/ratelimit.ts`, one more reason for a single replica; the IP comes from
-`CF-Connecting-IP` with `TRUSTED_PROXY=cloudflare`, else the peer address, never from
-`X-Forwarded-For`), a honeypot field (`website`) answered with a fake success, German
-messages, and no internal error ever shown. Other endpoints: `/anmeldung/absagen` (the
+**Actions.** Every write is an Astro Action, one file per type in `src/actions/`, named
+`actions.<type>.<name>` and merged in `index.ts` (whose table lists them all). The type is
+the table it writes, so each file uses its type's store, and its header says which stores
+it reads and writes:
+
+| file               | visitor                | host                                       | writes                                        |
+| ------------------ | ---------------------- | ------------------------------------------ | --------------------------------------------- |
+| `events.ts`        |                        | create, update, publish, unpublish, remove | `eventStore`                                  |
+| `registrations.ts` | register, cancelByLink | add, cancel, restore, note, resend, remove | `registrationStore` (reads `eventStore`)      |
+| `participants.ts`  |                        | update, remove                             | `participantStore`                            |
+| `testimonials.ts`  | submit                 | create, update, publish, unpublish, remove | `testimonialStore`                            |
+| `messages.ts`      |                        | send                                       | `messageStore` (reads event and registration) |
+| `newsletter.ts`    | subscribe              |                                            | none: listmonk                                |
+| `session.ts`       |                        | signIn, signOut                            | `sessionStore`                                |
+
+An action validates only in its Zod schema (`lib/server/forms/<type>.ts`, pure, so the
+tests parse them; shared field rules in `forms/fields.ts`), then calls its store, or a
+service where mails go out (`lib/server/registration.ts`, `lib/server/messages.ts`).
+`actions/guards.ts` says who may call what. `host()`: only as a form from a page under
+`/admin` (anywhere else, `/_actions` included, it answers 404), only with a session;
+answers `{ to, ok }` and empties the public route cache. `visitor()`: the public forms,
+with an in-process per-IP rate limit (`lib/server/ratelimit.ts`, one more reason for a
+single replica; the IP comes from `CF-Connecting-IP` with `TRUSTED_PROXY=cloudflare`, else
+the peer address, never from `X-Forwarded-For`), a honeypot field (`website`) answered
+with a fake success, German messages, and no internal error ever shown: a `Refusal`
+(`lib/server/refusal.ts`, worded for the visitor: full, twice, past) becomes the form's
+message, anything else "Das Formular konnte nicht verarbeitet werden". `lib/form.ts` owns
+submit, field errors and the result line of every public form (`FormStatus`; `ACTIONS`
+maps each `data-form` to its action); it loads the actions client on the first focus in
+the form, not with the page. The registration (`components/event/EventRegister.astro`) is
+a server-rendered form posting to `actions.registration.register`: without JS the event
+page answers the POST itself (`private, no-store`, never from or into the route cache;
+errors keep the inputs). A full evening shows no form (no waiting list). Newsletter and
+testimonial need JS. Feedback stays at the form rather than a toast. Other endpoints: `/anmeldung/absagen` (the
 signed cancel link from the participant mails, `lib/server/cancel-token.ts`; GET shows,
-its button posts to `actions.cancelRegistration`, rate-limited; private, noindex), `/health`, `/sitemap-events.xml`,
+its button posts to `actions.registration.cancelByLink`, rate-limited; private, noindex), `/health`, `/sitemap-events.xml`,
 `/api/public/events/<slug>` (live seats), `/api/public/events/<slug>/ics` (served inline
 from a URL: iOS cannot open a `data:` calendar link; fields in `lib/shared/ics.ts`),
 `/fonts/mail/*` (CORS for listmonk),
