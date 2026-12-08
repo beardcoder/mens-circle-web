@@ -8,7 +8,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import type { AstroCookies } from 'astro'
 
 import { config } from './config'
-import { deleteSession, insertSession, sessionExists } from './store'
+import { sessionStore } from './stores'
 
 const COOKIE = 'mk_session'
 const DAYS = 30
@@ -28,23 +28,27 @@ export const passwordMatches = async (candidate: string): Promise<boolean> => {
   return timingSafeEqual(sha256(candidate), sha256(config.ADMIN_PASSWORD))
 }
 
+/** Where to go after signing in: only paths inside the back office, so the sign-in never sends anyone elsewhere. */
+export const safeTarget = (value: string | null | undefined): string =>
+  value && /^\/admin(\/[\w\-./]*)?$/.test(value) && !value.includes('//') ? value : '/admin'
+
 export const signIn = (cookies: AstroCookies, secure: boolean): void => {
   const token = crypto.randomUUID() + crypto.randomUUID()
 
-  insertSession(sha256(token).toString('hex'), new Date(Date.now() + DAYS * 86_400_000).toISOString())
+  sessionStore.insert(sha256(token).toString('hex'), new Date(Date.now() + DAYS * 86_400_000).toISOString())
   cookies.set(COOKIE, token, { path: '/admin', httpOnly: true, sameSite: 'lax', secure, maxAge: DAYS * 86_400 })
 }
 
 export const signedIn = (cookies: AstroCookies): boolean => {
   const token = cookies.get(COOKIE)?.value
 
-  return !!token && adminConfigured() && sessionExists(sha256(token).toString('hex'))
+  return !!token && adminConfigured() && sessionStore.exists(sha256(token).toString('hex'))
 }
 
 export const signOut = (cookies: AstroCookies): void => {
   const token = cookies.get(COOKIE)?.value
 
-  if (token) deleteSession(sha256(token).toString('hex'))
+  if (token) sessionStore.remove(sha256(token).toString('hex'))
 
   cookies.delete(COOKIE, { path: '/admin' })
 }

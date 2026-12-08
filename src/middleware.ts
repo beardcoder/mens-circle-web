@@ -1,6 +1,9 @@
+import { getActionContext, isInputError } from 'astro:actions'
 import { defineMiddleware } from 'astro:middleware'
+import type { APIContext } from 'astro'
 
 import { cacheControlForRoute } from '@lib/cache-policy'
+import { CHECK_FIELDS } from '@lib/server/admin'
 import { startScheduler } from '@lib/server/scheduler'
 import { signedIn } from '@lib/server/session'
 
@@ -43,9 +46,38 @@ const crossSiteWrite = (request: Request, url: URL): boolean => {
 
 const ADMIN = /^\/admin(?:\/|$)/
 const LOGIN = '/admin/login'
+const PRIVATE = { 'Cache-Control': 'private, no-store' }
 
 /**
- * The CSRF guard, the back office's door and the cache policy of rendered
+ * Runs a back-office action (`actions.admin.*`, `src/actions/admin.ts`): only as a
+ * plain form on a page under `/admin`, never over `/_actions`. A write that went
+ * through redirects to the page it names with its note (POST, redirect, GET); a
+ * refused one renders the page it was posted from again, with the message
+ * (`locals.actionError`) and, for its fields, `Astro.getActionResult()`.
+ */
+const runAdminAction = async (context: APIContext): Promise<Response | undefined> => {
+  const { action, setActionResult, serializeActionResult } = getActionContext(context)
+
+  if (!action?.name.startsWith('admin.')) return undefined
+
+  if (action.calledFrom !== 'form' || !ADMIN.test(context.url.pathname)) return new Response('Not found', { status: 404, headers: PRIVATE })
+
+  const result = await action.handler()
+
+  if (!result.error) {
+    const { to, ok } = result.data as { to: string; ok: string }
+
+    return withCacheControl(context.redirect(ok ? `${to}?ok=${ok}` : to, 303), PRIVATE['Cache-Control'])
+  }
+
+  context.locals.actionError = isInputError(result.error) ? CHECK_FIELDS : result.error.message
+  setActionResult(action.name, serializeActionResult(result))
+
+  return undefined
+}
+
+/**
+ * The CSRF guard, the back office's door and its actions, and the cache policy of rendered
  * responses. Runs inside the route cache (a hit is served with the headers it
  * stored) and only for matched routes: unknown paths render the 404 page without it.
  */
@@ -60,16 +92,20 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (crossSiteWrite(context.request, context.url)) {
     return new Response('Cross-site POST form submissions are forbidden', {
       status: 403,
-      headers: { 'Cache-Control': 'private, no-store' },
+      headers: PRIVATE,
     })
   }
 
   // Everything under /admin but the sign-in itself needs a session.
   if (ADMIN.test(pathname) && pathname !== LOGIN && !signedIn(context.cookies)) {
-    if (!SAFE_METHODS.has(context.request.method)) return new Response('Nicht angemeldet', { status: 401, headers: { 'Cache-Control': 'private, no-store' } })
+    if (!SAFE_METHODS.has(context.request.method)) return new Response('Nicht angemeldet', { status: 401, headers: PRIVATE })
 
-    return withCacheControl(context.redirect(`${LOGIN}?weiter=${encodeURIComponent(pathname)}`, 302), 'private, no-store')
+    return withCacheControl(context.redirect(`${LOGIN}?weiter=${encodeURIComponent(pathname)}`, 302), PRIVATE['Cache-Control'])
   }
+
+  const answered = await runAdminAction(context)
+
+  if (answered) return answered
 
   return withCacheControl(await next(), cacheControlForRoute(pathname))
 })

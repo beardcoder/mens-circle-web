@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css'
 
+import { actions } from 'astro:actions'
 import { Font } from 'astro:assets'
 
 import site from '@data/site.json'
@@ -77,7 +78,7 @@ const [name] = site.siteName.split(' ')
                 ))}
               </ul>
             </nav>
-            <form method="post" action="/admin/logout" class="max-md:ml-auto">
+            <form method="post" action={actions.admin.session.signOut} class="max-md:ml-auto">
               <button
                 type="submit"
                 class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-fg-muted underline underline-offset-[0.2em] hover:text-fg"

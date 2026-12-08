@@ -10,5 +10,8 @@ bun.lock
 /public/
 **/*.min.js
 
+# drizzle-kit writes the migrations and their snapshots
+drizzle/
+
 # listmonk templates: Go template syntax inside hand-tuned email HTML
 listmonk-templates/

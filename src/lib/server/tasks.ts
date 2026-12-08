@@ -11,19 +11,19 @@ import { config } from './config'
 import { eventReminder } from './mail'
 import { deliver } from './mailer'
 import { candidateDays, reminderDue } from './reminder-window'
-import { deleteRegistrationsBefore, listEvents, registrationsOf, stampRegistration } from './store'
+import { eventStore, registrationStore } from './stores'
 
 /** One idempotent pass: every seat of a published event in its reminder window that has none yet. */
 export async function runReminders(now: Date = new Date()): Promise<number> {
   const { from, to } = candidateDays(now)
   let sent = 0
 
-  for (const event of listEvents({ from, before: to, published: true })) {
+  for (const event of eventStore.list({ from, before: to, published: true })) {
     const kind = reminderDue(event.event_date, event.start_time, now)
 
     if (!kind) continue
 
-    for (const registration of registrationsOf(event.id)) {
+    for (const registration of registrationStore.ofEvent(event.id)) {
       if (!holdsASeat(registration.status) || registration.reminder_sent_at) continue
 
       const cancelUrl = await cancelUrlFor(registration.id, event.event_date)
@@ -31,7 +31,7 @@ export async function runReminders(now: Date = new Date()): Promise<number> {
 
       if (!(await deliver(eventReminder(event, person, kind === 'today', cancelUrl)))) continue
 
-      stampRegistration(registration.id, 'reminder_sent_at', now.toISOString())
+      registrationStore.stamp(registration.id, 'reminder_sent_at', now.toISOString())
       sent++
     }
   }
@@ -45,7 +45,7 @@ export async function runReminders(now: Date = new Date()): Promise<number> {
  * address at all.
  */
 export function runRetention(now: Date = new Date(), days = config.RETENTION_DAYS): number {
-  const done = deleteRegistrationsBefore(addDays(todayBerlin(now), -days))
+  const done = registrationStore.removeBefore(addDays(todayBerlin(now), -days))
 
   console.info('[retention]', JSON.stringify({ registrations: done }))
 

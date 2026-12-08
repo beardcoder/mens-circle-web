@@ -7,7 +7,7 @@
  * reminders twice, one more reason for a single process.
  */
 import { berlinClock } from '../shared/time'
-import { getMeta, setMeta } from './store'
+import { metaStore } from './stores'
 import { runReminders, runRetention } from './tasks'
 
 const TICK_MS = 15 * 60_000
@@ -20,9 +20,9 @@ const tick = async (): Promise<void> => {
 
     const { day, minutes } = berlinClock()
 
-    if (minutes >= RETENTION_FROM && getMeta(RETENTION_KEY) !== day) {
+    if (minutes >= RETENTION_FROM && metaStore.get(RETENTION_KEY) !== day) {
       runRetention()
-      setMeta(RETENTION_KEY, day)
+      metaStore.set(RETENTION_KEY, day)
     }
   } catch (err) {
     console.error('[scheduler] pass failed', String(err))

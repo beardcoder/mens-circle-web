@@ -1,4 +1,4 @@
-/** The rows the back office shows, as store.ts reads them; types only, so components may share them. */
+/** The rows the back office shows, as the stores (`lib/server/stores`) select them; types only, so components may share them. */
 import type { RegistrationStatus } from './event-row'
 
 export interface Person {
@@ -44,7 +44,7 @@ export interface TestimonialRecord {
   quote: string
   author_name: string
   role: string
-  is_published: number
+  is_published: boolean
   published_at: string | null
   created_at: string
 }

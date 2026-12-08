@@ -1,14 +1,14 @@
 /**
  * A disposable site for the checks that run the built server: a temporary directory
  * with its own SQLite file (`DATABASE_PATH` of the server started there) and a few
- * rows written straight into it.
+ * rows written into it through drizzle.
  */
 import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Database } from 'bun:sqlite'
 
-import { openDatabase } from '../src/lib/server/db'
+import { type Db, openDatabase } from '../src/lib/server/db'
+import { events, participants, registrations, testimonials } from '../src/lib/server/schema'
 
 export const root = new URL('..', import.meta.url).pathname
 
@@ -35,19 +35,19 @@ export async function createSandbox(name: string) {
   const dir = await mkdtemp(join(tmpdir(), `mens-circle-${name}-`))
   const dbFile = join(dir, 'data', 'mens-circle.db')
 
-  // The mail font route reads `src/assets/mail` from the working directory, as in the image.
+  // The server reads the mail fonts and the migrations from its working directory, as in the image.
   await symlink(join(root, 'src'), join(dir, 'src'))
+  await symlink(join(root, 'drizzle'), join(dir, 'drizzle'))
   await mkdir(join(dir, 'data'), { recursive: true })
-  openDatabase(dbFile).close()
 
-  const withDb = (run: (db: Database) => void): void => {
-    const db = new Database(dbFile)
+  const withDb = (run: (db: Db) => void): void => {
+    const db = openDatabase(dbFile)
 
     run(db)
-    db.close()
+    db.$client.close()
   }
 
-  const now = new Date().toISOString()
+  withDb(() => undefined)
 
   return {
     dir,
@@ -56,61 +56,48 @@ export async function createSandbox(name: string) {
     seed(content: SandboxContent): void {
       withDb((db) => {
         for (const e of content.events ?? []) {
-          const row = { title: 'Männerkreis', description: '', location: '', street: '', postalCode: '', city: '', draft: false, ...e }
-
-          db.query(
-            `insert into events (id, slug, title, description, event_date, start_time, end_time, location, street, postal_code, city, max_participants, is_published, created_at, updated_at)
-             values (?, ?, ?, ?, ?, '19:00', '21:30', ?, ?, ?, ?, ?, ?, ?, ?)`,
-          ).run(
-            row.id,
-            row.slug,
-            row.title,
-            row.description,
-            row.day,
-            row.location,
-            row.street,
-            row.postalCode,
-            row.city,
-            row.seats,
-            Number(!row.draft),
-            now,
-            now,
-          )
+          db.insert(events)
+            .values({
+              id: e.id,
+              slug: e.slug,
+              title: e.title ?? 'Männerkreis',
+              description: e.description,
+              event_date: e.day,
+              start_time: '19:00',
+              end_time: '21:30',
+              location: e.location,
+              street: e.street,
+              postal_code: e.postalCode,
+              city: e.city,
+              max_participants: e.seats,
+              is_published: !e.draft,
+            })
+            .run()
         }
 
         for (const r of content.registrations ?? []) {
-          db.query('insert into participants (id, first_name, last_name, email, created_at, updated_at) values (?, ?, ?, ?, ?, ?)').run(
-            `p-${r.id}`,
-            r.first,
-            r.last,
-            r.email,
-            now,
-            now,
-          )
-          db.query(
-            "insert into registrations (id, participant_id, event_id, status, registered_at, created_at, updated_at) values (?, ?, ?, 'registered', ?, ?, ?)",
-          ).run(r.id, `p-${r.id}`, r.event, now, now, now)
+          db.insert(participants)
+            .values({ id: `p-${r.id}`, first_name: r.first, last_name: r.last, email: r.email })
+            .run()
+          db.insert(registrations)
+            .values({ id: r.id, participant_id: `p-${r.id}`, event_id: r.event, status: 'registered', registered_at: new Date().toISOString() })
+            .run()
         }
 
         for (const t of content.testimonials ?? []) {
-          db.query('insert into testimonials (id, quote, author_name, is_published, published_at, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?)').run(
-            t.id,
-            t.quote,
-            t.name ?? '',
-            t.draft ? 0 : 1,
-            t.draft ? null : now,
-            now,
-            now,
-          )
+          db.insert(testimonials)
+            .values({ id: t.id, quote: t.quote, author_name: t.name, is_published: !t.draft, published_at: t.draft ? null : new Date().toISOString() })
+            .run()
         }
       })
     },
 
-    /** A failed read: a column every query of the table names is gone. */
+    /**
+     * A failed read: the table is gone (renamed). Renaming a column is not enough:
+     * SQLite reads an unknown double-quoted column name as a string literal.
+     */
     breakTable(table: 'events' | 'testimonials'): void {
-      const column = table === 'events' ? 'event_date' : 'quote'
-
-      withDb((db) => db.exec(`ALTER TABLE ${table} RENAME COLUMN ${column} TO ${column}_gone`))
+      withDb((db) => db.$client.run(`ALTER TABLE ${table} RENAME TO ${table}_gone`))
     },
 
     remove: () => rm(dir, { recursive: true, force: true }),

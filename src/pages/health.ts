@@ -1,7 +1,7 @@
 /** Readiness probe: `GET /health`, polled every 30 s by the Docker HEALTHCHECK. */
 import type { APIRoute } from 'astro'
 
-import { databaseAnswers } from '@lib/server/store'
+import { databaseAnswers } from '@lib/server/db'
 
 export const prerender = false
 

@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 Website for the Männerkreis. Astro 7, Tailwind CSS v4, SSR on the Bun runtime, its own
-back office under `/admin` (server-rendered Astro pages on `bun:sqlite`, no UI framework),
+back office under `/admin` (server-rendered Astro pages and Astro Actions on SQLite through
+drizzle-orm, no UI framework),
 the newsletter in an external listmonk.
 Code, comments and docs are English; user-facing content is German.
 Commit messages are English too, in Conventional Commits form (`fix(seo): …`).
@@ -20,6 +21,7 @@ bun test               # each *.fixture.ts case runs in its own Bun process
 bun run test:pages     # builds, then checks production HTML, headers and the back office (disposable database)
 bun run test:browser   # builds, then Chromium: console/CSP errors, axe, forms (fake listmonk)
 bun run brand:logo     # after editing src/lib/brand/logo.ts: logo files, favicons, mail marks
+bun run db:generate    # after editing src/lib/server/schema.ts: the next migration in drizzle/
 ```
 
 Verify with `check` + `lint` + `format:check` + `test`; CI (`.github/workflows/ci.yml`)
@@ -49,14 +51,23 @@ as `bun`; port 8090, SQLite on the `/data` volume; `/health` answers 503 when th
 `astro.config.mjs` (`redirects`); `trailingSlash: 'never'`.
 
 **Data layer.** One SQLite file (`DATABASE_PATH`, `./data/mens-circle.db`, read at start,
-never baked into the build), opened with `bun:sqlite` on first use (`lib/server/db.ts`;
-WAL, foreign keys on). `ensureSchema` creates what is missing on every start, so the
-file of the first back office is taken over as it is; there is no migration tool: a new
-column goes into `TABLES` and `COLUMNS`. Tables: `events`, `participants` (one row per
-address), `registrations` (one row per person and evening, `status` `registered` or
-`cancelled`; `waitlist` and `attended` only in old rows), `testimonials`,
-`event_messages`, `admin_sessions`, `meta`. Every query is in `lib/server/store.ts`
-(synchronous); pages and actions never write SQL. `lib/shared/event-row.ts` maps a row
+never baked into the build), opened with `bun:sqlite` and drizzle-orm on first use
+(`lib/server/db.ts`; WAL, foreign keys on). The tables are code in `lib/server/schema.ts`
+(keys are the column names, so rows read as the records in `lib/shared`). A schema change
+is a migration: edit `schema.ts`, run `bun run db:generate`, commit what it writes into
+`drizzle/` (never edit an applied migration). Opening the database applies them
+(`migrate`, read from `./drizzle` in the working directory; the image copies it). A file
+written before drizzle is adopted: `db.ts` adds the columns the first back office lacked,
+and the baseline (`drizzle/0000_baseline.sql`, every statement `IF NOT EXISTS`) creates
+only what is missing. Tables: `events`, `participants` (one row per address),
+`registrations` (one row per person and evening, `status` `registered` or `cancelled`;
+`waitlist` and `attended` only in old rows), `testimonials`, `event_messages`,
+`admin_sessions`, `meta`. Every query lives in a store (`lib/server/stores/`), one per
+table, each an object of the queries that belong to it, like an MVC repository:
+`eventStore`, `registrationStore`, `participantStore`, `testimonialStore`,
+`messageStore`, `sessionStore`, `metaStore` (synchronous; imported from
+`@lib/server/stores`). Pages, actions and the rest of the server lib call a store and
+never build a query. `lib/shared/event-row.ts` maps a row
 plus its seat count to the site's event shape (`EventRecord`); an event's description
 is plain text, rendered by `lib/shared/text.ts` (blank lines part paragraphs, "- " lines
 a list). An event's slug is set once on creation (`title-day`) and never changes.
@@ -64,28 +75,38 @@ a list). An event's slug is set once on creation (`title-day`) and never changes
 **Back office.** `/admin`, German, built from the site's own tokens, recipes and
 components (`layouts/AdminLayout.astro`, `components/admin/`, `Field`, `SeatBar`,
 `EventSummary`): Übersicht, Termine, Teilnehmer, Stimmen. No client framework and no
-script: every page under `src/pages/admin/` is server-rendered, answers its own POSTs
-(plain forms with an `intent` field) and redirects with `?ok=<code>` (the notes are in
-`lib/server/admin.ts`, an evening's intents in `lib/server/admin-event.ts`);
-destructive actions sit behind a native `<details>`. Phones first: a bar of the four
+script: every page under `src/pages/admin/` is server-rendered, and every write is an
+Astro Action in `src/actions/admin.ts` (`actions.admin.event.publish`,
+`.registration.add`, `.person.update`, `.voice.create`, `.session.signIn` …), posted by a
+plain `<form method="post" action={actions.admin.…}>` with a hidden `id`. The middleware
+runs them only as forms on a page under `/admin` (never over `/_actions`): a write that
+goes through redirects to the page it names with `?ok=<code>` (the notes and the form
+rules, Zod, are in `lib/server/admin.ts`); a refusal renders the posting page again with
+its message (`locals.actionError`, shown by `noteOf`) and its field errors
+(`Astro.getActionResult` + `isInputError`, the typed values from the request).
+Destructive actions sit behind a native `<details>`. Phones first: a bar of the four
 sections at the thumb, native date and time pickers, call / WhatsApp / mail links per
 person. A new evening is prefilled from the latest one (`suggestEvent`), or copied from
-any (`?von=<id>`), and starts as a draft. Every write awaits `purgePublicCache`. Keep it
-this small: a feature is a form and a function in `store.ts`.
+any (`?von=<id>`), and starts as a draft. Every write goes through `host()` in
+`actions/admin.ts` (session check, then `purgePublicCache`). Keep it this small: a
+feature is a form, an action and a function in a store.
 
 **Tests.** Nothing opens or reads on import: `loadConfig(env)` is pure and the database
 opens on first use. In-process tests pass their own env to `loadConfig` or assign
 `config` fields, hand in an in-memory database (`useDatabase(openDatabase(':memory:'))`)
 and a collecting mail transport (`useMailTransport`); `tests/registration.test.ts` runs
 the whole logic that way. `test:pages` and `test:browser` run the built server on a
-disposable database (`scripts/sandbox.ts`: rows written straight into a temporary
-file, `DATABASE_PATH` of the server started there); both sign in to the back office
-and work through it. To simulate a failed read, break the table (`breakTable` renames
-a column every query names).
+disposable database (`scripts/sandbox.ts`: rows written through drizzle into a
+temporary file, `DATABASE_PATH` of the server started there); both sign in to the back
+office and work through its actions. The form rules are tested as Zod schemas, the
+host's writes through the functions the actions call. To simulate a failed read, break
+the table (`breakTable` renames it: SQLite reads an unknown double-quoted column as a
+string literal, so a renamed column fails nothing). `tests/db.test.ts` adopts a file of
+the first back office.
 
 **Actions.** The public forms are Astro Actions (`src/actions/forms.ts`, merged in
 `index.ts`). They validate only in their Zod schemas, then call
-`lib/server/registration.ts` (`register`) or the store. A `Refusal` (worded for the
+`lib/server/registration.ts` (`register`) or a store. A `Refusal` (worded for the
 visitor: full, twice, past) becomes the form's message; anything else is
 "Es ist ein Fehler aufgetreten". `lib/form.ts` owns submit, field errors and the result
 line of every public form (`FormStatus`); it loads the actions client on the first focus
@@ -100,7 +121,7 @@ through `publicForm()` in `actions/forms.ts`: an in-process per-IP rate limit
 `X-Forwarded-For`), a honeypot field (`website`) answered with a fake success, German
 messages, and no internal error ever shown. Other endpoints: `/anmeldung/absagen` (the
 signed cancel link from the participant mails, `lib/server/cancel-token.ts`; GET shows,
-POST cancels; private, noindex), `/health`, `/sitemap-events.xml`,
+its button posts to `actions.cancelRegistration`, rate-limited; private, noindex), `/health`, `/sitemap-events.xml`,
 `/api/public/events/<slug>` (live seats), `/api/public/events/<slug>/ics` (served inline
 from a URL: iOS cannot open a `data:` calendar link; fields in `lib/shared/ics.ts`),
 `/fonts/mail/*` (CORS for listmonk),
@@ -134,7 +155,7 @@ JSON-LD escapes `<`. `test:pages` checks the hashes; HSTS is set at the proxy.
 
 **Data.** A seat holds while its registration's status is `registered`
 (`holdsASeat()` in `lib/shared/event-row.ts`); seats are counted from the registrations
-of the event in the query that reads it. `takeSeat` (store.ts) counts and inserts in
+of the event in the query that reads it. `registrationStore.takeSeat` counts and inserts in
 one transaction; a cancelled registration of the same person is taken up again. Full is
 full for the public: no waiting list; the host may seat someone beyond the limit.
 Cancelling sets `cancelled_at` and the status; the host can also delete a registration,
@@ -201,8 +222,9 @@ every label, comparison, `.ics` and JSON-LD time comes from `lib/shared/time.ts`
 `/datenschutz` prints), and with them every person on no other list; change the period in
 `lib/shared/retention.ts` and the policy together. Logs never carry an address
 (`logId()` in `listmonk.ts`). Beside `dist/`, the Docker image keeps the mail fonts
-(`src/assets/mail`) and the production `dependencies` (pdfkit and nodemailer stay
-external to the bundle).
+(`src/assets/mail`), the migrations (`drizzle/`) and the production `dependencies`
+(pdfkit and nodemailer stay external to the bundle; drizzle-orm is bundled, a dev
+dependency like the adapter).
 
 **Email.** Participant mails (confirmation with the calendar link, reminder, the host's
 message to everyone on an evening's list, logged in `event_messages`) and the host's

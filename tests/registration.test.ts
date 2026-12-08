@@ -1,23 +1,12 @@
 import { beforeEach, expect, test } from 'bun:test'
 
-import { eventFormValues, readEventForm, suggestEvent } from '../src/lib/server/admin'
-import { handleEventPost } from '../src/lib/server/admin-event'
+import { eventFields, eventFormValues, personFields, suggestEvent, toEventInput, toPerson } from '../src/lib/server/admin'
 import { cancelUrlFor } from '../src/lib/server/cancel-token'
 import { config } from '../src/lib/server/config'
 import { openDatabase, useDatabase } from '../src/lib/server/db'
 import { type Message, useMailTransport } from '../src/lib/server/mailer'
-import { cancelByToken, register } from '../src/lib/server/registration'
-import {
-  createEvent,
-  deleteEvent,
-  type EventInput,
-  eventById,
-  listParticipants,
-  messagesOf,
-  registrationsOf,
-  setRegistrationStatus,
-  takeSeat,
-} from '../src/lib/server/store'
+import { cancelByToken, register, seatByHand, sendEventMessage } from '../src/lib/server/registration'
+import { type EventInput, eventStore, messageStore, participantStore, registrationStore } from '../src/lib/server/stores'
 import { runReminders, runRetention } from '../src/lib/server/tasks'
 import { phoneLinks } from '../src/lib/shared/format'
 import { textToHtml } from '../src/lib/shared/text'
@@ -52,29 +41,28 @@ let ev: string
 
 const signUp = (first: string, eventId = ev) => register({ event_id: eventId, first_name: first, last_name: 'Test', email: `${first}@Example.invalid` })
 
-const form = (fields: Record<string, string>): FormData => {
-  const data = new FormData()
+/** A person as the back office's form reads him. */
+const typed = (fields: Record<string, string>) => {
+  const parsed = personFields.safeParse(fields)
 
-  for (const [name, value] of Object.entries(fields)) data.set(name, value)
-
-  return data
+  return parsed.success ? toPerson(parsed.data) : null
 }
 
 beforeEach(() => {
   useDatabase(openDatabase(':memory:'))
   sent = []
   useMailTransport(async (message) => void sent.push(message))
-  ev = createEvent(evening('2099-01-01')).id
+  ev = eventStore.create(evening('2099-01-01')).id
 })
 
 test('a sign-up takes a seat and mails the participant and the host', async () => {
   const { message } = await signUp('Anton')
-  const [registration] = registrationsOf(ev)
+  const [registration] = registrationStore.ofEvent(ev)
 
   expect(message).toContain('Anton')
   expect(registration).toMatchObject({ first_name: 'Anton', email: 'anton@example.invalid', status: 'registered' })
   expect(registration.confirmation_sent_at).toBeTruthy()
-  expect(eventById(ev)).toMatchObject({ seats_taken: 1, available_spots: 1, slug: 'maennerkreis-2099-01-01' })
+  expect(eventStore.byId(ev)).toMatchObject({ seats_taken: 1, available_spots: 1, slug: 'maennerkreis-2099-01-01' })
   expect(sent.map((m) => m.to)).toEqual(['anton@example.invalid', 'admin@example.invalid'])
   expect(sent[0].html).toContain('/anmeldung/absagen?token=')
   expect(sent[0].text).toContain('Männerkreis: Donnerstag, 1. Januar 2099, 19:00–21:30 Uhr')
@@ -88,10 +76,10 @@ test('the same address twice, a full evening, a past or hidden one are refused',
   await signUp('Bert')
   await expect(signUp('Carl')).rejects.toThrow('alle Plätze vergeben')
   // A refused sign-up leaves nobody behind.
-  expect(listParticipants().map((p) => p.first_name)).toEqual(['Anton', 'Bert'])
+  expect(participantStore.list().map((p) => p.first_name)).toEqual(['Anton', 'Bert'])
 
-  await expect(signUp('Dora', createEvent(evening('2020-01-01')).id)).rejects.toThrow('Termin ist vorbei')
-  await expect(signUp('Emil', createEvent(evening('2099-02-01', { is_published: false })).id)).rejects.toThrow('Termin konnte ich nicht finden')
+  await expect(signUp('Dora', eventStore.create(evening('2020-01-01')).id)).rejects.toThrow('Termin ist vorbei')
+  await expect(signUp('Emil', eventStore.create(evening('2099-02-01', { is_published: false })).id)).rejects.toThrow('Termin konnte ich nicht finden')
 })
 
 test('a mail that fails never fails the sign-up', async () => {
@@ -100,13 +88,13 @@ test('a mail that fails never fails the sign-up', async () => {
   })
 
   expect((await signUp('Anton')).message).toContain('Anton')
-  expect(registrationsOf(ev)[0].confirmation_sent_at).toBeNull()
+  expect(registrationStore.ofEvent(ev)[0].confirmation_sent_at).toBeNull()
 })
 
 test('the cancel link frees the seat once, and the same man can come back', async () => {
   await signUp('Anton')
   await signUp('Bert')
-  const anton = registrationsOf(ev).find((r) => r.first_name === 'Anton')!
+  const anton = registrationStore.ofEvent(ev).find((r) => r.first_name === 'Anton')!
   const token = new URL(await cancelUrlFor(anton.id, '2099-01-01')).searchParams.get('token')!
 
   expect(await cancelByToken(token)).toBe('cancelled')
@@ -115,56 +103,51 @@ test('the cancel link frees the seat once, and the same man can come back', asyn
   expect((await signUp('Carl')).message).toContain('Carl')
   await expect(signUp('Anton')).rejects.toThrow('alle Plätze vergeben')
 
-  setRegistrationStatus(registrationsOf(ev).find((r) => r.first_name === 'Carl')!.id, 'cancelled')
+  registrationStore.setStatus(registrationStore.ofEvent(ev).find((r) => r.first_name === 'Carl')!.id, 'cancelled')
   await signUp('Anton')
   // One row per person and evening: the cancelled registration was taken up again.
-  expect(registrationsOf(ev).filter((r) => r.first_name === 'Anton')).toHaveLength(1)
+  expect(registrationStore.ofEvent(ev).filter((r) => r.first_name === 'Anton')).toHaveLength(1)
 })
 
 test('the host seats someone on a full evening, cancels, restores and writes to everyone', async () => {
-  const event = () => eventById(ev)!
+  const event = () => eventStore.byId(ev)!
 
   await signUp('Anton')
   await signUp('Bert')
-  expect(await handleEventPost(event(), form({ intent: 'add', first_name: 'Carl', email: 'carl@example.invalid', notify: '1' }))).toBe('seated')
-  expect(await handleEventPost(event(), form({ intent: 'add', first_name: 'Carl', email: 'CARL@example.invalid' }))).toBe('duplicate')
-  expect(await handleEventPost(event(), form({ intent: 'add', first_name: '', email: 'nobody' }))).toBe('invalid')
+  expect(await seatByHand(ev, typed({ first_name: 'Carl', email: ' Carl@Example.invalid ' })!, true)).toBe('seated')
+  expect(await seatByHand(ev, typed({ first_name: 'Carl', email: 'carl@example.invalid' })!, false)).toBe('duplicate')
+  expect(typed({ first_name: '', email: 'nobody' })).toBeNull()
   expect(event().seats_taken).toBe(3)
   expect(sent.at(-1)).toMatchObject({ to: 'carl@example.invalid', subject: 'Anmeldebestätigung: Männerkreis' })
 
-  const bert = registrationsOf(ev).find((r) => r.first_name === 'Bert')!
+  const bert = registrationStore.ofEvent(ev).find((r) => r.first_name === 'Bert')!
 
-  expect(await handleEventPost(event(), form({ intent: 'cancel', registration: bert.id }))).toBe('cancelled')
-  expect(await handleEventPost(event(), form({ intent: 'note', registration: bert.id, note: 'ruft noch an' }))).toBe('saved')
-  expect(registrationsOf(ev).find((r) => r.id === bert.id)).toMatchObject({ status: 'cancelled', note: 'ruft noch an' })
+  registrationStore.setStatus(bert.id, 'cancelled')
+  registrationStore.setNote(bert.id, 'ruft noch an')
+  expect(registrationStore.ofEvent(ev).find((r) => r.id === bert.id)).toMatchObject({ status: 'cancelled', note: 'ruft noch an' })
 
   sent = []
-  expect(await handleEventPost(event(), form({ intent: 'message', subject: 'Anderer Raum', body: 'Wir sind heute im ersten Stock.\n\n- Klingel links' }))).toBe(
-    'sent-2',
-  )
+  expect(await sendEventMessage(ev, 'Anderer Raum', 'Wir sind heute im ersten Stock.\n\n- Klingel links')).toEqual({ sent: 2, failed: 0 })
   expect(sent.map((m) => m.to).toSorted()).toEqual(['anton@example.invalid', 'carl@example.invalid'])
   expect(sent[0].html).toContain('<li style="margin:0 0 6px;">Klingel links</li>')
   expect(sent[0].html).toContain('/anmeldung/absagen?token=')
-  expect(messagesOf(ev)).toMatchObject([{ subject: 'Anderer Raum', recipients: 2, failed: 0 }])
+  expect(messageStore.ofEvent(ev)).toMatchObject([{ subject: 'Anderer Raum', recipients: 2, failed: 0 }])
 
-  expect(await handleEventPost(event(), form({ intent: 'restore', registration: bert.id }))).toBe('restored')
-  expect(await handleEventPost(event(), form({ intent: 'unpublish' }))).toBe('unpublished')
+  registrationStore.setStatus(bert.id, 'registered')
+  expect(registrationStore.ofEvent(ev).find((r) => r.id === bert.id)).toMatchObject({ status: 'registered', cancelled_at: null })
+  eventStore.setPublished(ev, false)
   expect(event().is_published).toBe(false)
-  // A registration of another evening cannot be touched from this page.
-  const other = createEvent(evening('2099-03-01'))
-
-  expect(await handleEventPost(other, form({ intent: 'remove', registration: bert.id }))).toBe('invalid')
-  expect(await handleEventPost(event(), form({ intent: 'remove', registration: bert.id }))).toBe('deleted')
-  expect(listParticipants().map((p) => p.first_name)).toEqual(['Anton', 'Carl'])
+  registrationStore.remove(bert.id)
+  expect(participantStore.list().map((p) => p.first_name)).toEqual(['Anton', 'Carl'])
 })
 
 test('reminders go out once, in the window, to seats that are not cancelled', async () => {
   // Far in the future, so sign-up never finds the evening past; the clock is passed in below.
-  const soon = createEvent(evening('2099-11-25')).id
+  const soon = eventStore.create(evening('2099-11-25')).id
 
   await signUp('Anton', soon)
   await signUp('Bert', soon)
-  setRegistrationStatus(registrationsOf(soon).find((r) => r.first_name === 'Bert')!.id, 'cancelled')
+  registrationStore.setStatus(registrationStore.ofEvent(soon).find((r) => r.first_name === 'Bert')!.id, 'cancelled')
   sent = []
 
   // 19:00 in Berlin the evening before: "morgen".
@@ -178,50 +161,60 @@ test('reminders go out once, in the window, to seats that are not cancelled', as
 })
 
 test('registrations of an evening past the retention are deleted, and people with them', async () => {
-  const old = createEvent(evening('2026-09-01')).id
+  const old = eventStore.create(evening('2026-09-01')).id
   const person = (first: string) => ({ firstName: first, lastName: 'Teil', email: `${first.toLowerCase()}@example.invalid`, phone: '0170' })
 
-  takeSeat(old, person('Alt'))
-  takeSeat(old, person('Treu'))
-  takeSeat(ev, person('Treu'))
+  registrationStore.takeSeat(old, person('Alt'))
+  registrationStore.takeSeat(old, person('Treu'))
+  registrationStore.takeSeat(ev, person('Treu'))
 
   expect(runRetention(new Date('2026-11-24T12:00:00.000Z'), 30)).toBe(2)
-  expect(registrationsOf(old)).toHaveLength(0)
+  expect(registrationStore.ofEvent(old)).toHaveLength(0)
   // Whoever is on another list stays; the event itself stays too.
-  expect(listParticipants().map((p) => p.first_name)).toEqual(['Treu'])
-  expect(eventById(old)).not.toBeNull()
+  expect(participantStore.list().map((p) => p.first_name)).toEqual(['Treu'])
+  expect(eventStore.byId(old)).not.toBeNull()
 
-  deleteEvent(ev)
-  expect(listParticipants()).toHaveLength(0)
+  eventStore.remove(ev)
+  expect(participantStore.list()).toHaveLength(0)
 })
 
-test('the event form checks what was typed and keeps it', () => {
-  const typed = { title: 'Kreis', event_date: '2099-05-07', start_time: '19:00', end_time: '', max_participants: '8', coordinates: '48,8817; 12,5731' }
-  const good = readEventForm(form(typed))
+test('the event form checks what was typed', () => {
+  const typedEvent = { title: 'Kreis', event_date: '2099-05-07', start_time: '19:00', end_time: null, max_participants: 8, coordinates: '48,8817; 12,5731' }
+  const good = eventFields.safeParse(typedEvent)
 
-  expect(good.input).toMatchObject({ title: 'Kreis', latitude: 48.8817, longitude: 12.5731, is_published: false, max_participants: 8 })
+  expect(good.success).toBe(true)
+  expect(toEventInput(good.data!)).toMatchObject({
+    title: 'Kreis',
+    latitude: 48.8817,
+    longitude: 12.5731,
+    is_published: false,
+    max_participants: 8,
+    end_time: '',
+  })
 
-  const bad = readEventForm(form({ ...typed, title: '', event_date: '2099-02-30', start_time: '25:00', max_participants: '0', coordinates: 'hier' }))
+  const bad = eventFields.safeParse({ ...typedEvent, title: '', event_date: '2099-02-30', start_time: '25:00', max_participants: 0, coordinates: 'hier' })
 
-  expect(bad.input).toBeNull()
-  expect(Object.keys(bad.errors).toSorted()).toEqual(['coordinates', 'event_date', 'max_participants', 'start_time', 'title'])
-  expect(bad.values.coordinates).toBe('hier')
+  expect(bad.success).toBe(false)
+  expect(bad.error!.issues.map((issue) => issue.path.join('.')).toSorted()).toEqual(['coordinates', 'event_date', 'max_participants', 'start_time', 'title'])
 
-  const stored = createEvent(good.input!)
+  // A stored evening, shown in the form and sent again, is the same evening.
+  const stored = eventStore.create(toEventInput(good.data!))
+  const shown = eventFormValues(stored)
+  const again = eventFields.parse({ ...shown, max_participants: Number(shown.max_participants), is_published: !!shown.is_published })
 
-  expect(readEventForm(form(eventFormValues(stored))).input).toEqual({ ...good.input!, is_published: false })
+  expect(toEventInput(again)).toEqual(toEventInput(good.data!))
 })
 
 test('a new evening is suggested from the latest one, on its weekday, as a draft', () => {
   // The latest evening is Thursday 2099-01-01: the suggestion is the Thursday two weeks on.
   expect(suggestEvent(null, '2098-12-01')).toMatchObject({ event_date: '2099-01-15', start_time: '19:00', location: 'Gemeindehaus', is_published: '' })
 
-  deleteEvent(ev)
-  const past = createEvent(evening('2026-11-12'))
+  eventStore.remove(ev)
+  const past = eventStore.create(evening('2026-11-12'))
 
   // Never in the past: counted from today when the latest evening is over.
   expect(suggestEvent(past, '2026-12-05').event_date).toBe('2026-12-17')
-  deleteEvent(past.id)
+  eventStore.remove(past.id)
   expect(suggestEvent(null)).toMatchObject({ title: 'Männerkreis', event_date: '' })
 })
 

@@ -35,6 +35,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/server.ts ./server.ts
+# Applied by db.ts when the database opens.
+COPY --from=build /app/drizzle ./drizzle
 # Read by the mail font route at request time.
 COPY --from=build /app/src/assets/mail ./src/assets/mail
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh

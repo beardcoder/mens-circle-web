@@ -1,7 +1,8 @@
 ---
-import { type Errors, field, noteOf, readPersonForm, type Values } from '@lib/server/admin'
-import { purgePublicCache } from '@lib/server/public-data'
-import { deleteParticipant, participantById, registrationsOfParticipant, updateParticipant } from '@lib/server/store'
+import { actions, isInputError } from 'astro:actions'
+
+import { type Errors, firstErrors, noteOf, typedValues, type Values } from '@lib/server/admin'
+import { participantStore, registrationStore } from '@lib/server/stores'
 import { holdsASeat } from '@lib/shared/event-row'
 import { phoneLinks } from '@lib/shared/format'
 import { formatDateLong } from '@lib/shared/time'
@@ -12,35 +13,18 @@ import AdminLayout from '../../../layouts/AdminLayout.astro'
 
 export const prerender = false
 
-const person = participantById(Astro.params.id ?? '')
+const person = participantStore.byId(Astro.params.id ?? '')
 
 if (!person) return Astro.redirect('/admin/teilnehmer', 302)
 
-let values: Values = { first_name: person.first_name, last_name: person.last_name, email: person.email, phone: person.phone }
-let errors: Errors = {}
+/** Only a refusal renders here after a POST; an address taken by someone else is the address field's error. */
+const refused = Astro.getActionResult(actions.admin.person.update)?.error
+const values: Values = refused
+  ? typedValues(await Astro.request.formData())
+  : { first_name: person.first_name, last_name: person.last_name, email: person.email, phone: person.phone }
+const errors: Errors = isInputError(refused) ? firstErrors(refused.fields) : refused?.code === 'CONFLICT' ? { email: refused.message } : {}
 
-if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData()
-
-  if (field(form, 'intent') === 'delete') {
-    deleteParticipant(person.id)
-    await purgePublicCache(Astro)
-
-    return Astro.redirect('/admin/teilnehmer?ok=deleted', 303)
-  }
-
-  const read = readPersonForm(form)
-
-  ;({ values, errors } = read)
-
-  if (read.person && !updateParticipant(person.id, read.person)) errors.email = 'Diese Adresse gehört schon zu einer anderen Person.'
-
-  if (Object.keys(errors).length === 0) return Astro.redirect(`/admin/teilnehmer/${person.id}?ok=saved`, 303)
-
-  Astro.response.status = 400
-}
-
-const evenings = registrationsOfParticipant(person.id)
+const evenings = registrationStore.ofParticipant(person.id)
 const phone = phoneLinks(person.phone)
 const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 text-base font-bold text-fg hover:bg-fg hover:text-surface'
 
@@ -58,7 +42,7 @@ const input = (name: string) => ({
   title={`${person.first_name} ${person.last_name}`}
   current="teilnehmer"
   back={{ href: '/admin/teilnehmer', label: 'Teilnehmer' }}
-  {...noteOf(Astro.url)}
+  {...noteOf(Astro)}
 >
   <h1 class="text-sub wrap-anywhere text-fg">
     {person.first_name} {person.last_name}
@@ -102,8 +86,8 @@ const input = (name: string) => ({
       <h2 id="data-title" class="border-b-2 border-line-bold pb-2 font-display text-xl font-extrabold text-fg">
         Angaben
       </h2>
-      <form method="post" class="mt-4 grid gap-4" novalidate>
-        <input type="hidden" name="intent" value="save" />
+      <form method="post" action={actions.admin.person.update} class="mt-4 grid gap-4" novalidate>
+        <input type="hidden" name="id" value={person.id} />
         <Field for="person-first_name" label="Vorname" errorId="person-first_name-error" error={errors.first_name}>
           <input type="text" required maxlength="100" {...input('first_name')} />
         </Field>
@@ -123,8 +107,8 @@ const input = (name: string) => ({
 
       <details class="mt-8 border-t-2 border-line-bold pt-4">
         <summary class="min-h-11 text-base font-bold text-danger">Person löschen …</summary>
-        <form method="post" class="mt-2 grid gap-3">
-          <input type="hidden" name="intent" value="delete" />
+        <form method="post" action={actions.admin.person.remove} class="mt-2 grid gap-3">
+          <input type="hidden" name="id" value={person.id} />
           <p class="text-base text-fg-soft">Löscht alle Angaben und jede Anmeldung dieser Person, auch für kommende Abende. Niemand wird benachrichtigt.</p>
           <button type="submit" class:list={[button({ variant: 'secondary', size: 'sm' }), 'w-fit']}>
             Endgültig löschen

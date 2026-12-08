@@ -1,6 +1,6 @@
 ---
 import { noteOf } from '@lib/server/admin'
-import { listEvents } from '@lib/server/store'
+import { eventStore } from '@lib/server/stores'
 import { todayBerlin } from '@lib/shared/time'
 import { button } from '@lib/ui'
 
@@ -10,11 +10,11 @@ import AdminLayout from '../../../layouts/AdminLayout.astro'
 export const prerender = false
 
 const today = todayBerlin()
-const upcoming = listEvents({ from: today })
-const past = listEvents({ before: today, newestFirst: true, limit: 50 })
+const upcoming = eventStore.list({ from: today })
+const past = eventStore.list({ before: today, newestFirst: true, limit: 50 })
 ---
 
-<AdminLayout title="Termine" current="termine" {...noteOf(Astro.url)}>
+<AdminLayout title="Termine" current="termine" {...noteOf(Astro)}>
   <div class="flex flex-wrap items-end justify-between gap-4">
     <h1 class="text-sub text-fg">Termine</h1>
     <a href="/admin/termine/neu" class:list={[button({ size: 'sm' }), 'max-sm:w-full']}>

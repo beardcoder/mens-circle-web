@@ -6,7 +6,7 @@
 import type { EventDTO } from './dto'
 import { eventDay, isPast } from './time'
 
-/** The `events` columns the site reads, as SQLite returns them. */
+/** The `events` columns the site reads, as `eventStore` selects them. */
 export interface EventRow {
   id: string
   title: string
@@ -24,7 +24,7 @@ export interface EventRow {
   longitude: number | null
   max_participants: number
   cost_basis: string
-  is_published: number
+  is_published: boolean
   updated_at: string
   /** Counted by the query that read the row. */
   seats_taken?: number
@@ -71,7 +71,7 @@ export const eventFromRow = (row: EventRow, seatsTaken = row.seats_taken ?? 0): 
     available_spots: available,
     is_full: available <= 0,
     is_past: isPast(day),
-    is_published: !!row.is_published,
+    is_published: row.is_published,
     seats_taken: seatsTaken,
     updated_at: row.updated_at,
   }

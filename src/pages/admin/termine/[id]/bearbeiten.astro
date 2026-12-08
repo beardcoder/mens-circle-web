@@ -1,7 +1,8 @@
 ---
-import { type Errors, eventFormValues, field, readEventForm, type Values } from '@lib/server/admin'
-import { purgePublicCache } from '@lib/server/public-data'
-import { deleteEvent, eventById, updateEvent } from '@lib/server/store'
+import { actions, isInputError } from 'astro:actions'
+
+import { eventFormValues, firstErrors, noteOf, typedValues } from '@lib/server/admin'
+import { eventStore } from '@lib/server/stores'
 import { formatDateLong } from '@lib/shared/time'
 import { button } from '@lib/ui'
 
@@ -10,53 +11,31 @@ import AdminLayout from '../../../../layouts/AdminLayout.astro'
 
 export const prerender = false
 
-const event = eventById(Astro.params.id ?? '')
+const event = eventStore.byId(Astro.params.id ?? '')
 
 if (!event) return Astro.redirect('/admin/termine', 302)
 
-let values: Values = eventFormValues(event)
-let errors: Errors = {}
-
-if (Astro.request.method === 'POST') {
-  const form = await Astro.request.formData()
-
-  if (field(form, 'intent') === 'delete') {
-    deleteEvent(event.id)
-    await purgePublicCache(Astro)
-
-    return Astro.redirect('/admin/termine?ok=deleted', 303)
-  }
-
-  const read = readEventForm(form)
-
-  if (read.input) {
-    updateEvent(event.id, read.input)
-    await purgePublicCache(Astro)
-
-    return Astro.redirect(`/admin/termine/${event.id}?ok=saved`, 303)
-  }
-
-  ;({ values, errors } = read)
-  Astro.response.status = 400
-}
+/** Only a refusal renders here after a POST (a saved evening redirects to its page). */
+const refused = Astro.getActionResult(actions.admin.event.update)?.error
+const values = refused ? typedValues(await Astro.request.formData()) : eventFormValues(event)
+const errors = isInputError(refused) ? firstErrors(refused.fields) : {}
 ---
 
 <AdminLayout
   title="Termin bearbeiten"
   current="termine"
   back={{ href: `/admin/termine/${event.id}`, label: formatDateLong(event.event_date) }}
-  note={Object.keys(errors).length ? 'Bitte prüfe die markierten Angaben.' : undefined}
-  noteTone="error"
+  {...noteOf(Astro)}
 >
   <h1 class="text-sub text-fg">Termin bearbeiten</h1>
   <div class="mt-8">
-    <EventForm values={values} errors={errors} submit="Speichern" />
+    <EventForm action={actions.admin.event.update.toString()} id={event.id} values={values} errors={errors} submit="Speichern" />
   </div>
 
   <details class="mt-group max-w-form border-t-2 border-line-bold pt-4">
     <summary class="min-h-11 text-base font-bold text-danger">Termin löschen …</summary>
-    <form method="post" class="mt-3 grid gap-4">
-      <input type="hidden" name="intent" value="delete" />
+    <form method="post" action={actions.admin.event.remove} class="mt-3 grid gap-4">
+      <input type="hidden" name="id" value={event.id} />
       <p class="text-md text-fg-soft">
         Der Termin verschwindet mit {event.seats_taken === 1 ? 'seiner einen Anmeldung' : `seinen ${event.seats_taken} Anmeldungen`} und allen Nachrichten. Das
         lässt sich nicht zurückholen. Niemand wird benachrichtigt.

@@ -2,7 +2,7 @@
  * What happens to a registration: the public sign-up and the cancel link, and what
  * the host does in the back office (seat someone by hand, cancel, send the
  * confirmation again, write to everyone on the list). The database work is in
- * store.ts; here it meets the mails. A mail that fails is logged and never undoes
+ * the stores; here it meets the mails. A mail that fails is logged and never undoes
  * what caused it.
  */
 import type { EventRecord } from '../shared/event-row'
@@ -10,17 +10,7 @@ import { holdsASeat } from '../shared/event-row'
 import { cancelUrlFor, readCancelToken } from './cancel-token'
 import { adminNotification, eventMessage, registrationConfirmation } from './mail'
 import { deliver } from './mailer'
-import {
-  eventById,
-  logEventMessage,
-  type Person,
-  registrationById,
-  type RegistrationRecord,
-  registrationsOf,
-  setRegistrationStatus,
-  stampRegistration,
-  takeSeat,
-} from './store'
+import { eventStore, messageStore, type Person, type RegistrationRecord, registrationStore } from './stores'
 
 /** A refusal worded for whoever asked, with its HTTP status. */
 export class Refusal extends Error {
@@ -54,14 +44,14 @@ export const sendConfirmation = async (event: EventRecord, registration: Registr
   const cancelUrl = await cancelUrlFor(registration.id, event.event_date)
   const sent = await deliver(registrationConfirmation(event, personOf(registration), cancelUrl))
 
-  if (sent) stampRegistration(registration.id, 'confirmation_sent_at')
+  if (sent) registrationStore.stamp(registration.id, 'confirmation_sent_at')
 
   return sent
 }
 
 /** A public sign-up: a published, upcoming event with a free seat, one seat per address. */
 export async function register(input: RegistrationInput): Promise<{ message: string }> {
-  const event = eventById(input.event_id)
+  const event = eventStore.byId(input.event_id)
 
   if (!event?.is_published) throw new Refusal('Diesen Termin konnte ich nicht finden.', 404)
 
@@ -74,7 +64,7 @@ export async function register(input: RegistrationInput): Promise<{ message: str
     phone: input.phone?.trim() ?? '',
   }
 
-  const seat = takeSeat(event.id, person)
+  const seat = registrationStore.takeSeat(event.id, person)
 
   if (!seat.ok) {
     throw new Refusal(seat.reason === 'duplicate' ? 'Du bist für diesen Termin bereits angemeldet.' : 'Für diesen Termin sind alle Plätze vergeben.', 409)
@@ -89,13 +79,13 @@ export async function register(input: RegistrationInput): Promise<{ message: str
 /** The signed link from a participant mail: frees the seat once. */
 export async function cancelByToken(token: string): Promise<'cancelled' | 'already' | 'invalid'> {
   const id = await readCancelToken(token)
-  const registration = id ? registrationById(id) : null
+  const registration = id ? registrationStore.byId(id) : null
 
   if (!registration) return 'invalid'
 
   if (!holdsASeat(registration.status)) return 'already'
 
-  setRegistrationStatus(registration.id, 'cancelled')
+  registrationStore.setStatus(registration.id, 'cancelled')
 
   return 'cancelled'
 }
@@ -105,11 +95,11 @@ export async function cancelByToken(token: string): Promise<'cancelled' | 'alrea
  * confirmation as for a public sign-up.
  */
 export async function seatByHand(eventId: string, person: Person, notify: boolean): Promise<'seated' | 'duplicate' | 'missing'> {
-  const event = eventById(eventId)
+  const event = eventStore.byId(eventId)
 
   if (!event) return 'missing'
 
-  const seat = takeSeat(eventId, { ...person, email: person.email.trim().toLowerCase() }, { overbook: true })
+  const seat = registrationStore.takeSeat(eventId, { ...person, email: person.email.trim().toLowerCase() }, { overbook: true })
 
   if (!seat.ok) return 'duplicate'
 
@@ -120,21 +110,21 @@ export async function seatByHand(eventId: string, person: Person, notify: boolea
 
 /** The host's message to everyone who holds a seat; each mail carries the recipient's own cancel link. */
 export async function sendEventMessage(eventId: string, subject: string, body: string): Promise<{ sent: number; failed: number }> {
-  const event = eventById(eventId)
+  const event = eventStore.byId(eventId)
 
   if (!event) return { sent: 0, failed: 0 }
 
   let sent = 0
   let failed = 0
 
-  for (const registration of registrationsOf(eventId).filter((r) => holdsASeat(r.status))) {
+  for (const registration of registrationStore.ofEvent(eventId).filter((r) => holdsASeat(r.status))) {
     const cancelUrl = event.is_past ? '' : await cancelUrlFor(registration.id, event.event_date)
 
     if (await deliver(eventMessage(event, personOf(registration), subject, body, cancelUrl))) sent++
     else failed++
   }
 
-  logEventMessage(eventId, { subject, body, recipients: sent, failed })
+  messageStore.log(eventId, { subject, body, recipients: sent, failed })
 
   return { sent, failed }
 }

@@ -1,11 +1,9 @@
 ---
+import { actions } from 'astro:actions'
+
 import site from '@data/site.json'
 import { readCancelToken } from '@lib/server/cancel-token'
-import { config } from '@lib/server/config'
-import { purgePublicCache } from '@lib/server/public-data'
-import { clientIp, peerAddress, rateLimit } from '@lib/server/ratelimit'
-import { cancelByToken } from '@lib/server/registration'
-import { eventById, registrationById } from '@lib/server/store'
+import { eventStore, registrationStore } from '@lib/server/stores'
 import { holdsASeat } from '@lib/shared/event-row'
 import { formatDateLong } from '@lib/shared/time'
 import { link } from '@lib/ui'
@@ -16,7 +14,8 @@ import Layout from '../../layouts/Layout.astro'
 
 /**
  * The signed cancel link from the participant mails. GET only shows what would be
- * cancelled (mail scanners open links); the button POSTs the token back. Private:
+ * cancelled (mail scanners open links); the button posts the token to the
+ * `cancelRegistration` action, and this page shows its answer. Private:
  * never cached, never indexed, and the token is not sent on as a referrer.
  */
 type State = 'confirm' | 'done' | 'already' | 'invalid' | 'limited'
@@ -24,37 +23,29 @@ type State = 'confirm' | 'done' | 'already' | 'invalid' | 'limited'
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 Astro.response.headers.set('Referrer-Policy', 'no-referrer')
 
-const isPost = Astro.request.method === 'POST'
-let token = Astro.url.searchParams.get('token') ?? ''
-
-if (isPost) {
-  const form = await Astro.request.formData().catch(() => null)
-
-  token = String(form?.get('token') ?? '')
-}
+const answer = Astro.getActionResult(actions.cancelRegistration)
+const token = answer ? String((await Astro.request.formData()).get('token') ?? '') : (Astro.url.searchParams.get('token') ?? '')
 
 /** The registration the token names, with its event; null when either is gone. */
 const readRegistration = (id: string | null) => {
-  const registration = id ? registrationById(id) : null
-  const event = registration ? eventById(registration.event_id) : null
+  const registration = id ? registrationStore.byId(id) : null
+  const event = registration ? eventStore.byId(registration.event_id) : null
 
   return registration && event ? { firstName: registration.first_name, cancelled: !holdsASeat(registration.status), event } : null
 }
 
 const found = readRegistration(await readCancelToken(token))
-let state: State = found ? (found.cancelled ? 'already' : 'confirm') : 'invalid'
 
-if (isPost && state === 'confirm') {
-  if (!rateLimit('cancel', clientIp(Astro.request, peerAddress(Astro), config.TRUSTED_PROXY), 10, 3600)) {
-    state = 'limited'
-  } else {
-    const result = await cancelByToken(token)
+/** What the action answered, else what the link would do. */
+const stateOf = (): State => {
+  if (answer?.error) return answer.error.code === 'TOO_MANY_REQUESTS' ? 'limited' : 'invalid'
 
-    state = result === 'cancelled' ? 'done' : result
+  if (answer?.data) return answer.data === 'cancelled' ? 'done' : answer.data
 
-    if (result === 'cancelled') await purgePublicCache(Astro)
-  }
+  return found ? (found.cancelled ? 'already' : 'confirm') : 'invalid'
 }
+
+const state = stateOf()
 
 if (state === 'invalid') Astro.response.status = 404
 
@@ -98,7 +89,7 @@ const titles: Record<State, string> = {
       {state === 'limited' && <>Bitte versuche es in einer Stunde noch einmal.</>}
     </Fragment>
     {state === 'confirm' ? (
-      <form method="post" action="/anmeldung/absagen" class="contents">
+      <form method="post" action={actions.cancelRegistration} class="contents">
         <input type="hidden" name="token" value={token} />
         <Button type="submit" size="lg" class="max-sm:w-full">
           Ja, ich sage ab

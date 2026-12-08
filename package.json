@@ -17,7 +17,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix && prettier --write .",
     "test:browser": "bun run build && bun --no-env-file scripts/check-browser.ts",
-    "brand:logo": "bun scripts/brand-logo.ts"
+    "brand:logo": "bun scripts/brand-logo.ts",
+    "db:generate": "drizzle-kit generate"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -33,6 +34,8 @@
     "astro": "7.4.11",
     "astro-icon": "^1.2.0",
     "axe-core": "^4.14.0",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "eslint": "^10.14.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-astro": "^3.2.1",

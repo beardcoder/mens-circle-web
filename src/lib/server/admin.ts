@@ -1,14 +1,20 @@
 /**
- * What the back office's pages share: reading and checking their forms, the short
- * notes shown after a write, and the suggestion for the next evening. The pages
- * under `src/pages/admin/` answer their own POSTs with these and redirect.
+ * What the back office's forms and pages share: the rules of its forms (the input of
+ * the actions in `src/actions/admin.ts`), the note shown after a write, and the
+ * suggestion for the next evening. Pure apart from `eventStore`'s read in
+ * `suggestEvent`, so the tests parse the forms directly.
  */
+import { z } from 'astro/zod'
+
 import type { EventRecord } from '../shared/event-row'
 import { addDays, parseClockTime, todayBerlin } from '../shared/time'
-import { type EventInput, listEvents, type Person } from './store'
+import { type EventInput, eventStore, type Person } from './stores'
 
-/** The note a page shows after a redirect (`?ok=` or `?fehler=`). */
-export const NOTES: Record<string, string> = {
+export type Errors = Record<string, string>
+export type Values = Record<string, string>
+
+/** The note a page shows after a redirect (`?ok=<code>`). */
+const NOTES: Record<string, string> = {
   created: 'Der Termin ist angelegt.',
   saved: 'Gespeichert.',
   published: 'Der Termin ist jetzt öffentlich.',
@@ -16,40 +22,58 @@ export const NOTES: Record<string, string> = {
   unpublished: 'Der Termin ist wieder ein Entwurf und öffentlich nicht mehr zu sehen.',
   deleted: 'Gelöscht.',
   seated: 'Der Platz ist vergeben.',
-  'seated-mail-failed': 'Der Platz ist vergeben, aber die Bestätigung konnte nicht gesendet werden.',
   cancelled: 'Abgesagt. Der Platz ist wieder frei.',
   restored: 'Wieder angemeldet.',
   resent: 'Die Bestätigung ist noch einmal rausgegangen.',
-  duplicate: 'Diese Adresse ist für den Abend schon angemeldet.',
-  'mail-failed': 'Die E-Mail konnte nicht gesendet werden. Sieh im Protokoll des Servers nach.',
-  'email-taken': 'Diese E-Mail-Adresse gehört schon zu einer anderen Person.',
-  invalid: 'Bitte prüfe die Angaben.',
-  'no-recipients': 'Für diesen Abend ist niemand angemeldet.',
 }
 
-export const field = (form: FormData, name: string, max = 500): string =>
-  String(form.get(name) ?? '')
+/** What a failed action says above the page when its fields carry the details. */
+export const CHECK_FIELDS = 'Bitte prüfe die markierten Angaben.'
+
+/** The note above a page: a failed action (set by the middleware) or the code a redirect asked for. */
+export const noteOf = ({ url, locals }: { url: URL; locals: App.Locals }): { note?: string; noteTone: 'success' | 'error' } => {
+  if (locals.actionError) return { note: locals.actionError, noteTone: 'error' }
+
+  const code = url.searchParams.get('ok') ?? ''
+  const sent = /^sent-(\d+)$/.exec(code)
+
+  if (sent)
+    return {
+      note: sent[1] === '1' ? 'Die Nachricht ist an eine Person rausgegangen.' : `Die Nachricht ist an ${sent[1]} Personen rausgegangen.`,
+      noteTone: 'success',
+    }
+
+  return { note: NOTES[code], noteTone: 'success' }
+}
+
+/** A refused form as typed, to fill it in again. */
+export const typedValues = (form: FormData): Values =>
+  Object.fromEntries([...form.entries()].flatMap(([name, value]) => (typeof value === 'string' ? [[name, value]] : [])))
+
+/** The first message per field of a refused action's input (`error.fields`). */
+export const firstErrors = (fields: Record<string, string[] | undefined>): Errors =>
+  Object.fromEntries(Object.entries(fields).flatMap(([name, messages]) => (messages?.[0] ? [[name, messages[0]]] : [])))
+
+/* ── Field rules ──────────────────────────────────────────────────────────── */
+
+/** Optional text: an empty field reads as "". */
+const text = (max: number) =>
+  z
+    .string()
     .trim()
-    .slice(0, max)
+    .max(max, { error: `Höchstens ${max} Zeichen.` })
+    .nullish()
+    .transform((value) => value ?? '')
 
-export type Errors = Record<string, string>
-export type Values = Record<string, string>
+/** Required text, with the message for an empty field. */
+const required = (max: number, message: string) =>
+  z
+    .string({ error: message })
+    .trim()
+    .min(1, { error: message })
+    .max(max, { error: `Höchstens ${max} Zeichen.` })
 
-const EVENT_FIELDS = [
-  'title',
-  'event_date',
-  'start_time',
-  'end_time',
-  'max_participants',
-  'cost_basis',
-  'location',
-  'street',
-  'postal_code',
-  'city',
-  'location_details',
-  'coordinates',
-  'description',
-] as const
+export const id = z.string({ error: 'Es fehlt, worum es geht.' }).min(1)
 
 /** "48.8817, 12.5731" (latitude, longitude, as map apps copy it), or null. */
 const parseCoordinates = (value: string): { latitude: number; longitude: number } | null => {
@@ -67,58 +91,33 @@ const parseCoordinates = (value: string): { latitude: number; longitude: number 
 const isCalendarDay = (value: string): boolean =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`)) && addDays(value, 0) === value
 
-const checkEvent = (values: Values): Errors => {
-  const errors: Errors = {}
-  const seats = Number(values.max_participants)
+const isClockTime = (value: string): boolean => parseClockTime(value) !== null
 
-  if (!values.title) errors.title = 'Der Termin braucht einen Titel.'
+const SEATS = 'Zwischen 1 und 200 Plätze.'
 
-  if (!isCalendarDay(values.event_date)) errors.event_date = 'Bitte wähle einen Tag.'
+/** The event form's fields, as the host types them. */
+export const eventFields = z.object({
+  title: required(120, 'Der Termin braucht einen Titel.'),
+  event_date: z.string({ error: 'Bitte wähle einen Tag.' }).trim().refine(isCalendarDay, { error: 'Bitte wähle einen Tag.' }),
+  start_time: z.string({ error: 'Bitte gib den Beginn als Uhrzeit an.' }).trim().refine(isClockTime, { error: 'Bitte gib den Beginn als Uhrzeit an.' }),
+  end_time: text(5).refine((value) => !value || isClockTime(value), { error: 'Bitte gib das Ende als Uhrzeit an.' }),
+  max_participants: z.number({ error: SEATS }).int({ error: SEATS }).min(1, { error: SEATS }).max(200, { error: SEATS }),
+  cost_basis: text(120),
+  description: text(5000),
+  location: text(120),
+  street: text(120),
+  postal_code: text(10),
+  city: text(80),
+  location_details: text(300),
+  coordinates: text(60).refine((value) => !value || parseCoordinates(value), { error: 'Zum Beispiel: 48.8817, 12.5731' }),
+  is_published: z.boolean().default(false),
+})
 
-  if (parseClockTime(values.start_time) === null) errors.start_time = 'Bitte gib den Beginn als Uhrzeit an.'
+/** The typed fields as `eventStore` takes an event. */
+export const toEventInput = ({ coordinates, ...fields }: z.output<typeof eventFields>): EventInput => {
+  const point = coordinates ? parseCoordinates(coordinates) : null
 
-  if (values.end_time && parseClockTime(values.end_time) === null) errors.end_time = 'Bitte gib das Ende als Uhrzeit an.'
-
-  if (!Number.isInteger(seats) || seats < 1 || seats > 200) errors.max_participants = 'Zwischen 1 und 200 Plätze.'
-
-  if (values.coordinates && !parseCoordinates(values.coordinates)) errors.coordinates = 'Zum Beispiel: 48.8817, 12.5731'
-
-  return errors
-}
-
-/** The event form as typed (`values`), what is wrong with it (`errors`) and, when nothing is, the event. */
-export const readEventForm = (form: FormData): { values: Values; errors: Errors; input: EventInput | null } => {
-  const values = Object.fromEntries(EVENT_FIELDS.map((name) => [name, field(form, name, name === 'description' ? 5000 : 300)])) as Values
-
-  values.is_published = form.get('is_published') ? '1' : ''
-
-  const errors = checkEvent(values)
-
-  if (Object.keys(errors).length > 0) return { values, errors, input: null }
-
-  const coordinates = parseCoordinates(values.coordinates)
-
-  return {
-    values,
-    errors,
-    input: {
-      title: values.title,
-      description: values.description,
-      event_date: values.event_date,
-      start_time: values.start_time,
-      end_time: values.end_time,
-      location: values.location,
-      location_details: values.location_details,
-      street: values.street,
-      postal_code: values.postal_code,
-      city: values.city,
-      latitude: coordinates?.latitude ?? null,
-      longitude: coordinates?.longitude ?? null,
-      max_participants: Number(values.max_participants),
-      cost_basis: values.cost_basis,
-      is_published: !!values.is_published,
-    },
-  }
+  return { ...fields, latitude: point?.latitude ?? null, longitude: point?.longitude ?? null }
 }
 
 /** A stored event as the form shows it. */
@@ -139,6 +138,41 @@ export const eventFormValues = (event: EventRecord): Values => ({
   is_published: event.is_published ? '1' : '',
 })
 
+/** A person from the back office's forms. */
+export const personFields = z.object({
+  first_name: required(100, 'Bitte gib den Vornamen an.'),
+  last_name: text(100),
+  email: z
+    .string({ error: 'Bitte prüfe die E-Mail-Adresse.' })
+    .trim()
+    .toLowerCase()
+    .pipe(z.email({ error: 'Bitte prüfe die E-Mail-Adresse.' })),
+  phone: text(50),
+})
+
+export const toPerson = (fields: z.output<typeof personFields>): Person => ({
+  firstName: fields.first_name,
+  lastName: fields.last_name,
+  email: fields.email,
+  phone: fields.phone,
+})
+
+/** A voice, typed in by the host or corrected. */
+export const voiceFields = z.object({
+  quote: required(1000, 'Der Text braucht ein paar Sätze.').min(10, { error: 'Der Text braucht mindestens 10 Zeichen.' }),
+  name: text(100),
+  role: text(100),
+})
+
+/** The host's message to an evening's list. */
+export const messageFields = z.object({
+  id,
+  subject: required(150, 'Die Nachricht braucht einen Betreff.'),
+  body: required(5000, 'Die Nachricht braucht einen Text.'),
+})
+
+/* ── The next evening ─────────────────────────────────────────────────────── */
+
 /** The first day after `after` that falls on the weekday of `like`. */
 const nextSameWeekday = (like: string, after: string): string => {
   const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay()
@@ -155,7 +189,7 @@ const nextSameWeekday = (like: string, after: string): string => {
  * the latest evening (or after today, once that is over). A draft until the host publishes it.
  */
 export const suggestEvent = (from: EventRecord | null, today = todayBerlin()): Values => {
-  const [latest] = listEvents({ newestFirst: true, limit: 1 })
+  const [latest] = eventStore.list({ newestFirst: true, limit: 1 })
   const template = from ?? latest
 
   if (!template) {
@@ -165,41 +199,4 @@ export const suggestEvent = (from: EventRecord | null, today = todayBerlin()): V
   const base = latest && latest.event_date > today ? latest.event_date : today
 
   return { ...eventFormValues(template), event_date: nextSameWeekday(template.event_date, addDays(base, 11)), is_published: '' }
-}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-/** A person from the back office's forms; `errors` names what is missing. */
-export const readPersonForm = (form: FormData): { values: Values; errors: Errors; person: Person | null } => {
-  const values: Values = {
-    first_name: field(form, 'first_name', 100),
-    last_name: field(form, 'last_name', 100),
-    email: field(form, 'email', 200).toLowerCase(),
-    phone: field(form, 'phone', 50),
-  }
-  const errors: Errors = {}
-
-  if (!values.first_name) errors.first_name = 'Bitte gib den Vornamen an.'
-
-  if (!EMAIL.test(values.email)) errors.email = 'Bitte prüfe die E-Mail-Adresse.'
-
-  const person = Object.keys(errors).length ? null : { firstName: values.first_name, lastName: values.last_name, email: values.email, phone: values.phone }
-
-  return { values, errors, person }
-}
-
-const ERRORS = new Set(['duplicate', 'mail-failed', 'email-taken', 'invalid', 'no-recipients', 'seated-mail-failed'])
-
-/** The note a redirect asked for (`?ok=<code>`), for AdminLayout. */
-export const noteOf = (url: URL): { note?: string; noteTone: 'success' | 'error' } => {
-  const code = url.searchParams.get('ok') ?? ''
-  const sent = /^sent-(\d+)$/.exec(code)
-
-  if (sent)
-    return {
-      note: sent[1] === '1' ? 'Die Nachricht ist an eine Person rausgegangen.' : `Die Nachricht ist an ${sent[1]} Personen rausgegangen.`,
-      noteTone: 'success',
-    }
-
-  return { note: NOTES[code], noteTone: ERRORS.has(code) ? 'error' : 'success' }
 }

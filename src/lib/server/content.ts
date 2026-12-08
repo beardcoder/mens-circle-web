@@ -6,12 +6,12 @@
 import type { TestimonialDTO } from '../shared/dto'
 import type { EventRecord } from '../shared/event-row'
 import { todayBerlin } from '../shared/time'
-import { eventBySlug, listEvents, publishedTestimonials } from './store'
+import { eventStore, testimonialStore } from './stores'
 
 /** Every upcoming published event, soonest first; `unavailable` when they cannot be read. */
 export const fetchUpcomingEventsState = (limit = 12): { status: 'scheduled' | 'none' | 'unavailable'; events: EventRecord[] } => {
   try {
-    const events = listEvents({ from: todayBerlin(), published: true, limit })
+    const events = eventStore.list({ from: todayBerlin(), published: true, limit })
 
     return { status: events.length > 0 ? 'scheduled' : 'none', events }
   } catch (err) {
@@ -24,7 +24,7 @@ export const fetchUpcomingEventsState = (limit = 12): { status: 'scheduled' | 'n
 /** One published event by slug. */
 export const fetchEventState = (slug: string): { status: 'ok' | 'not-found' | 'unavailable'; event: EventRecord | null } => {
   try {
-    const event = eventBySlug(slug)
+    const event = eventStore.bySlug(slug)
 
     return event?.is_published ? { status: 'ok', event } : { status: 'not-found', event: null }
   } catch (err) {
@@ -37,7 +37,7 @@ export const fetchEventState = (slug: string): { status: 'ok' | 'not-found' | 'u
 /** Every published event, newest first (the sitemap); null when they cannot be read. */
 export const fetchPublishedEvents = (): EventRecord[] | null => {
   try {
-    return listEvents({ published: true, newestFirst: true, limit: 1000 })
+    return eventStore.list({ published: true, newestFirst: true, limit: 1000 })
   } catch (err) {
     console.error('[content] events failed', String(err))
 
@@ -48,7 +48,7 @@ export const fetchPublishedEvents = (): EventRecord[] | null => {
 /** Published voices, newest first, and whether they could be read at all. */
 export const fetchTestimonialsState = (limit = 200): { status: 'ok' | 'unavailable'; testimonials: TestimonialDTO[] } => {
   try {
-    return { status: 'ok', testimonials: publishedTestimonials(limit) }
+    return { status: 'ok', testimonials: testimonialStore.published(limit) }
   } catch (err) {
     console.error('[content] testimonials failed', String(err))
 

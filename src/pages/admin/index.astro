@@ -1,7 +1,7 @@
 ---
 import { noteOf } from '@lib/server/admin'
 import { config, smtpConfigured } from '@lib/server/config'
-import { listEvents, listTestimonials, registrationsOf } from '@lib/server/store'
+import { eventStore, registrationStore, testimonialStore } from '@lib/server/stores'
 import { holdsASeat } from '@lib/shared/event-row'
 import { eventView } from '@lib/shared/event-status'
 import { todayBerlin } from '@lib/shared/time'
@@ -13,11 +13,11 @@ import AdminLayout from '../../layouts/AdminLayout.astro'
 
 export const prerender = false
 
-const upcoming = listEvents({ from: todayBerlin() })
+const upcoming = eventStore.list({ from: todayBerlin() })
 const next = upcoming.find((event) => event.is_published) ?? null
 const others = upcoming.filter((event) => event !== next)
-const seated = next ? registrationsOf(next.id).filter((registration) => holdsASeat(registration.status)) : []
-const waiting = listTestimonials().filter((voice) => !voice.is_published).length
+const seated = next ? registrationStore.ofEvent(next.id).filter((registration) => holdsASeat(registration.status)) : []
+const waiting = testimonialStore.list().filter((voice) => !voice.is_published).length
 
 /** What stands in the way of the mails, said once at the top. */
 const warnings = [
@@ -26,7 +26,7 @@ const warnings = [
 ].filter(Boolean)
 ---
 
-<AdminLayout title="Übersicht" current="uebersicht" {...noteOf(Astro.url)}>
+<AdminLayout title="Übersicht" current="uebersicht" {...noteOf(Astro)}>
   {warnings.map((warning) => (
     <p class="mb-4 border-l-6 border-danger bg-ground-alt px-4 py-3 text-base font-bold text-danger">{warning}</p>
   ))}

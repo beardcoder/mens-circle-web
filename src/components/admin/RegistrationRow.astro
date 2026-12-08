@@ -1,4 +1,6 @@
 ---
+import { actions } from 'astro:actions'
+
 import { phoneLinks } from '@lib/shared/format'
 import type { RegistrationRecord } from '@lib/shared/records'
 import { formatInstant } from '@lib/shared/time'
@@ -7,7 +9,7 @@ import { button, control, link } from '@lib/ui'
 /**
  * One person on an evening's list: the name as the row, and behind it (a native
  * `<details>`) how to reach him, the host's note and what can be done. Every action
- * is a small form posting its `intent` to the evening's page.
+ * is a small form posting to its back-office action (`actions.admin.registration`).
  */
 interface Props {
   registration: RegistrationRecord
@@ -81,9 +83,8 @@ const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 t
         </div>
       </dl>
 
-      <form method="post" class="grid gap-2">
-        <input type="hidden" name="intent" value="note" />
-        <input type="hidden" name="registration" value={r.id} />
+      <form method="post" action={actions.admin.registration.note} class="grid gap-2">
+        <input type="hidden" name="id" value={r.id} />
         <label for={`note-${r.id}`} class="text-sm font-bold text-fg">
           Notiz (nur für dich)
         </label>
@@ -96,17 +97,15 @@ const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 t
       </form>
 
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <form method="post">
-          <input type="hidden" name="intent" value={seated ? 'cancel' : 'restore'} />
-          <input type="hidden" name="registration" value={r.id} />
+        <form method="post" action={seated ? actions.admin.registration.cancel : actions.admin.registration.restore}>
+          <input type="hidden" name="id" value={r.id} />
           <button type="submit" class={button({ variant: 'secondary', size: 'sm' })}>
             {seated ? 'Absagen' : 'Platz geben'}
           </button>
         </form>
         {seated && (
-          <form method="post">
-            <input type="hidden" name="intent" value="resend" />
-            <input type="hidden" name="registration" value={r.id} />
+          <form method="post" action={actions.admin.registration.resend}>
+            <input type="hidden" name="id" value={r.id} />
             <button type="submit" class:list={[link, 'min-h-11 text-base font-bold']}>
               Bestätigung senden
             </button>
@@ -119,9 +118,8 @@ const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 t
 
       <details>
         <summary class="min-h-11 text-base font-bold text-danger">Anmeldung löschen …</summary>
-        <form method="post" class="mt-2 grid gap-3">
-          <input type="hidden" name="intent" value="remove" />
-          <input type="hidden" name="registration" value={r.id} />
+        <form method="post" action={actions.admin.registration.remove} class="mt-2 grid gap-3">
+          <input type="hidden" name="id" value={r.id} />
           <p class="text-base text-fg-soft">Die Anmeldung verschwindet ganz, ohne Nachricht an ihn. Zum Freigeben des Platzes reicht „Absagen“.</p>
           <button type="submit" class:list={[button({ variant: 'secondary', size: 'sm' }), 'w-fit']}>
             Endgültig löschen
