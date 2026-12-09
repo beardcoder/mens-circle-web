@@ -1,15 +1,15 @@
 ---
-import { DEFAULT_RETENTION_DAYS as DAYS } from '@lib/shared/retention'
+import { DEFAULT_RETENTION_DAYS as DAYS } from '@features/registrations/retention'
 
-import PageIntro from '../components/PageIntro.astro'
-import Container from '../components/ui/Container.astro'
-import Prose from '../components/ui/Prose.astro'
-import Layout from '../layouts/Layout.astro'
+import PageIntro from '@components/site/PageIntro.astro'
+import Container from '@components/shared/Container.astro'
+import Prose from '@components/site/ui/Prose.astro'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
 export const prerender = true
 ---
 
-<Layout
+<SiteLayout
   title="Datenschutz | Männerkreis Niederbayern"
   description="Welche Daten der Männerkreis bei Websitebesuch, Anmeldung und Termin-E-Mails verarbeitet, wann sie gelöscht werden und welche Rechte du hast."
 >
@@ -248,4 +248,4 @@ export const prerender = true
       </p>
     </Prose>
   </Container>
-</Layout>
+</SiteLayout>

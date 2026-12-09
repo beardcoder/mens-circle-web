@@ -1,23 +1,24 @@
 ---
-import { noteOf } from '@lib/server/admin'
-import { config, smtpConfigured } from '@lib/server/config'
-import { eventStore, registrationStore, testimonialStore } from '@lib/server/stores'
-import { holdsASeat } from '@lib/shared/event-row'
-import { eventView } from '@lib/shared/event-status'
-import { todayBerlin } from '@lib/shared/time'
+import { noteOf } from '@server/admin-notes'
+import { config, smtpConfigured } from '@server/config'
+import { listEvents } from '@features/events/server/queries'
+import { listSeatedRegistrations } from '@features/registrations/server/queries'
+import { countWaitingTestimonials } from '@features/testimonials/server/queries'
+import { eventView } from '@features/events/status'
+import { todayBerlin } from '@lib/time'
 import { button, link } from '@lib/ui'
 
-import EventRow from '../../components/admin/EventRow.astro'
-import EventSummary from '../../components/event/EventSummary.astro'
-import AdminLayout from '../../layouts/AdminLayout.astro'
+import EventRow from '@components/admin/EventRow.astro'
+import EventSummary from '@components/shared/EventSummary.astro'
+import AdminLayout from '@layouts/AdminLayout.astro'
 
 export const prerender = false
 
-const upcoming = eventStore.list({ from: todayBerlin() })
+const upcoming = listEvents({ from: todayBerlin() })
 const next = upcoming.find((event) => event.is_published) ?? null
 const others = upcoming.filter((event) => event !== next)
-const seated = next ? registrationStore.ofEvent(next.id).filter((registration) => holdsASeat(registration.status)) : []
-const waiting = testimonialStore.list().filter((voice) => !voice.is_published).length
+const seated = next ? listSeatedRegistrations(next.id) : []
+const waiting = countWaitingTestimonials()
 
 /** What stands in the way of the mails, said once at the top. */
 const warnings = [

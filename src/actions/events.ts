@@ -1,23 +1,20 @@
-/**
- * Evenings (`actions.event.*`), all for the host.
- *
- * Writes: eventStore (create, update, setPublished, remove; removing takes the
- * evening's registrations and messages along, and participantStore drops people on
- * no other list). Reads: eventStore.
- */
+/** Evenings (`actions.event.*`), all for the host. The rules live in `features/events`. */
 import { defineAction } from 'astro:actions'
 import { z } from 'astro/zod'
 
-import { eventFields, toEventInput } from '@lib/server/forms/events'
-import { id } from '@lib/server/forms/fields'
-import { eventStore } from '@lib/server/stores'
-import type { EventRecord } from '@lib/shared/event-row'
+import type { EventRecord } from '@features/events/event'
+import { deleteEvent } from '@features/events/server/delete-event'
+import { setEventPublished } from '@features/events/server/publish-event'
+import { findEvent } from '@features/events/server/queries'
+import { createEvent, updateEvent } from '@features/events/server/save-event'
+import { eventFields, toEventInput } from '@features/events/validation'
+import { id } from '@lib/fields'
 
 import { type Done, gone, host } from './guards'
 
 /** The evening a form names, or a refusal when it is gone. */
 export const eventOf = (eventId: string): EventRecord => {
-  const found = eventStore.byId(eventId)
+  const found = findEvent(eventId)
 
   if (!found) throw gone('Diesen Termin')
 
@@ -34,14 +31,14 @@ export const event = {
   create: defineAction({
     accept: 'form',
     input: eventFields,
-    handler: host((fields) => toEvening(eventStore.create(toEventInput(fields)).id, 'created')),
+    handler: host((fields) => toEvening(createEvent(toEventInput(fields)), 'created')),
   }),
 
   update: defineAction({
     accept: 'form',
     input: eventFields.extend({ id }),
     handler: host(({ id: eventId, ...fields }) => {
-      eventStore.update(eventOf(eventId).id, toEventInput(fields))
+      updateEvent(eventOf(eventId).id, toEventInput(fields))
 
       return toEvening(eventId, 'saved')
     }),
@@ -51,7 +48,7 @@ export const event = {
     accept: 'form',
     input: ref,
     handler: host(({ id: eventId }) => {
-      eventStore.setPublished(eventOf(eventId).id, true)
+      setEventPublished(eventOf(eventId).id, true)
 
       return toEvening(eventId, 'published')
     }),
@@ -61,7 +58,7 @@ export const event = {
     accept: 'form',
     input: ref,
     handler: host(({ id: eventId }) => {
-      eventStore.setPublished(eventOf(eventId).id, false)
+      setEventPublished(eventOf(eventId).id, false)
 
       return toEvening(eventId, 'unpublished')
     }),
@@ -72,7 +69,7 @@ export const event = {
     accept: 'form',
     input: ref,
     handler: host(({ id: eventId }) => {
-      eventStore.remove(eventId)
+      deleteEvent(eventId)
 
       return { to: '/admin/termine', ok: 'deleted' }
     }),

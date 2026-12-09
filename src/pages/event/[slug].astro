@@ -1,22 +1,23 @@
 ---
 import { actions, isInputError } from 'astro:actions'
 
-import { fetchEventState } from '@lib/server/content'
-import { PUBLIC_CACHE, publicEvent } from '@lib/server/public-data'
-import { buildEventMeta } from '@lib/shared/event-meta'
-import { breadcrumbSchema, buildEventSchema } from '@lib/shared/event-schema'
-import { splitFee } from '@lib/shared/event-status'
-import { eventDay, formatDateShort, formatTimeRange } from '@lib/shared/time'
+import { toPublicEvent } from '@features/events/public-event'
+import { readPublishedEvent } from '@features/events/server/public-reads'
+import { PUBLIC_CACHE } from '@server/public-cache'
+import { buildEventMeta } from '@features/events/meta'
+import { breadcrumbSchema, buildEventSchema } from '@features/events/structured-data'
+import { splitFee } from '@features/events/status'
+import { eventDay, formatDateShort, formatTimeRange } from '@lib/time'
 
-import LinkBand from '../../components/blocks/LinkBand.astro'
-import EventIntro from '../../components/event/EventIntro.astro'
-import EventMapSection from '../../components/event/EventMapSection.astro'
-import EventRegister from '../../components/event/EventRegister.astro'
-import EventStory from '../../components/event/EventStory.astro'
-import Layout from '../../layouts/Layout.astro'
+import LinkBand from '@components/site/blocks/LinkBand.astro'
+import EventIntro from '@components/site/event/EventIntro.astro'
+import EventMapSection from '@components/site/event/EventMapSection.astro'
+import EventRegister from '@components/site/event/EventRegister.astro'
+import EventStory from '@components/site/event/EventStory.astro'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
 // One SSR page per event, read on a route-cache miss, so a new or edited event is live with no rebuild.
-const { status, event } = await fetchEventState(Astro.params.slug ?? '')
+const { status, event } = readPublishedEvent(Astro.params.slug ?? '')
 
 if (status === 'not-found') return Astro.redirect('/event', 302)
 
@@ -76,7 +77,7 @@ const breadcrumbs = breadcrumbSchema(siteUrl, [
 ])
 ---
 
-<Layout
+<SiteLayout
   title={meta.title}
   description={meta.description}
   ogTitle={meta.ogTitle}
@@ -92,7 +93,7 @@ const breadcrumbs = breadcrumbSchema(siteUrl, [
 >
   {/* Invitation and date, the conversation beside the signup, then the meeting place. */}
   <EventIntro event={event}>
-    <EventRegister event={publicEvent(event)} contribution={splitFee(event.cost_basis)} result={registration} values={values} />
+    <EventRegister event={toPublicEvent(event)} contribution={splitFee(event.cost_basis)} result={registration} values={values} />
   </EventIntro>
   <EventStory event={event} />
 
@@ -106,4 +107,4 @@ const breadcrumbs = breadcrumbSchema(siteUrl, [
       { href: '/warum-ich-den-maennerkreis-leite', title: 'Warum ich den Männerkreis leite' },
     ]}
   />
-</Layout>
+</SiteLayout>

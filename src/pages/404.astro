@@ -1,15 +1,15 @@
 ---
 import { link } from '@lib/ui'
 
-import PageIntro from '../components/PageIntro.astro'
-import Button from '../components/ui/Button.astro'
-import site from '../data/site.json'
-import Layout from '../layouts/Layout.astro'
+import PageIntro from '@components/site/PageIntro.astro'
+import Button from '@components/site/ui/Button.astro'
+import site from '@data/site.json'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
 export const prerender = true
 ---
 
-<Layout title={`Seite nicht gefunden – ${site.siteName}`} robots="noindex, nofollow">
+<SiteLayout title={`Seite nicht gefunden – ${site.siteName}`} robots="noindex, nofollow">
   <PageIntro eyebrow="Fehler 404" title="Seite nicht gefunden" titleId="error-title">
     <Fragment slot="lead">
       Unter dieser Adresse gibt es keine Seite.
@@ -30,4 +30,4 @@ export const prerender = true
     </Button>
   </PageIntro>
   <div class="pb-section"></div>
-</Layout>
+</SiteLayout>

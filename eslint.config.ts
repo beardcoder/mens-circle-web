@@ -8,7 +8,7 @@ import tseslint from 'typescript-eslint'
 
 export default defineConfig([
   {
-    ignores: ['dist/**', '.astro/**', 'public/**', '**/*.min.js'],
+    ignores: ['dist/**', '.astro/**', 'public/**', '**/*.min.js', '.remember/**'],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
@@ -28,15 +28,16 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/components/**', 'src/lib/shared/**', 'src/layouts/**', 'src/scripts/**'],
+    // UI and pure code never reach the database or the server lib: pages load data and pass it as props.
+    files: ['src/components/**', 'src/layouts/**', 'src/lib/**', 'src/scripts/**', 'src/features/*/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['@lib/server/*', '**/lib/server/*', '**/server/*'],
-              message: 'Server code stays in src/lib/server; pass the data in as props or move pure code to src/lib/shared.',
+              group: ['@server/*', '@features/*/server/*', '**/server/**', 'drizzle-orm', 'drizzle-orm/*', 'bun:*', 'node:*'],
+              message: 'Server code stays in src/server and src/features/*/server; pass the data in as props or keep pure code beside it.',
             },
           ],
         },

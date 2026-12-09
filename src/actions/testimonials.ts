@@ -1,15 +1,16 @@
-/**
- * Voices (`actions.testimonial.*`): sent by a visitor, published by the host.
- *
- * Writes: testimonialStore (create, update, setPublished, remove). Reads: nothing
- * else; the public pages read `testimonialStore.published` through content.ts.
- */
+/** Voices (`actions.testimonial.*`): sent by a visitor, published by the host. */
 import { defineAction } from 'astro:actions'
 import { z } from 'astro/zod'
 
-import { id } from '@lib/server/forms/fields'
-import { submissionFields, voiceFields } from '@lib/server/forms/testimonials'
-import { testimonialStore } from '@lib/server/stores'
+import {
+  addTestimonial,
+  deleteTestimonial,
+  setTestimonialPublished,
+  submitTestimonial,
+  updateTestimonial,
+} from '@features/testimonials/server/edit-testimonial'
+import { submissionFields, voiceFields } from '@features/testimonials/validation'
+import { id } from '@lib/fields'
 
 import { type Done, host, visitor } from './guards'
 
@@ -31,7 +32,7 @@ export const testimonial = {
       maxPerHour: 3,
       fakeSuccess: () => SUBMITTED,
       run: async (input) => {
-        testimonialStore.create({ quote: input.quote, name: input.author_name, role: input.role })
+        submitTestimonial({ quote: input.quote, name: input.author_name, role: input.role })
 
         return SUBMITTED
       },
@@ -45,7 +46,7 @@ export const testimonial = {
     accept: 'form',
     input: voiceFields,
     handler: host((fields) => {
-      testimonialStore.create(fields, true)
+      addTestimonial(fields)
 
       return toVoices('saved')
     }),
@@ -55,7 +56,7 @@ export const testimonial = {
     accept: 'form',
     input: voiceFields.extend({ id }),
     handler: host(({ id: voiceId, ...fields }) => {
-      testimonialStore.update(voiceId, fields)
+      updateTestimonial(voiceId, fields)
 
       return toVoices('saved')
     }),
@@ -65,7 +66,7 @@ export const testimonial = {
     accept: 'form',
     input: ref,
     handler: host(({ id: voiceId }) => {
-      testimonialStore.setPublished(voiceId, true)
+      setTestimonialPublished(voiceId, true)
 
       return toVoices('published-voice')
     }),
@@ -75,7 +76,7 @@ export const testimonial = {
     accept: 'form',
     input: ref,
     handler: host(({ id: voiceId }) => {
-      testimonialStore.setPublished(voiceId, false)
+      setTestimonialPublished(voiceId, false)
 
       return toVoices('saved')
     }),
@@ -85,7 +86,7 @@ export const testimonial = {
     accept: 'form',
     input: ref,
     handler: host(({ id: voiceId }) => {
-      testimonialStore.remove(voiceId)
+      deleteTestimonial(voiceId)
 
       return toVoices('deleted')
     }),

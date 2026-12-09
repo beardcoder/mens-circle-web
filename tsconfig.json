@@ -10,7 +10,10 @@
     "baseUrl": ".",
     "paths": {
       "@lib/*": ["src/lib/*"],
+      "@features/*": ["src/features/*"],
+      "@server/*": ["src/server/*"],
       "@components/*": ["src/components/*"],
+      "@layouts/*": ["src/layouts/*"],
       "@data/*": ["src/data/*"]
     }
   }

@@ -7,8 +7,8 @@ import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { type Db, openDatabase } from '../src/lib/server/db'
-import { events, participants, registrations, testimonials } from '../src/lib/server/schema'
+import { type Db, openDatabase } from '../src/server/db/client'
+import { events, participants, registrations, testimonials } from '../src/server/db/schema'
 
 export const root = new URL('..', import.meta.url).pathname
 

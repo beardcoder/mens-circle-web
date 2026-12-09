@@ -1,0 +1,98 @@
+---
+/**
+ * The fire circle: a wide evening plain with a fire in the middle and men sitting
+ * in a circle around it; the place at the front stays free, for the visitor. The
+ * horizon's ridges drift with the scroll (`data-ridge`), smoke rises, the flames
+ * flicker, and with `sparks` embers rise from the fire (global.css, "Fire, breath
+ * and land"). Decorative. It is never lower than a fifth of the window's width:
+ * the box crops the drawing from the top, and lower than that it would cut the
+ * flames and the heads of the men behind the fire. Geometry in lib/fire-scene.ts.
+ */
+import { atSeat, tones, figure, figureLit, flames, freeSeat, ground, horizon, logs, seats, seatsBehind, seatsInFront, stars, stones } from '@lib/fire-scene'
+
+interface Props {
+  people?: boolean
+  sparks?: boolean
+  class?: string
+}
+
+const { people = true, sparks = false, class: className } = Astro.props
+
+/** left %, delay s, duration s, drift rem */
+const sparkList = [
+  [47, 0, 7, 2],
+  [49, 1.4, 9, -3],
+  [50, 3.1, 6, 4],
+  [51, 0.7, 8, -1],
+  [52, 4.2, 7.5, 3],
+  [48, 2.2, 10, -4],
+  [53, 5.5, 6.5, 2],
+  [50, 1.1, 8.5, 5],
+  [49, 3.8, 7, -2],
+  [51, 6.3, 9, 3],
+  [48, 7.1, 8, 1],
+  [52, 8.4, 6, -3],
+]
+---
+
+<div aria-hidden="true" class:list={['pointer-events-none relative w-full overflow-hidden', 'min-h-[20vw]', className]}>
+  <svg class="block size-full" viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice">
+    {stars.map((points) => (
+      <polygon class="fill-fg-muted" opacity="0.55" points={points} />
+    ))}
+    {horizon.map((layer) => (
+      <g data-ridge style={`--depth:${layer.depth}`}>
+        <polygon fill={layer.fill} points={layer.points} />
+      </g>
+    ))}
+    {ground.map((layer) => (
+      <polygon fill={layer.fill} points={layer.points} />
+    ))}
+    {people && seats.map((s) => <polygon fill={tones.shadow} opacity="0.7" points={s.shadow} />)}
+    {people &&
+      seatsBehind.map((s) => (
+        <g>
+          {figure.map((part) => (
+            <polygon class="fill-fg-muted" points={atSeat(part, s)} />
+          ))}
+          {figureLit.map((facet) => (
+            <polygon class="fill-accent" opacity="0.85" points={atSeat(facet, s)} />
+          ))}
+        </g>
+      ))}
+    <polygon data-smoke style="--wait:0s" class="fill-fg-muted" points="716,300 728,288 734,304 722,314" />
+    <polygon data-smoke style="--wait:-3s" class="fill-fg-muted" points="704,292 714,278 722,296 710,304" />
+    <polygon data-smoke style="--wait:-6s" class="fill-fg-muted" points="728,296 740,284 744,300 734,310" />
+    {stones.map((stone) => (
+      <polygon fill={stone.fill} points={stone.points} />
+    ))}
+    {logs.map((points) => (
+      <polygon fill="#1a1d1c" points={points} />
+    ))}
+    <g data-flame="outer">
+      <polygon fill={tones.flameOuter} points={flames.outer} />
+    </g>
+    <g data-flame="inner">
+      <polygon class="fill-accent" points={flames.inner} />
+    </g>
+    <g data-flame="core">
+      <polygon fill={tones.flameCore} points={flames.core} />
+    </g>
+    {people && (
+      <>
+        <polygon fill="none" class="stroke-accent" stroke-width="2.5" points={freeSeat} />
+        {seatsInFront.map((s) => (
+          <g>
+            {figure.map((part) => (
+              <polygon fill="#1a1d1c" points={atSeat(part, s)} />
+            ))}
+            {figureLit.map((facet) => (
+              <polygon class="fill-accent" points={atSeat(facet, s)} />
+            ))}
+          </g>
+        ))}
+      </>
+    )}
+  </svg>
+  {sparks && sparkList.map(([left, wait, dur, drift]) => <span data-spark style={`left:${left}%;--wait:${wait}s;--dur:${dur}s;--drift:${drift}rem`} />)}
+</div>

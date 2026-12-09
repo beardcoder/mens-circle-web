@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 
 import { contrast as ratio } from '../src/lib/brand/color'
 import { declarations, parseTheme } from '../src/lib/brand/theme-tokens'
-import { BRAND } from '../src/lib/shared/brand'
+import { BRAND } from '../src/lib/brand/palette'
 
 // The design system's promise (CLAUDE.md, "Design"): every text pair ≥ 4.5:1 on every
 // ground in both modes, control lines and the accent (large or drawn) ≥ 3:1. Read

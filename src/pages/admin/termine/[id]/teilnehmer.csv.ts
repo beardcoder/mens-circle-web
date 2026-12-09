@@ -1,8 +1,9 @@
 /** The evening's list as a CSV file (semicolons and a BOM, as Excel in German reads it). */
 import type { APIRoute } from 'astro'
 
-import { eventStore, registrationStore } from '@lib/server/stores'
-import { holdsASeat } from '@lib/shared/event-row'
+import { findEvent } from '@features/events/server/queries'
+import { holdsASeat } from '@features/registrations/registration'
+import { listRegistrations } from '@features/registrations/server/queries'
 
 export const prerender = false
 
@@ -10,13 +11,11 @@ export const prerender = false
 const cell = (value: string): string => `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`
 
 export const GET: APIRoute = ({ params }) => {
-  const event = eventStore.byId(params.id ?? '')
+  const event = findEvent(params.id ?? '')
 
   if (!event) return new Response('Not found', { status: 404 })
 
-  const rows = registrationStore
-    .ofEvent(event.id)
-    .map((r) => [r.first_name, r.last_name, r.email, r.phone, holdsASeat(r.status) ? 'angemeldet' : 'abgesagt', r.note])
+  const rows = listRegistrations(event.id).map((r) => [r.first_name, r.last_name, r.email, r.phone, holdsASeat(r.status) ? 'angemeldet' : 'abgesagt', r.note])
   const csv = [['Vorname', 'Nachname', 'E-Mail', 'Telefon', 'Status', 'Notiz'], ...rows].map((row) => row.map(cell).join(';')).join('\r\n')
 
   return new Response(`\uFEFF${csv}\r\n`, {

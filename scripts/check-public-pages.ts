@@ -15,11 +15,11 @@ process.env.CANCEL_LINK_SECRET = 'pages-check-secret-of-at-least-32-characters'
 const ADMIN_PASSWORD = 'pages-check-password'
 
 // The sandbox has already loaded the configuration, so the secret is set on it as well.
-const { config } = await import('../src/lib/server/config')
+const { config } = await import('../src/server/config')
 
 config.CANCEL_LINK_SECRET = process.env.CANCEL_LINK_SECRET
 
-const { cancelUrlFor } = await import('../src/lib/server/cancel-token')
+const { cancelUrlFor } = await import('../src/features/registrations/server/cancel-link')
 
 /** The signed cancel link: GET shows, POST cancels once, anything else is refused privately. */
 async function checkCancelLink(origin: string): Promise<void> {

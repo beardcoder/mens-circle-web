@@ -1,13 +1,9 @@
-/**
- * The dates by mail (`actions.newsletter.*`), for the visitor.
- *
- * No store: the list lives in listmonk (double opt-in there).
- */
+/** The dates by mail (`actions.newsletter.*`), for the visitor; the list lives in listmonk (double opt-in there). */
 import { defineAction } from 'astro:actions'
 
-import { subscribeFields } from '@lib/server/forms/newsletter'
-import { subscribeToNewsletter } from '@lib/server/listmonk'
-import { Refusal } from '@lib/server/refusal'
+import { subscribeFields } from '@features/newsletter/validation'
+import { subscribeToNewsletter } from '@features/newsletter/server/subscribe'
+import { Refusal } from '@server/refusal'
 
 import { visitor } from './guards'
 

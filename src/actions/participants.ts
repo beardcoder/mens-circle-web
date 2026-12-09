@@ -1,15 +1,12 @@
-/**
- * People (`actions.participant.*`), for the host.
- *
- * Writes: participantStore (update; remove takes every registration of the person
- * along). Reads: participantStore.
- */
+/** People (`actions.participant.*`), for the host. */
 import { ActionError, defineAction } from 'astro:actions'
 import { z } from 'astro/zod'
 
-import { id } from '@lib/server/forms/fields'
-import { personFields, toPerson } from '@lib/server/forms/participants'
-import { participantStore } from '@lib/server/stores'
+import { deleteParticipant } from '@features/participants/server/delete-participant'
+import { findParticipant } from '@features/participants/server/queries'
+import { updateParticipant } from '@features/participants/server/update-participant'
+import { personFields, toPerson } from '@features/participants/validation'
+import { id } from '@lib/fields'
 
 import { gone, host } from './guards'
 
@@ -19,9 +16,9 @@ export const participant = {
     accept: 'form',
     input: personFields.extend({ id }),
     handler: host(({ id: personId, ...fields }) => {
-      if (!participantStore.byId(personId)) throw gone('Diese Person')
+      if (!findParticipant(personId)) throw gone('Diese Person')
 
-      if (!participantStore.update(personId, toPerson(fields))) {
+      if (!updateParticipant(personId, toPerson(fields))) {
         throw new ActionError({ code: 'CONFLICT', message: 'Diese E-Mail-Adresse gehört schon zu einer anderen Person.' })
       }
 
@@ -34,7 +31,7 @@ export const participant = {
     accept: 'form',
     input: z.object({ id }),
     handler: host(({ id: personId }) => {
-      participantStore.remove(personId)
+      deleteParticipant(personId)
 
       return { to: '/admin/teilnehmer', ok: 'deleted' }
     }),

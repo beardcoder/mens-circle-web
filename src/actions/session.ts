@@ -1,17 +1,13 @@
-/**
- * Signing in and out of the back office (`actions.session.*`).
- *
- * Writes: sessionStore (through `lib/server/session.ts`: a new session's hash, or
- * removing it). Reads: sessionStore.
- */
+/** Signing in and out of the back office (`actions.session.*`); the sessions live in `server/auth/session.ts`. */
 import { ActionError, defineAction } from 'astro:actions'
 import { z } from 'astro/zod'
 
-import { config } from '@lib/server/config'
-import { clientIp, peerAddress, rateLimit } from '@lib/server/ratelimit'
-import { passwordMatches, safeTarget, signIn, signOut } from '@lib/server/session'
+import { requireBackOfficeForm } from '@server/auth/access'
+import { config } from '@server/config'
+import { clientIp, peerAddress, rateLimit } from '@server/ratelimit'
+import { passwordMatches, safeTarget, signIn, signOut } from '@server/auth/session'
 
-import { type Done, fromBackOffice } from './guards'
+import type { Done } from './guards'
 
 export const session = {
   /** Rate-limited per IP; `?weiter=` is where the sign-in was asked for. */
@@ -19,7 +15,7 @@ export const session = {
     accept: 'form',
     input: z.object({ password: z.string().nullish() }),
     handler: async ({ password }, context): Promise<Done> => {
-      fromBackOffice(context)
+      requireBackOfficeForm(context)
 
       if (!rateLimit('admin-login', clientIp(context.request, peerAddress(context), config.TRUSTED_PROXY), 10, 900)) {
         throw new ActionError({ code: 'TOO_MANY_REQUESTS', message: 'Zu viele Versuche. Warte eine Viertelstunde.' })
@@ -36,7 +32,7 @@ export const session = {
   signOut: defineAction({
     accept: 'form',
     handler: (_input, context): Done => {
-      fromBackOffice(context)
+      requireBackOfficeForm(context)
       signOut(context.cookies)
 
       return { to: '/admin/login', ok: '' }

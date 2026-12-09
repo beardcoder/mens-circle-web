@@ -4,8 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Database } from 'bun:sqlite'
 
-import { openDatabase, useDatabase } from '../src/lib/server/db'
-import { eventStore, participantStore, registrationStore, testimonialStore } from '../src/lib/server/stores'
+import { findPublishedEvent } from '../src/features/events/server/queries'
+import { listParticipants } from '../src/features/participants/server/queries'
+import { listRegistrations } from '../src/features/registrations/server/queries'
+import { listPublishedTestimonials } from '../src/features/testimonials/server/queries'
+import { openDatabase, useDatabase } from '../src/server/db/client'
 
 const dirs: string[] = []
 
@@ -48,10 +51,10 @@ test('a database of the first back office is adopted with its rows', () => {
   const file = firstBackOffice()
 
   useDatabase(openDatabase(file))
-  expect(eventStore.bySlug('maennerkreis-2099-01-01')).toMatchObject({ id: 'e1', seats_taken: 1, is_published: true })
-  expect(registrationStore.ofEvent('e1')).toMatchObject([{ first_name: 'Anton', note: '', reminder_sent_at: null }])
-  expect(participantStore.list()).toMatchObject([{ first_name: 'Anton', evenings: 1, last_day: '2099-01-01' }])
-  expect(testimonialStore.published()).toEqual([{ quote: 'Ein ruhiger Abend.', author: null, role: null }])
+  expect(findPublishedEvent('maennerkreis-2099-01-01')).toMatchObject({ id: 'e1', seats_taken: 1, is_published: true })
+  expect(listRegistrations('e1')).toMatchObject([{ first_name: 'Anton', note: '', reminder_sent_at: null }])
+  expect(listParticipants()).toMatchObject([{ first_name: 'Anton', evenings: 1, last_day: '2099-01-01' }])
+  expect(listPublishedTestimonials()).toEqual([{ quote: 'Ein ruhiger Abend.', author: null, role: null }])
 
   // Opening it again changes nothing: the baseline is recorded once.
   const again = openDatabase(file)

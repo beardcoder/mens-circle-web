@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 
 import { mix } from '../src/lib/brand/color'
 import { parseTheme } from '../src/lib/brand/theme-tokens'
-import { BRAND, MAIL } from '../src/lib/shared/brand'
+import { BRAND, MAIL } from '../src/lib/brand/palette'
 
 const tokens = parseTheme(readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8'))
 const role = (name: string) => tokens.colours.find((c) => c.name === name)!
@@ -30,7 +30,7 @@ test('every colour in the mail templates is a brand colour', () => {
 
   const dirs = [
     { dir: new URL('../listmonk-templates/', import.meta.url), ext: '.html' },
-    { dir: new URL('../src/lib/server/mail/', import.meta.url), ext: '.ts' },
+    { dir: new URL('../src/server/mail/', import.meta.url), ext: '.ts' },
   ]
 
   let files = 0
@@ -42,7 +42,7 @@ test('every colour in the mail templates is a brand colour', () => {
       files++
 
       for (const hex of html.match(/#[0-9a-f]{6}\b/gi) ?? []) {
-        expect(known.has(hex.toLowerCase()), `${file}: ${hex} is not in src/lib/shared/brand.ts`).toBe(true)
+        expect(known.has(hex.toLowerCase()), `${file}: ${hex} is not in src/lib/brand/palette.ts`).toBe(true)
       }
     }
   }

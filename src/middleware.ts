@@ -2,11 +2,13 @@ import { getActionContext, isInputError } from 'astro:actions'
 import { defineMiddleware } from 'astro:middleware'
 import type { APIContext } from 'astro'
 
-import type { Done } from './actions/guards'
 import { cacheControlForRoute } from '@lib/cache-policy'
-import { CHECK_FIELDS } from '@lib/server/admin'
-import { startScheduler } from '@lib/server/scheduler'
-import { signedIn } from '@lib/server/session'
+import { CHECK_FIELDS } from '@server/admin-notes'
+import { inBackOffice, LOGIN_PATH } from '@server/auth/access'
+import { signedIn } from '@server/auth/session'
+import { startScheduler } from '@server/scheduler'
+
+import type { Done } from './actions/guards'
 
 /** Adds the policy unless the route set its own; copies immutable (redirect) responses. */
 const withCacheControl = (response: Response, value: string): Response => {
@@ -45,13 +47,11 @@ const crossSiteWrite = (request: Request, url: URL): boolean => {
   return URL.canParse(origin) ? new URL(origin).host !== request.headers.get('host') : true
 }
 
-const ADMIN = /^\/admin(?:\/|$)/
-const LOGIN = '/admin/login'
 const PRIVATE = { 'Cache-Control': 'private, no-store' }
 
 /**
  * Runs an action posted as a form from a page under `/admin` (the host's actions,
- * `host()` in `src/actions/guards.ts`, which also refuses them anywhere else). A write
+ * `requireHost()` in `server/auth/access.ts`, which also refuses them anywhere else). A write
  * that went through redirects to the page it names with its note (POST, redirect,
  * GET); a refused one renders the page it was posted from again, with the message
  * (`locals.actionError`) and, for its fields, `Astro.getActionResult()`.
@@ -59,7 +59,7 @@ const PRIVATE = { 'Cache-Control': 'private, no-store' }
 const runBackOfficeAction = async (context: APIContext): Promise<Response | undefined> => {
   const { action, setActionResult, serializeActionResult } = getActionContext(context)
 
-  if (action?.calledFrom !== 'form' || !ADMIN.test(context.url.pathname)) return undefined
+  if (action?.calledFrom !== 'form' || !inBackOffice(context.url.pathname)) return undefined
 
   const result = await action.handler()
 
@@ -96,10 +96,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // Everything under /admin but the sign-in itself needs a session.
-  if (ADMIN.test(pathname) && pathname !== LOGIN && !signedIn(context.cookies)) {
+  if (inBackOffice(pathname) && pathname !== LOGIN_PATH && !signedIn(context.cookies)) {
     if (!SAFE_METHODS.has(context.request.method)) return new Response('Nicht angemeldet', { status: 401, headers: PRIVATE })
 
-    return withCacheControl(context.redirect(`${LOGIN}?weiter=${encodeURIComponent(pathname)}`, 302), PRIVATE['Cache-Control'])
+    return withCacheControl(context.redirect(`${LOGIN_PATH}?weiter=${encodeURIComponent(pathname)}`, 302), PRIVATE['Cache-Control'])
   }
 
   const answered = await runBackOfficeAction(context)

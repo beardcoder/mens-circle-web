@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 
-import site from '../data/site.json'
+import site from '@data/site.json'
 
 export const prerender = true
 

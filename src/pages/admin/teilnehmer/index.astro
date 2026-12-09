@@ -2,18 +2,18 @@
 import { Icon } from 'astro-icon/components'
 
 import site from '@data/site.json'
-import { noteOf } from '@lib/server/admin'
-import { config } from '@lib/server/config'
-import { participantStore } from '@lib/server/stores'
-import { formatDateShort } from '@lib/shared/time'
+import { noteOf } from '@server/admin-notes'
+import { config } from '@server/config'
+import { listParticipants } from '@features/participants/server/queries'
+import { formatDateShort } from '@lib/time'
 import { button, control, rowDisc } from '@lib/ui'
 
-import AdminLayout from '../../../layouts/AdminLayout.astro'
+import AdminLayout from '@layouts/AdminLayout.astro'
 
 export const prerender = false
 
 const search = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100)
-const people = participantStore.list(search)
+const people = listParticipants(search)
 ---
 
 <AdminLayout title="Teilnehmer" current="teilnehmer" {...noteOf(Astro)}>

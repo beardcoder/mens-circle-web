@@ -1,0 +1,49 @@
+---
+import { afterWords, splitText } from '@lib/words'
+
+import Container from '@components/shared/Container.astro'
+import Eyebrow from '@components/site/ui/Eyebrow.astro'
+
+/**
+ * The opening of a sub-page, on the stone above a thick rule: label, title, lead
+ * (slot `lead`) and any actions (default slot). A long word in the title
+ * hyphenates rather than overflows. It arrives once on load (global.css, "The
+ * opening").
+ */
+interface Props {
+  eyebrow?: string
+  title: string
+  id?: string
+  titleId?: string
+}
+
+const { eyebrow, title, id, titleId } = Astro.props
+
+const words = splitText(title)
+---
+
+<section
+  id={id}
+  data-opening
+  aria-labelledby={titleId}
+  class="border-b-2 border-line-bold pt-[calc(var(--spacing-header)+3rem)] pb-12 md:pt-[calc(var(--spacing-header)+5rem)] md:pb-20"
+>
+  <Container class="grid justify-items-start">
+    {eyebrow && (
+      <Eyebrow class="mb-3" data-enter>
+        {eyebrow}
+      </Eyebrow>
+    )}
+    <h1 id={titleId} data-enter="words" class="max-w-[14ch] text-page wrap-anywhere hyphens-auto" set:html={words.html} />
+    {Astro.slots.has('lead') && (
+      <div data-enter style={afterWords(words.count, 0)} class="mt-8 max-w-[52ch] text-lg">
+        <slot name="lead" />
+      </div>
+    )}
+    {Astro.slots.has('default') && (
+      <div data-enter style={afterWords(words.count, 1)} class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <slot />
+      </div>
+    )}
+  </Container>
+</section>

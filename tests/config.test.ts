@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { loadConfig } from '../src/lib/server/config'
+import { loadConfig } from '../src/server/config'
 
 // loadConfig is pure: no process, no .env, no import-time reading in the test.
 test('an empty environment gives safe defaults', () => {

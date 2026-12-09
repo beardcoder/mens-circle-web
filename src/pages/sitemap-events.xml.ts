@@ -1,9 +1,10 @@
+/* eslint-disable no-console */
 /** The event pages, listed at request time. */
 import type { APIRoute } from 'astro'
 
-import { fetchPublishedEvents } from '@lib/server/content'
-import { PUBLIC_CACHE } from '@lib/server/public-data'
-import { escapeHtml } from '@lib/shared/html'
+import { listEvents } from '@features/events/server/queries'
+import { PUBLIC_CACHE } from '@server/public-cache'
+import { escapeHtml } from '@lib/html'
 
 export const prerender = false
 
@@ -15,10 +16,16 @@ const lastmod = (value: unknown): string => {
 }
 
 export const GET: APIRoute = ({ site, cache }) => {
-  // Every published event page, past ones included (the sitemap is their only link).
-  const events = fetchPublishedEvents()
+  let events
 
-  if (!events) return new Response('unavailable', { status: 503, headers: { 'cache-control': 'no-store' } })
+  try {
+    // Every published event page, past ones included (the sitemap is their only link).
+    events = listEvents({ published: true, newestFirst: true, limit: 1000 })
+  } catch (err) {
+    console.error('[sitemap] events failed', String(err))
+
+    return new Response('unavailable', { status: 503, headers: { 'cache-control': 'no-store' } })
+  }
 
   cache.set(PUBLIC_CACHE)
 

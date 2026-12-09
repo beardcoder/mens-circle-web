@@ -21,7 +21,7 @@ bun test               # each *.fixture.ts case runs in its own Bun process
 bun run test:pages     # builds, then checks production HTML, headers and the back office (disposable database)
 bun run test:browser   # builds, then Chromium: console/CSP errors, axe, forms (fake listmonk)
 bun run brand:logo     # after editing src/lib/brand/logo.ts: logo files, favicons, mail marks
-bun run db:generate    # after editing src/lib/server/schema.ts: the next migration in drizzle/
+bun run db:generate    # after editing src/server/db/schema.ts: the next migration in drizzle/
 ```
 
 Verify with `check` + `lint` + `format:check` + `test`; CI (`.github/workflows/ci.yml`)
@@ -41,35 +41,55 @@ The build bundles everything. No compression in the app: the Coolify proxy and C
 do it. `404.astro` is prerendered; unmatched paths get it from disk and never reach the
 middleware. `src/middleware.ts` checks the origin of every write, lets nobody into `/admin`
 without a session, starts the scheduler and applies `lib/cache-policy.ts`.
-Layers: `src/lib/server/*` is server-only (pages, actions, endpoints);
-`src/lib/shared/*` holds pure functions and types for everyone (no Node or Bun
-imports; dates, HTML escaping, event views, DTOs, the row → event mapping, the record types); components,
-layouts and shared code never import the server lib (ESLint `no-restricted-imports`).
-Pages load data and pass it as props. Deployed as one Docker image on Coolify (Bun pinned
+Layers (aliases `@server`, `@features`, `@lib`, `@components`, `@layouts`, `@data`):
+
+- `src/pages/` (and `src/actions/`, the routes of the writes) handle the request: read
+  params and forms, call a feature function, render, answer or redirect. No query, no
+  transaction, no business rule.
+- `src/features/<type>/` owns the rules and the data of one type: `events`,
+  `registrations`, `participants`, `testimonials`, `messages`, `newsletter`. Pure files
+  at its top (`validation.ts` with the Zod form rules, the record types, views such as
+  `events/status.ts`) may be imported by anyone; `server/` holds `queries.ts` (the
+  reads, shared by public and admin routes) and one file per use case
+  (`publish-event.ts`, `sign-up.ts`, `cancel-registration.ts` …) with drizzle written
+  directly in the function. Functions are named for what they do (`findEvent`,
+  `listSeatedRegistrations`, `registerForEvent`, `setEventPublished`).
+- `src/server/` is the shared infrastructure: `db/client.ts` + `db/schema.ts`,
+  `auth/` (`session.ts`: password, cookie, sessions; `access.ts`: who may reach the back
+  office), `config`, `mailer` + `mail/`, `ratelimit`, `refusal`, `scheduler`,
+  `public-cache`, `admin-notes`.
+- `src/components/` (`site/`, `admin/`, `shared/` for what both use) and `src/layouts/`
+  (`SiteLayout`, `AdminLayout`) only render their props. `src/lib/` is pure code for
+  everyone (time, format, text, HTML escaping, field rules, class recipes, brand).
+- ESLint (`no-restricted-imports`) keeps components, layouts, `lib` and the pure feature
+  files away from `@server/*`, `features/*/server`, drizzle and Node/Bun modules, so no
+  server code reaches a client bundle. Pages load data and pass it as props.
+
+Deployed as one Docker image on Coolify (Bun pinned
 to a minor, `oven/bun:1.4-slim`; the entrypoint hands `/data` to `bun` and runs the server
 as `bun`; port 8090, SQLite on the `/data` volume; `/health` answers 503 when the database does not); env vars are in `.env.example` and the README. Retired URLs redirect in
 `astro.config.mjs` (`redirects`); `trailingSlash: 'never'`.
 
 **Data layer.** One SQLite file (`DATABASE_PATH`, `./data/mens-circle.db`, read at start,
 never baked into the build), opened with `bun:sqlite` and drizzle-orm on first use
-(`lib/server/db.ts`; WAL, foreign keys on). The tables are code in `lib/server/schema.ts`
-(keys are the column names, so rows read as the records in `lib/shared`). A schema change
+(`server/db/client.ts`; WAL, foreign keys on). The tables are code in `server/db/schema.ts`
+(keys are the column names, so rows read as the records in `features/*`). A schema change
 is a migration: edit `schema.ts`, run `bun run db:generate`, commit what it writes into
 `drizzle/` (never edit an applied migration). Opening the database applies them
 (`migrate`, read from `./drizzle` in the working directory; the image copies it). A file
-written before drizzle is adopted: `db.ts` adds the columns the first back office lacked,
+written before drizzle is adopted: `client.ts` adds the columns the first back office lacked,
 and the baseline (`drizzle/0000_baseline.sql`, every statement `IF NOT EXISTS`) creates
 only what is missing. Tables: `events`, `participants` (one row per address),
 `registrations` (one row per person and evening, `status` `registered` or `cancelled`;
 `waitlist` and `attended` only in old rows), `testimonials`, `event_messages`,
-`admin_sessions`, `meta`. Every query lives in a store (`lib/server/stores/`), one per
-table, each an object of the queries that belong to it, like an MVC repository:
-`eventStore`, `registrationStore`, `participantStore`, `testimonialStore`,
-`messageStore`, `sessionStore`, `metaStore` (synchronous; imported from
-`@lib/server/stores`). Pages, actions and the rest of the server lib call a store and
-never build a query. `lib/shared/event-row.ts` maps a row
+`admin_sessions`, `meta`. Every query lives in a feature's `server/` (reads in
+`queries.ts`, writes in the use case that needs them; synchronous); the sessions in
+`server/auth/session.ts`, `meta` in `server/scheduler.ts`. A query more than one
+caller needs is shared from its `queries.ts` (`seatHeld` and `byName` from
+`registrations/server/queries.ts`); there is no repository layer in between.
+`features/events/event.ts` maps a row
 plus its seat count to the site's event shape (`EventRecord`); an event's description
-is plain text, rendered by `lib/shared/text.ts` (blank lines part paragraphs, "- " lines
+is plain text, rendered by `lib/text.ts` (blank lines part paragraphs, "- " lines
 a list). An event's slug is set once on creation (`title-day`) and never changes.
 
 **Back office.** `/admin`, German, built from the site's own tokens, recipes and
@@ -80,14 +100,14 @@ host action (see Actions: `actions.event.publish`, `actions.registration.add` �
 by a plain `<form method="post" action={actions.<type>.<name>}>` with a hidden `id`. The
 middleware runs every form action posted from a page under `/admin`: a write that goes
 through redirects to the page it names with `?ok=<code>` (the notes in
-`lib/server/admin.ts`); a refusal renders the posting page again with
+`server/admin-notes.ts`); a refusal renders the posting page again with
 its message (`locals.actionError`, shown by `noteOf`) and its field errors
 (`Astro.getActionResult` + `isInputError`, the typed values from the request).
 Destructive actions sit behind a native `<details>`. Phones first: a bar of the four
 sections at the thumb, native date and time pickers, call / WhatsApp / mail links per
 person. A new evening is prefilled from the latest one (`suggestEvent`), or copied from
 any (`?von=<id>`), and starts as a draft. Keep it this small: a feature is a form, an
-action in the file of its type and a function in that type's store.
+action in the file of its type and a function in that type's `features/<type>/server/`.
 
 **Tests.** Nothing opens or reads on import: `loadConfig(env)` is pure and the database
 opens on first use. In-process tests pass their own env to `loadConfig` or assign
@@ -96,58 +116,59 @@ and a collecting mail transport (`useMailTransport`); `tests/registration.test.t
 the whole logic that way. `test:pages` and `test:browser` run the built server on a
 disposable database (`scripts/sandbox.ts`: rows written through drizzle into a
 temporary file, `DATABASE_PATH` of the server started there); both sign in to the back
-office and work through its actions. The form rules (`lib/server/forms/`) are tested as
-Zod schemas, the host's writes through the stores and services the actions call. To simulate a failed read, break
+office and work through its actions. The form rules (`features/*/validation.ts`) are tested as
+Zod schemas, the host's writes through the feature functions the actions call. To simulate a failed read, break
 the table (`breakTable` renames it: SQLite reads an unknown double-quoted column as a
 string literal, so a renamed column fails nothing). `tests/db.test.ts` adopts a file of
 the first back office.
 
 **Actions.** Every write is an Astro Action, one file per type in `src/actions/`, named
-`actions.<type>.<name>` and merged in `index.ts` (whose table lists them all). The type is
-the table it writes, so each file uses its type's store, and its header says which stores
-it reads and writes:
+`actions.<type>.<name>` and merged in `index.ts` (whose table lists them all). An action
+is the route of a write and calls the functions of its feature (`features/<type>/server/`):
 
-| file               | visitor                | host                                       | writes                                        |
-| ------------------ | ---------------------- | ------------------------------------------ | --------------------------------------------- |
-| `events.ts`        |                        | create, update, publish, unpublish, remove | `eventStore`                                  |
-| `registrations.ts` | register, cancelByLink | add, cancel, restore, note, resend, remove | `registrationStore` (reads `eventStore`)      |
-| `participants.ts`  |                        | update, remove                             | `participantStore`                            |
-| `testimonials.ts`  | submit                 | create, update, publish, unpublish, remove | `testimonialStore`                            |
-| `messages.ts`      |                        | send                                       | `messageStore` (reads event and registration) |
-| `newsletter.ts`    | subscribe              |                                            | none: listmonk                                |
-| `session.ts`       |                        | signIn, signOut                            | `sessionStore`                                |
+| file               | visitor                | host                                       | feature                  |
+| ------------------ | ---------------------- | ------------------------------------------ | ------------------------ |
+| `events.ts`        |                        | create, update, publish, unpublish, remove | `events`                 |
+| `registrations.ts` | register, cancelByLink | add, cancel, restore, note, resend, remove | `registrations`          |
+| `participants.ts`  |                        | update, remove                             | `participants`           |
+| `testimonials.ts`  | submit                 | create, update, publish, unpublish, remove | `testimonials`           |
+| `messages.ts`      |                        | send                                       | `messages`               |
+| `newsletter.ts`    | subscribe              |                                            | `newsletter` (listmonk)  |
+| `session.ts`       |                        | signIn, signOut                            | `server/auth/session.ts` |
 
-An action validates only in its Zod schema (`lib/server/forms/<type>.ts`, pure, so the
-tests parse them; shared field rules in `forms/fields.ts`), then calls its store, or a
-service where mails go out (`lib/server/registration.ts`, `lib/server/messages.ts`).
-`actions/guards.ts` says who may call what. `host()`: only as a form from a page under
+An action validates only in its Zod schema (`features/<type>/validation.ts`, pure, so the
+tests parse them; shared field rules in `lib/fields.ts`), then calls its feature's
+function, which also sends the mails (`registrations/server/sign-up.ts`,
+`messages/server/send-event-message.ts`).
+`actions/guards.ts` says who may call what. `host()` (through `requireHost()` in
+`server/auth/access.ts`): only as a form from a page under
 `/admin` (anywhere else, `/_actions` included, it answers 404), only with a session;
 answers `{ to, ok }` and empties the public route cache. `visitor()`: the public forms,
-with an in-process per-IP rate limit (`lib/server/ratelimit.ts`, one more reason for a
+with an in-process per-IP rate limit (`server/ratelimit.ts`, one more reason for a
 single replica; the IP comes from `CF-Connecting-IP` with `TRUSTED_PROXY=cloudflare`, else
 the peer address, never from `X-Forwarded-For`), a honeypot field (`website`) answered
 with a fake success, German messages, and no internal error ever shown: a `Refusal`
-(`lib/server/refusal.ts`, worded for the visitor: full, twice, past) becomes the form's
+(`server/refusal.ts`, worded for the visitor: full, twice, past) becomes the form's
 message, anything else "Das Formular konnte nicht verarbeitet werden". `lib/form.ts` owns
 submit, field errors and the result line of every public form (`FormStatus`; `ACTIONS`
 maps each `data-form` to its action); it loads the actions client on the first focus in
-the form, not with the page. The registration (`components/event/EventRegister.astro`) is
+the form, not with the page. The registration (`components/site/event/EventRegister.astro`) is
 a server-rendered form posting to `actions.registration.register`: without JS the event
 page answers the POST itself (`private, no-store`, never from or into the route cache;
 errors keep the inputs). A full evening shows no form (no waiting list). Newsletter and
 testimonial need JS. Feedback stays at the form rather than a toast. Other endpoints: `/anmeldung/absagen` (the
-signed cancel link from the participant mails, `lib/server/cancel-token.ts`; GET shows,
+signed cancel link from the participant mails, `registrations/server/cancel-link.ts`; GET shows,
 its button posts to `actions.registration.cancelByLink`, rate-limited; private, noindex), `/health`, `/sitemap-events.xml`,
 `/api/public/events/<slug>` (live seats), `/api/public/events/<slug>/ics` (served inline
-from a URL: iOS cannot open a `data:` calendar link; fields in `lib/shared/ics.ts`),
+from a URL: iOS cannot open a `data:` calendar link; fields in `features/events/ics.ts`),
 `/fonts/mail/*` (CORS for listmonk),
-`/event/<slug>/flyer.pdf` (the evening's A4 flyer, pdfkit in `lib/server/flyer.ts`, fonts
+`/event/<slug>/flyer.pdf` (the evening's A4 flyer, pdfkit in `features/events/server/flyer.ts`, fonts
 in `src/assets/pdf-fonts/`; `/flyer.pdf` redirects to the next evening's). pdfkit stays
 external to the bundle (`vite.ssr.external`): it reads its own data files at runtime.
 
 **Auth.** The back office has one password, `ADMIN_PASSWORD` (≥ 12 characters, plain or
 a `Bun.password` hash; no fallback, never add a default), checked in
-`lib/server/session.ts` (rate-limited per IP on the sign-in page). A session is a random
+`server/auth/session.ts` (rate-limited per IP on the sign-in page). A session is a random
 token in an `HttpOnly`, `SameSite=Lax` cookie scoped to `/admin`, valid 30 days; the
 database keeps only its hash. The middleware redirects every `/admin` request without
 one to `/admin/login` (401 for writes). `CANCEL_LINK_SECRET` (≥ 32 chars) signs the
@@ -170,8 +191,8 @@ A new third-party host goes into the config's directives. Styles keep
 JSON-LD escapes `<`. `test:pages` checks the hashes; HSTS is set at the proxy.
 
 **Data.** A seat holds while its registration's status is `registered`
-(`holdsASeat()` in `lib/shared/event-row.ts`); seats are counted from the registrations
-of the event in the query that reads it. `registrationStore.takeSeat` counts and inserts in
+(`holdsASeat()` in `features/registrations/registration.ts`); seats are counted from the registrations
+of the event in the query that reads it. `takeSeat` (`registrations/server/sign-up.ts`) counts and inserts in
 one transaction; a cancelled registration of the same person is taken up again. Full is
 full for the public: no waiting list; the host may seat someone beyond the limit.
 Cancelling sets `cancelled_at` and the status; the host can also delete a registration,
@@ -181,7 +202,7 @@ web replica on the same SQLite file is not supported.
 **Rendering.** Home, `/event` and the event pages are SSR with no content hydration:
 dates, seats and approved testimonials are in the HTML. They sit in Astro's route cache
 (`memoryCache` in `astro.config.mjs`: keyed by path, query ignored, at most 64 entries).
-A page calls `Astro.cache.set(PUBLIC_CACHE)` (`lib/server/public-data.ts`: 5 min + 5 min
+A page calls `Astro.cache.set(PUBLIC_CACHE)` (`server/public-cache.ts`: 5 min + 5 min
 stale-while-revalidate, tagged) only after complete reads; the sign-up, the cancel page
 and every write in the back office await `purgePublicCache(context)`, so the lifetime only bounds what changes
 with the clock. A failed read is a 503 with
@@ -223,35 +244,35 @@ production. The home page uses pre-sized files beside the original with a writte
 regenerate them when the photo changes. Sharp is a build-time dev
 dependency. All events use `/images/og-default.png`.
 
-**Cron.** In process (`lib/server/scheduler.ts`, plain timers started by the middleware
+**Cron.** In process (`server/scheduler.ts`, plain timers started by the middleware
 on the first rendered request; the health probe sees to that): the reminder pass every
 15 min, the retention once a Berlin day from 03:00 (`meta.retention_day`). No
 `Bun.cron` (throws at boot) and no host-driven task. The passes are in
-`lib/server/tasks.ts`. Reminders go out in Berlin
-wall-clock time (`lib/server/reminder-window.ts`): 18:00–22:00 the evening before
+`registrations/server/reminders.ts` and `delete-old-registrations.ts`. Reminders go out in Berlin
+wall-clock time (`features/registrations/reminder-window.ts`): 18:00–22:00 the evening before
 ("morgen"), else from 10:00 on the day until the start ("heute"), once per registration
 (`reminder_sent_at`). Time: an event is stored as
 a Berlin calendar day (`"2026-11-12"`) and `HH:MM`, and
-every label, comparison, `.ics` and JSON-LD time comes from `lib/shared/time.ts`
+every label, comparison, `.ics` and JSON-LD time comes from `lib/time.ts`
 (`formatDateLong`, `formatTimeRange` with one spelling, `zonedTime`, `isPast`,
 `todayBerlin`). Never `getUTC*` on an event date. The retention deletes the registrations of events `RETENTION_DAYS` past (≤ `DEFAULT_RETENTION_DAYS`, the number
 `/datenschutz` prints), and with them every person on no other list; change the period in
-`lib/shared/retention.ts` and the policy together. Logs never carry an address
-(`logId()` in `listmonk.ts`). Beside `dist/`, the Docker image keeps the mail fonts
+`features/registrations/retention.ts` and the policy together. Logs never carry an address
+(`logId()` in `newsletter/server/subscribe.ts`). Beside `dist/`, the Docker image keeps the mail fonts
 (`src/assets/mail`), the migrations (`drizzle/`) and the production `dependencies`
 (pdfkit and nodemailer stay external to the bundle; drizzle-orm is bundled, a dev
 dependency like the adapter).
 
 **Email.** Participant mails (confirmation with the calendar link, reminder, the host's
 message to everyone on an evening's list, logged in `event_messages`) and the host's
-note of a registration go out over SMTP (`lib/server/mailer.ts`: nodemailer,
+note of a registration go out over SMTP (`server/mailer.ts`: nodemailer,
 `EMAIL_SMTP_*`; without a host nothing is sent and the back office says so). Their HTML is
-in `lib/server/mail/` (one function per mail), the messages in `mail/index.ts`; a mail
+in `server/mail/` (one function per mail), the messages in `mail/index.ts`; a mail
 that fails is logged and never fails the sign-up. Participant mails carry `cancelUrl`
 (empty without `CANCEL_LINK_SECRET`; the templates then fall back to "write to us").
 listmonk keeps only the newsletter (sign-up form, double opt-in, campaigns); its
 campaign template is versioned in `listmonk-templates/` (edit there, paste into
-listmonk). Mail colours come from `lib/shared/brand.ts`, which `tests/brand.test.ts`
+listmonk). Mail colours come from `lib/brand/palette.ts`, which `tests/brand.test.ts`
 holds equal to the `--p-*` primitives and to every hex in both template folders. The
 brand name comes from `src/data/site.json` only. The templates show the word mark only
 and load Big Shoulders Display and Public Sans from `/fonts/mail/`.
@@ -275,7 +296,7 @@ script ships to the browser. The opening, page transitions, loops and
 state transitions are the theme's own keyframes and `--animate-*` tokens (`rise`,
 `skeleton`).
 No `<style>` blocks and no component stylesheets: utilities in the
-markup, recipes in `lib/ui.ts`, components in `components/ui/`. Class strings are complete and static; never add a class that sets a
+markup, recipes in `lib/ui.ts`, components in `components/site/ui/` and `components/shared/`. Class strings are complete and static; never add a class that sets a
 property the component already sets (add a prop). Scripts hook onto `data-*`
 attributes, never onto styling classes; states are `data-*` too (`data-open`,
 `data-state`, `data-tone`).
@@ -298,7 +319,7 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
   `on-accent`, `danger`, `overlay`, `paper`), mixed in `theme.css` from five
   primitives on `:root` only (`--p-paper #efece6`, `--p-ink #1a1d1c`,
   `--p-char #0b0d0c`, `--p-moss #3b4a3a`, `--p-accent #e2491b`), mirrored in
-  `lib/shared/brand.ts` (`tests/brand.test.ts`), never in markup. The fire circle
+  `lib/brand/palette.ts` (`tests/brand.test.ts`), never in markup. The fire circle
   alone keeps its land palette (`fire-scene.ts`, `FireCircle.astro`). The ember is
   large or drawn (≥ 3:1), never small text: small links are `link`; the label on the
   ember is `on-accent` (char). Every text pair ≥ 4.5:1 on every ground in both modes,
@@ -349,7 +370,7 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
   Not used: mandalas, lotus, chakras, pastel palettes, mountains as the main motif,
   stock photos.
 - Shared components: `EventSummary` (every date: date, facts, `SeatBar`, action;
-  fed by `lib/shared/event-status.ts`), `SeatBar` (`lib/shared/seats.ts`), `PageIntro`,
+  fed by `features/events/status.ts`), `SeatBar` (`features/events/seats.ts`), `PageIntro`,
   `Fact`, `Button`, `Field` + `FormStatus`, `Accordion`, `LinkList`, `Prose`. Use
   them; do not restyle a copy.
 - Home: the opening (statement, pacer, lead, two actions, the fire circle; on
@@ -390,7 +411,7 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
 
 - Content and section order live directly in `src/pages/*.astro`; legal pages are
   explicit `impressum.astro` and `datenschutz.astro` routes. No content collections
-  or JSON page content. Section components live in `src/components/blocks/`; pages
+  or JSON page content. Section components live in `src/components/site/blocks/`; pages
   pass their content explicitly as props and rich-text slots. Load dynamic data in
   server code or through the public JSON endpoints; blocks only render their inputs. Component-specific
   browser behavior belongs in its own `<script>` (Header, ModeToggle,
@@ -402,7 +423,7 @@ attributes, never onto styling classes; states are `data-*` too (`data-open`,
   event answers. `src/data/*.json` is shared site config.
 - The brand name comes from `site.siteName`; never type it out.
 - Canonical URLs come from `lib/canonical.ts`.
-- Prefetch is one Speculation Rules block in `Layout.astro`: same-origin links on hover
+- Prefetch is one Speculation Rules block in `SiteLayout.astro`: same-origin links on hover
   or press (Chromium), never `/admin` or `/api`. No Astro prefetch script and
   no per-link attributes.
 - Search: every public page is indexed and in the sitemap, the legal pages and

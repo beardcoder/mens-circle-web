@@ -2,15 +2,13 @@
 import { actions } from 'astro:actions'
 
 import site from '@data/site.json'
-import { readCancelToken } from '@lib/server/cancel-token'
-import { eventStore, registrationStore } from '@lib/server/stores'
-import { holdsASeat } from '@lib/shared/event-row'
-import { formatDateLong } from '@lib/shared/time'
+import { findCancellation } from '@features/registrations/server/cancel-registration'
+import { formatDateLong } from '@lib/time'
 import { link } from '@lib/ui'
 
-import PageIntro from '../../components/PageIntro.astro'
-import Button from '../../components/ui/Button.astro'
-import Layout from '../../layouts/Layout.astro'
+import PageIntro from '@components/site/PageIntro.astro'
+import Button from '@components/site/ui/Button.astro'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
 /**
  * The signed cancel link from the participant mails. GET only shows what would be
@@ -26,15 +24,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer')
 const answer = Astro.getActionResult(actions.registration.cancelByLink)
 const token = answer ? String((await Astro.request.formData()).get('token') ?? '') : (Astro.url.searchParams.get('token') ?? '')
 
-/** The registration the token names, with its event; null when either is gone. */
-const readRegistration = (id: string | null) => {
-  const registration = id ? registrationStore.byId(id) : null
-  const event = registration ? eventStore.byId(registration.event_id) : null
-
-  return registration && event ? { firstName: registration.first_name, cancelled: !holdsASeat(registration.status), event } : null
-}
-
-const found = readRegistration(await readCancelToken(token))
+const found = await findCancellation(token)
 
 /** What the action answered, else what the link would do. */
 const stateOf = (): State => {
@@ -63,7 +53,7 @@ const titles: Record<State, string> = {
 }
 ---
 
-<Layout title={`${titles[state]} – ${site.siteName}`} robots="noindex, nofollow">
+<SiteLayout title={`${titles[state]} – ${site.siteName}`} robots="noindex, nofollow">
   <PageIntro eyebrow="Deine Anmeldung" title={titles[state]} titleId="cancel-title">
     <Fragment slot="lead">
       {state === 'confirm' && event && (
@@ -107,4 +97,4 @@ const titles: Record<State, string> = {
     )}
   </PageIntro>
   <div class="pb-section"></div>
-</Layout>
+</SiteLayout>

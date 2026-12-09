@@ -15,3 +15,6 @@ drizzle/
 
 # listmonk templates: Go template syntax inside hand-tuned email HTML
 listmonk-templates/
+
+# local memory of the remember plugin (not project code)
+.remember/

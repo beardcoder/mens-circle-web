@@ -1,11 +1,11 @@
 ---
 import { actions } from 'astro:actions'
 
-import { adminConfigured, safeTarget, signedIn } from '@lib/server/session'
+import { adminConfigured, safeTarget, signedIn } from '@server/auth/session'
 import { button, control } from '@lib/ui'
 
-import Field from '../../components/ui/Field.astro'
-import AdminLayout from '../../layouts/AdminLayout.astro'
+import Field from '@components/shared/Field.astro'
+import AdminLayout from '@layouts/AdminLayout.astro'
 
 export const prerender = false
 

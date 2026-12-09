@@ -2,7 +2,7 @@
 
 Website for the Männerkreis. Astro 7 on the Bun runtime with its own back office
 (`/admin`): events, registrations, people and voices live in one SQLite file
-(drizzle-orm on `bun:sqlite`, one store per table in `src/lib/server/stores/`,
+(drizzle-orm on `bun:sqlite`, queries and use cases per type in `src/features/<type>/server/`,
 migrations in `drizzle/`), the admin is server-rendered Astro pages whose forms post to
 Astro Actions (`src/actions/`, one file per type), built from the site's own components, and the site sends its mails itself over SMTP (confirmation, reminder, the
 host's messages to an evening). The newsletter list lives in an external listmonk. One
@@ -23,7 +23,7 @@ bun run test:pages                          # production HTML and the back offic
 bun run test:browser                        # Chromium, axe and forms; builds first
 bun run format                              # prettier
 bun run build                               # runs Astro on Bun; Sharp sizes images at build time
-bun run db:generate                         # after editing src/lib/server/schema.ts: the next migration in drizzle/
+bun run db:generate                         # after editing src/server/db/schema.ts: the next migration in drizzle/
 ```
 
 The database is `./data/mens-circle.db` (`DATABASE_PATH`), created on first use. Without
@@ -86,13 +86,13 @@ WAL files keep one owner.
   evening takes no public sign-ups (no waiting list). A submitted voice waits under
   "Stimmen" until it is published.
 - Page content and section order: directly in `src/pages/*.astro`
-- Section markup: `src/components/blocks/`; content arrives as explicit props and slots at its page location
+- Section markup: `src/components/site/blocks/`; content arrives as explicit props and slots at its page location
 - Home, `/event` and event pages: server-rendered dates, seats and approved voices from the database
-  (`src/lib/server/content.ts`); no content hydration
+  (`src/features/events/server/public-reads.ts`); no content hydration
 - Route cache: Astro's `memoryCache()` (path-keyed, 64 entries), 5 minutes + 5 minutes
   stale-while-revalidate, purged by every sign-up and every write in the back office
 - Default `Cache-Control` and the CSRF origin check: `src/middleware.ts`, `src/lib/cache-policy.ts`
-- Participant mails: `src/lib/server/mail/`, sent over SMTP (`src/lib/server/mailer.ts`)
+- Participant mails: `src/server/mail/`, sent over SMTP (`src/server/mailer.ts`)
 - Design rules: `CLAUDE.md` ("Design")
 - Live seats: `/api/public/events/<slug>` (no address details, no participant data, `no-store` on errors)
 - Legal pages: `src/pages/impressum.astro`, `src/pages/datenschutz.astro` (prerendered)

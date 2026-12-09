@@ -1,19 +1,20 @@
 ---
 import { actions, isInputError } from 'astro:actions'
 
-import { type Errors, firstErrors, noteOf, typedValues, type Values } from '@lib/server/admin'
-import { participantStore, registrationStore } from '@lib/server/stores'
-import { holdsASeat } from '@lib/shared/event-row'
-import { phoneLinks } from '@lib/shared/format'
-import { formatDateLong } from '@lib/shared/time'
+import { type Errors, firstErrors, noteOf, typedValues, type Values } from '@server/admin-notes'
+import { findParticipant } from '@features/participants/server/queries'
+import { holdsASeat } from '@features/registrations/registration'
+import { listRegistrationsOfParticipant } from '@features/registrations/server/queries'
+import { phoneLinks } from '@lib/format'
+import { formatDateLong } from '@lib/time'
 import { button, control } from '@lib/ui'
 
-import Field from '../../../components/ui/Field.astro'
-import AdminLayout from '../../../layouts/AdminLayout.astro'
+import Field from '@components/shared/Field.astro'
+import AdminLayout from '@layouts/AdminLayout.astro'
 
 export const prerender = false
 
-const person = participantStore.byId(Astro.params.id ?? '')
+const person = findParticipant(Astro.params.id ?? '')
 
 if (!person) return Astro.redirect('/admin/teilnehmer', 302)
 
@@ -24,7 +25,7 @@ const values: Values = refused
   : { first_name: person.first_name, last_name: person.last_name, email: person.email, phone: person.phone }
 const errors: Errors = isInputError(refused) ? firstErrors(refused.fields) : refused?.code === 'CONFLICT' ? { email: refused.message } : {}
 
-const evenings = registrationStore.ofParticipant(person.id)
+const evenings = listRegistrationsOfParticipant(person.id)
 const phone = phoneLinks(person.phone)
 const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 text-base font-bold text-fg hover:bg-fg hover:text-surface'
 

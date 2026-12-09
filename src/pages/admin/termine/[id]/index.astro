@@ -1,30 +1,32 @@
 ---
 import { actions } from 'astro:actions'
 
-import { noteOf } from '@lib/server/admin'
-import { smtpConfigured } from '@lib/server/config'
-import { eventStore, messageStore, registrationStore } from '@lib/server/stores'
-import { holdsASeat } from '@lib/shared/event-row'
-import { fullAddress } from '@lib/shared/format'
-import { freeSeatLabel } from '@lib/shared/seats'
-import { formatDateLong, formatInstant, formatTimeRange } from '@lib/shared/time'
+import { noteOf } from '@server/admin-notes'
+import { smtpConfigured } from '@server/config'
+import { findEvent } from '@features/events/server/queries'
+import { listMessages } from '@features/messages/server/queries'
+import { holdsASeat } from '@features/registrations/registration'
+import { listRegistrations } from '@features/registrations/server/queries'
+import { fullAddress } from '@lib/format'
+import { freeSeatLabel } from '@features/events/seats'
+import { formatDateLong, formatInstant, formatTimeRange } from '@lib/time'
 import { button, checkbox, control, link } from '@lib/ui'
 
-import RegistrationRow from '../../../../components/admin/RegistrationRow.astro'
-import SeatBar from '../../../../components/brand/SeatBar.astro'
-import Field from '../../../../components/ui/Field.astro'
-import AdminLayout from '../../../../layouts/AdminLayout.astro'
+import RegistrationRow from '@components/admin/RegistrationRow.astro'
+import SeatBar from '@components/shared/SeatBar.astro'
+import Field from '@components/shared/Field.astro'
+import AdminLayout from '@layouts/AdminLayout.astro'
 
 export const prerender = false
 
-const event = eventStore.byId(Astro.params.id ?? '')
+const event = findEvent(Astro.params.id ?? '')
 
 if (!event) return Astro.redirect('/admin/termine', 302)
 
-const registrations = registrationStore.ofEvent(event.id)
+const registrations = listRegistrations(event.id)
 const seated = registrations.filter((registration) => holdsASeat(registration.status))
 const others = registrations.filter((registration) => !holdsASeat(registration.status))
-const messages = messageStore.ofEvent(event.id)
+const messages = listMessages(event.id)
 const over = event.seats_taken - event.max_participants
 
 const state = !event.is_published ? 'Entwurf, öffentlich nicht zu sehen' : event.is_past ? 'Hat stattgefunden' : 'Öffentlich'

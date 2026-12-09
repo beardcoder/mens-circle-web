@@ -1,29 +1,28 @@
 /**
  * Registrations (`actions.registration.*`): the visitor's sign-up and cancel link,
- * and the host's work on an evening's list.
- *
- * Writes: registrationStore (takeSeat, setStatus, setNote, stamp, remove), and
- * through takeSeat participantStore's row of the person. Reads: eventStore,
- * registrationStore. Sends the confirmation (and the host's note of a sign-up).
+ * and the host's work on an evening's list. The rules live in `features/registrations`.
  */
 import { ActionError, defineAction } from 'astro:actions'
 import { z } from 'astro/zod'
 
-import { id } from '@lib/server/forms/fields'
-import { personFields, toPerson } from '@lib/server/forms/participants'
-import { signUpFields } from '@lib/server/forms/registrations'
-import { purgePublicCache } from '@lib/server/public-data'
-import { cancelByToken, confirmationMessage, register, seatByHand, sendConfirmation } from '@lib/server/registration'
-import { type RegistrationRecord, registrationStore } from '@lib/server/stores'
+import { personFields, toPerson } from '@features/participants/validation'
+import type { RegistrationRecord } from '@features/registrations/registration'
+import { cancelByLink, cancelRegistration, restoreRegistration } from '@features/registrations/server/cancel-registration'
+import { deleteRegistration, noteRegistration } from '@features/registrations/server/edit-registration'
+import { findRegistration } from '@features/registrations/server/queries'
+import { confirmationMessage, registerForEvent, seatByHand, sendConfirmation } from '@features/registrations/server/sign-up'
+import { signUpFields } from '@features/registrations/validation'
+import { id } from '@lib/fields'
+import { purgePublicCache } from '@server/public-cache'
 
 import { eventOf, toEvening } from './events'
-import { host, rateLimited, visitor } from './guards'
+import { gone, host, rateLimited, visitor } from './guards'
 
 /** The registration a form names, or a refusal when it is gone. */
 const registrationOf = (registrationId: string): RegistrationRecord => {
-  const found = registrationStore.byId(registrationId)
+  const found = findRegistration(registrationId)
 
-  if (!found) throw new ActionError({ code: 'NOT_FOUND', message: 'Diese Anmeldung gibt es nicht mehr.' })
+  if (!found) throw gone('Diese Anmeldung')
 
   return found
 }
@@ -42,16 +41,8 @@ export const registration = {
       maxPerHour: 5,
       changesPublicPages: true,
       fakeSuccess: (input) => confirmationMessage(input.first_name),
-      run: async (input) =>
-        (
-          await register({
-            event_id: input.event_id,
-            first_name: input.first_name,
-            last_name: input.last_name,
-            email: input.email,
-            phone: input.phone_number ?? undefined,
-          })
-        ).message,
+      run: (input) =>
+        registerForEvent(input.event_id, { firstName: input.first_name, lastName: input.last_name, email: input.email, phone: input.phone_number ?? '' }),
     }),
   }),
 
@@ -62,7 +53,7 @@ export const registration = {
     handler: async ({ token }, context) => {
       rateLimited('cancel', 10, context)
 
-      const result = await cancelByToken(token ?? '')
+      const result = await cancelByLink(token ?? '')
 
       if (result === 'cancelled') await purgePublicCache(context)
 
@@ -77,9 +68,9 @@ export const registration = {
     accept: 'form',
     input: personFields.extend({ event: id, notify: z.boolean().default(false) }),
     handler: host(async ({ event: eventId, notify, ...fields }) => {
-      const result = await seatByHand(eventOf(eventId).id, toPerson(fields), notify)
-
-      if (result === 'duplicate') throw new ActionError({ code: 'CONFLICT', message: 'Diese Adresse ist für den Abend schon angemeldet.' })
+      if ((await seatByHand(eventOf(eventId), toPerson(fields), notify)) === 'duplicate') {
+        throw new ActionError({ code: 'CONFLICT', message: 'Diese Adresse ist für den Abend schon angemeldet.' })
+      }
 
       return toEvening(eventId, 'seated')
     }),
@@ -92,7 +83,7 @@ export const registration = {
     handler: host(({ id: registrationId }) => {
       const { event_id } = registrationOf(registrationId)
 
-      registrationStore.setStatus(registrationId, 'cancelled')
+      cancelRegistration(registrationId)
 
       return toEvening(event_id, 'cancelled')
     }),
@@ -104,7 +95,7 @@ export const registration = {
     handler: host(({ id: registrationId }) => {
       const { event_id } = registrationOf(registrationId)
 
-      registrationStore.setStatus(registrationId, 'registered')
+      restoreRegistration(registrationId)
 
       return toEvening(event_id, 'restored')
     }),
@@ -117,7 +108,7 @@ export const registration = {
     handler: host(({ id: registrationId, note }) => {
       const { event_id } = registrationOf(registrationId)
 
-      registrationStore.setNote(registrationId, note ?? '')
+      noteRegistration(registrationId, note ?? '')
 
       return toEvening(event_id, 'saved')
     }),
@@ -138,14 +129,14 @@ export const registration = {
     }),
   }),
 
-  /** Gone for good, without a word to him; cancelling is enough to free the seat. */
+  /** Gone for good, without a word to them; cancelling is enough to free the seat. */
   remove: defineAction({
     accept: 'form',
     input: ref,
     handler: host(({ id: registrationId }) => {
       const { event_id } = registrationOf(registrationId)
 
-      registrationStore.remove(registrationId)
+      deleteRegistration(registrationId)
 
       return toEvening(event_id, 'deleted')
     }),

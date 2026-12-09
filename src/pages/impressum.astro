@@ -1,13 +1,13 @@
 ---
-import PageIntro from '../components/PageIntro.astro'
-import Container from '../components/ui/Container.astro'
-import Prose from '../components/ui/Prose.astro'
-import Layout from '../layouts/Layout.astro'
+import PageIntro from '@components/site/PageIntro.astro'
+import Container from '@components/shared/Container.astro'
+import Prose from '@components/site/ui/Prose.astro'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
 export const prerender = true
 ---
 
-<Layout title="Impressum | Männerkreis Niederbayern" description="Anbieter, Kontakt und rechtliche Angaben zum Männerkreis Niederbayern.">
+<SiteLayout title="Impressum | Männerkreis Niederbayern" description="Anbieter, Kontakt und rechtliche Angaben zum Männerkreis Niederbayern.">
   <PageIntro title="Impressum" />
   <Container class="py-section">
     <Prose width="column">
@@ -59,4 +59,4 @@ export const prerender = true
       </p>
     </Prose>
   </Container>
-</Layout>
+</SiteLayout>

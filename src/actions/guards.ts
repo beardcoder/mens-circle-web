@@ -11,35 +11,26 @@
  */
 import { type ActionAPIContext, ActionError } from 'astro:actions'
 
-import { config } from '@lib/server/config'
-import { purgePublicCache } from '@lib/server/public-data'
-import { clientIp, peerAddress, rateLimit } from '@lib/server/ratelimit'
-import { Refusal } from '@lib/server/refusal'
-import { signedIn } from '@lib/server/session'
+import { requireHost } from '@server/auth/access'
+import { config } from '@server/config'
+import { purgePublicCache } from '@server/public-cache'
+import { clientIp, peerAddress, rateLimit } from '@server/ratelimit'
+import { Refusal } from '@server/refusal'
 
 /** What a back-office action answers. */
 export interface Done {
   to: string
-  /** A key of NOTES in `lib/server/admin.ts` (or `sent-<n>`); empty for no note. */
+  /** A key of NOTES in `server/admin-notes.ts` (or `sent-<n>`); empty for no note. */
   ok: string
 }
 
 /* ── The back office ──────────────────────────────────────────────────────── */
 
-const BACK_OFFICE = /^\/admin(?:\/|$)/
-
-/** A back-office action runs only as a form posted from a page under `/admin`. */
-export const fromBackOffice = (context: ActionAPIContext): void => {
-  if (!BACK_OFFICE.test(context.url.pathname)) throw new ActionError({ code: 'NOT_FOUND' })
-}
-
 /** Only for the signed-in host, from the back office; every write empties the public route cache. */
 export const host =
   <I>(run: (input: I, context: ActionAPIContext) => Done | Promise<Done>) =>
   async (input: I, context: ActionAPIContext): Promise<Done> => {
-    fromBackOffice(context)
-
-    if (!signedIn(context.cookies)) throw new ActionError({ code: 'UNAUTHORIZED', message: 'Bitte melde dich an.' })
+    requireHost(context)
 
     const done = await run(input, context)
 

@@ -1,16 +1,16 @@
 ---
 import site from '@data/site.json'
-import { breadcrumbSchema } from '@lib/shared/event-schema'
+import { breadcrumbSchema } from '@features/events/structured-data'
 
-import TestimonialForm from '../components/forms/TestimonialForm.astro'
-import PageIntro from '../components/PageIntro.astro'
-import Container from '../components/ui/Container.astro'
-import Layout from '../layouts/Layout.astro'
+import TestimonialForm from '@components/site/forms/TestimonialForm.astro'
+import PageIntro from '@components/site/PageIntro.astro'
+import Container from '@components/shared/Container.astro'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
 export const prerender = true
 ---
 
-<Layout
+<SiteLayout
   title={`Erfahrung teilen | ${site.siteName}`}
   description="Du warst beim Männerkreis im Raum Straubing? Schreib ein paar Sätze darüber, wie du den Abend erlebt hast. Die Namensangabe ist freiwillig."
   schemas={[breadcrumbSchema(Astro.site!, [['Erfahrung teilen', new URL('/teile-deine-erfahrung', Astro.site!).href]])]}
@@ -37,4 +37,4 @@ export const prerender = true
       </div>
     </Container>
   </section>
-</Layout>
+</SiteLayout>

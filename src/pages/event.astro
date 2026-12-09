@@ -1,17 +1,18 @@
 ---
 import site from '@data/site.json'
-import { PUBLIC_CACHE, readPublicEvents } from '@lib/server/public-data'
-import { breadcrumbSchema, eventSeriesSchema } from '@lib/shared/event-schema'
+import { readSchedule } from '@features/events/server/public-reads'
+import { PUBLIC_CACHE } from '@server/public-cache'
+import { breadcrumbSchema, eventSeriesSchema } from '@features/events/structured-data'
 import { link } from '@lib/ui'
 
-import Faq from '../components/blocks/Faq.astro'
-import LinkBand from '../components/blocks/LinkBand.astro'
-import EventList from '../components/event/EventList.astro'
-import PageIntro from '../components/PageIntro.astro'
-import AccordionItem from '../components/ui/AccordionItem.astro'
-import Layout from '../layouts/Layout.astro'
+import Faq from '@components/site/blocks/Faq.astro'
+import LinkBand from '@components/site/blocks/LinkBand.astro'
+import EventList from '@components/site/event/EventList.astro'
+import PageIntro from '@components/site/PageIntro.astro'
+import AccordionItem from '@components/site/ui/AccordionItem.astro'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
-const events = await readPublicEvents()
+const events = readSchedule()
 
 if (events) {
   Astro.cache.set(PUBLIC_CACHE)
@@ -24,7 +25,7 @@ const siteUrl = Astro.site!
 const canonical = new URL('/event', siteUrl).href
 ---
 
-<Layout
+<SiteLayout
   title="Männerkreis Straubing | Termine und Anmeldung"
   description="Wann trifft sich der Männerkreis im Raum Straubing? Hier findest du die Termine mit Treffpunkt, freien Plätzen und Anmeldung. Teilnahme auf Spendenbasis."
   schemas={[eventSeriesSchema(siteUrl), breadcrumbSchema(siteUrl, [['Termine', canonical]])]}
@@ -91,4 +92,4 @@ const canonical = new URL('/event', siteUrl).href
       },
     ]}
   />
-</Layout>
+</SiteLayout>

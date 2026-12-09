@@ -7,7 +7,7 @@
  * Pure: give it the file's text. A declaration's trailing comment is its note.
  */
 
-import { mix } from './color'
+import { mix } from '@lib/brand/color'
 
 export interface Declaration {
   name: string

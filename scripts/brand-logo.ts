@@ -12,7 +12,7 @@ import sharp from 'sharp'
 
 import { ico } from '../src/lib/brand/ico'
 import { type MarkOptions, markSvg } from '../src/lib/brand/logo'
-import { BRAND } from '../src/lib/shared/brand'
+import { BRAND } from '../src/lib/brand/palette'
 
 const ROOT = resolve(import.meta.dir, '..')
 

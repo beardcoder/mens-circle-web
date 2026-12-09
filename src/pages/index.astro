@@ -1,29 +1,32 @@
 ---
 import site from '@data/site.json'
-import { PUBLIC_CACHE, readPublicEvents, readPublicTestimonials } from '@lib/server/public-data'
-import { eventSeriesSchema } from '@lib/shared/event-schema'
+import { readSchedule } from '@features/events/server/public-reads'
+import { readPublishedTestimonials } from '@features/testimonials/server/queries'
+import { PUBLIC_CACHE } from '@server/public-cache'
+import { eventSeriesSchema } from '@features/events/structured-data'
 
-import Agreement from '../components/blocks/Agreement.astro'
-import Agreements from '../components/blocks/Agreements.astro'
-import Breath from '../components/blocks/Breath.astro'
-import Fact from '../components/blocks/Fact.astro'
-import Facts from '../components/blocks/Facts.astro'
-import Faq from '../components/blocks/Faq.astro'
-import Hero from '../components/blocks/Hero.astro'
-import JourneyStep from '../components/blocks/JourneyStep.astro'
-import JourneySteps from '../components/blocks/JourneySteps.astro'
-import Moderator from '../components/blocks/Moderator.astro'
-import Newsletter from '../components/blocks/Newsletter.astro'
-import NextEvening from '../components/blocks/NextEvening.astro'
-import NotRequired from '../components/blocks/NotRequired.astro'
-import NotRequiredItem from '../components/blocks/NotRequiredItem.astro'
-import Term from '../components/blocks/Term.astro'
-import Testimonials from '../components/blocks/Testimonials.astro'
-import AccordionItem from '../components/ui/AccordionItem.astro'
-import Layout from '../layouts/Layout.astro'
+import Agreement from '@components/site/blocks/Agreement.astro'
+import Agreements from '@components/site/blocks/Agreements.astro'
+import Breath from '@components/site/blocks/Breath.astro'
+import Fact from '@components/site/blocks/Fact.astro'
+import Facts from '@components/site/blocks/Facts.astro'
+import Faq from '@components/site/blocks/Faq.astro'
+import Hero from '@components/site/blocks/Hero.astro'
+import JourneyStep from '@components/site/blocks/JourneyStep.astro'
+import JourneySteps from '@components/site/blocks/JourneySteps.astro'
+import Moderator from '@components/site/blocks/Moderator.astro'
+import Newsletter from '@components/site/blocks/Newsletter.astro'
+import NextEvening from '@components/site/blocks/NextEvening.astro'
+import NotRequired from '@components/site/blocks/NotRequired.astro'
+import NotRequiredItem from '@components/site/blocks/NotRequiredItem.astro'
+import Term from '@components/site/blocks/Term.astro'
+import Testimonials from '@components/site/blocks/Testimonials.astro'
+import AccordionItem from '@components/site/ui/AccordionItem.astro'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
 // Rendered on a route-cache miss; actions purge the cache when the data changes.
-const [events, testimonials] = await Promise.all([readPublicEvents(), readPublicTestimonials()])
+const events = readSchedule()
+const testimonials = readPublishedTestimonials()
 
 if (!events) Astro.response.status = 503
 
@@ -35,7 +38,7 @@ if (events && testimonials) {
 }
 ---
 
-<Layout
+<SiteLayout
   title="Männerkreis in Straubing | Männerkreis Niederbayern"
   description="Beim Männerkreis in Straubing sprechen wir über das, was uns gerade beschäftigt. Du kannst erst mal zuhören. Alle zwei bis vier Wochen auf Spendenbasis."
   schemas={[eventSeriesSchema(Astro.site!)]}
@@ -200,4 +203,4 @@ if (events && testimonials) {
     whatsappLink={site.whatsappCommunityLink}
     location="home-newsletter"
   />
-</Layout>
+</SiteLayout>

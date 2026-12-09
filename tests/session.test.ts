@@ -1,8 +1,8 @@
 import { beforeEach, expect, test } from 'bun:test'
 
-import { config } from '../src/lib/server/config'
-import { openDatabase, useDatabase } from '../src/lib/server/db'
-import { adminConfigured, passwordMatches, signedIn, signIn, signOut } from '../src/lib/server/session'
+import { config } from '../src/server/config'
+import { openDatabase, useDatabase } from '../src/server/db/client'
+import { adminConfigured, passwordMatches, signedIn, signIn, signOut } from '../src/server/auth/session'
 
 /** The slice of Astro's cookies the session uses. */
 const jar = () => {

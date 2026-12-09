@@ -2,16 +2,16 @@
 import { Image } from 'astro:assets'
 
 import { canonicalUrl } from '@lib/canonical'
-import { breadcrumbSchema } from '@lib/shared/event-schema'
+import { breadcrumbSchema } from '@features/events/structured-data'
 
 import photo from '../assets/images/markus-sommer.jpg'
-import Cta from '../components/blocks/Cta.astro'
-import Faq from '../components/blocks/Faq.astro'
-import PageIntro from '../components/PageIntro.astro'
-import AccordionItem from '../components/ui/AccordionItem.astro'
-import Container from '../components/ui/Container.astro'
-import Prose from '../components/ui/Prose.astro'
-import Layout from '../layouts/Layout.astro'
+import Cta from '@components/site/blocks/Cta.astro'
+import Faq from '@components/site/blocks/Faq.astro'
+import PageIntro from '@components/site/PageIntro.astro'
+import AccordionItem from '@components/site/ui/AccordionItem.astro'
+import Container from '@components/shared/Container.astro'
+import Prose from '@components/site/ui/Prose.astro'
+import SiteLayout from '@layouts/SiteLayout.astro'
 
 export const prerender = true
 
@@ -22,7 +22,7 @@ const description = 'Warum Markus Sommer in Straubing einen Männerkreis gegrün
 const modifiedTime = '2026-12-03'
 ---
 
-<Layout
+<SiteLayout
   title={`${headline} | Markus Sommer, Straubing`}
   description={description}
   ogTitle={headline}
@@ -116,4 +116,4 @@ const modifiedTime = '2026-12-03'
     </AccordionItem>
   </Faq>
   <Cta title="Der nächste Männerkreis im Raum Straubing" buttonText="Termine ansehen" buttonLink="/event" />
-</Layout>
+</SiteLayout>

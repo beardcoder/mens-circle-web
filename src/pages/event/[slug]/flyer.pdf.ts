@@ -1,17 +1,17 @@
 /**
- * `GET /event/<slug>/flyer.pdf`: the evening's A4 flyer (lib/server/flyer.ts),
+ * `GET /event/<slug>/flyer.pdf`: the evening's A4 flyer (features/events/server/flyer.ts),
  * shown inline. It carries the venue's full address, which the event page shows too.
  */
 import type { APIRoute } from 'astro'
 
-import { fetchEventState } from '@lib/server/content'
-import { renderFlyer } from '@lib/server/flyer'
-import { flyerFonts } from '@lib/server/flyer-fonts'
+import { readPublishedEvent } from '@features/events/server/public-reads'
+import { renderFlyer } from '@features/events/server/flyer'
+import { flyerFonts } from '@features/events/server/flyer-fonts'
 
 export const prerender = false
 
 export const GET: APIRoute = async ({ params, site }) => {
-  const { status, event } = await fetchEventState(params.slug ?? '')
+  const { status, event } = readPublishedEvent(params.slug ?? '')
 
   if (!event) {
     return new Response(status === 'not-found' ? 'Zu diesem Termin gibt es keinen Flyer.' : 'Der Termin konnte gerade nicht geladen werden.', {

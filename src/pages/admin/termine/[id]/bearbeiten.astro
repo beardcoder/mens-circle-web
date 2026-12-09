@@ -1,18 +1,18 @@
 ---
 import { actions, isInputError } from 'astro:actions'
 
-import { firstErrors, noteOf, typedValues } from '@lib/server/admin'
-import { eventFormValues } from '@lib/server/forms/events'
-import { eventStore } from '@lib/server/stores'
-import { formatDateLong } from '@lib/shared/time'
+import { firstErrors, noteOf, typedValues } from '@server/admin-notes'
+import { findEvent } from '@features/events/server/queries'
+import { eventFormValues } from '@features/events/validation'
+import { formatDateLong } from '@lib/time'
 import { button } from '@lib/ui'
 
-import EventForm from '../../../../components/admin/EventForm.astro'
-import AdminLayout from '../../../../layouts/AdminLayout.astro'
+import EventForm from '@components/admin/EventForm.astro'
+import AdminLayout from '@layouts/AdminLayout.astro'
 
 export const prerender = false
 
-const event = eventStore.byId(Astro.params.id ?? '')
+const event = findEvent(Astro.params.id ?? '')
 
 if (!event) return Astro.redirect('/admin/termine', 302)
 

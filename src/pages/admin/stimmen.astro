@@ -1,17 +1,17 @@
 ---
 import { actions } from 'astro:actions'
 
-import { noteOf } from '@lib/server/admin'
-import { testimonialStore } from '@lib/server/stores'
-import { formatInstant } from '@lib/shared/time'
+import { noteOf } from '@server/admin-notes'
+import { listTestimonials } from '@features/testimonials/server/queries'
+import { formatInstant } from '@lib/time'
 import { button, control } from '@lib/ui'
 
-import Field from '../../components/ui/Field.astro'
-import AdminLayout from '../../layouts/AdminLayout.astro'
+import Field from '@components/shared/Field.astro'
+import AdminLayout from '@layouts/AdminLayout.astro'
 
 export const prerender = false
 
-const voices = testimonialStore.list()
+const voices = listTestimonials()
 const waiting = voices.filter((voice) => !voice.is_published)
 const published = voices.filter((voice) => voice.is_published)
 const groups = [
