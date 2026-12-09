@@ -46,7 +46,7 @@ export const eventFields = z.object({
   is_published: z.boolean().default(false),
 })
 
-/** What the host edits of an event, as `save-event.ts` stores it. */
+/** What the host edits of an event, as `server.ts` stores it. */
 export type EventInput = Omit<z.output<typeof eventFields>, 'coordinates'> & { latitude: number | null; longitude: number | null }
 
 /** The typed fields as an event is stored. */

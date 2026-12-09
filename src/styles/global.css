@@ -2,7 +2,6 @@
  * Public site entry: Tailwind plus the shared design system (theme.css).
  */
 @import 'tailwindcss' source('..');
-@import 'tailwind-animations';
 @import './theme.css';
 
 /* Classes come from src/ only (`source('..')`): words in docs, mail templates or

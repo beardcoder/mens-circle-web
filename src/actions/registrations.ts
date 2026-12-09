@@ -7,16 +7,24 @@ import { z } from 'astro/zod'
 
 import { personFields, toPerson } from '@features/participants/validation'
 import type { RegistrationRecord } from '@features/registrations/registration'
-import { cancelByLink, cancelRegistration, restoreRegistration } from '@features/registrations/server/cancel-registration'
-import { deleteRegistration, noteRegistration } from '@features/registrations/server/edit-registration'
-import { findRegistration } from '@features/registrations/server/queries'
-import { confirmationMessage, registerForEvent, seatByHand, sendConfirmation } from '@features/registrations/server/sign-up'
+import {
+  cancelByLink,
+  cancelRegistration,
+  confirmationMessage,
+  deleteRegistration,
+  findRegistration,
+  noteRegistration,
+  registerForEvent,
+  restoreRegistration,
+  seatByHand,
+  sendConfirmation,
+} from '@features/registrations/server'
 import { signUpFields } from '@features/registrations/validation'
 import { id } from '@lib/fields'
 import { purgePublicCache } from '@server/public-cache'
 
 import { eventOf, toEvening } from './events'
-import { gone, host, rateLimited, visitor } from './guards'
+import { gone, host, rateLimited, ref, visitor } from './guards'
 
 /** The registration a form names, or a refusal when it is gone. */
 const registrationOf = (registrationId: string): RegistrationRecord => {
@@ -27,7 +35,19 @@ const registrationOf = (registrationId: string): RegistrationRecord => {
   return found
 }
 
-const ref = z.object({ id })
+/** A host action on one registration that only names it; back to its evening with the note `ok`. */
+const onRegistration = (write: (registrationId: string) => void, ok: string) =>
+  defineAction({
+    accept: 'form',
+    input: ref,
+    handler: host(({ id: registrationId }) => {
+      const { event_id } = registrationOf(registrationId)
+
+      write(registrationId)
+
+      return toEvening(event_id, ok)
+    }),
+  })
 
 export const registration = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
@@ -77,29 +97,9 @@ export const registration = {
   }),
 
   /** Frees the seat; the row stays (cancelled). */
-  cancel: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: registrationId }) => {
-      const { event_id } = registrationOf(registrationId)
+  cancel: onRegistration(cancelRegistration, 'cancelled'),
 
-      cancelRegistration(registrationId)
-
-      return toEvening(event_id, 'cancelled')
-    }),
-  }),
-
-  restore: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: registrationId }) => {
-      const { event_id } = registrationOf(registrationId)
-
-      restoreRegistration(registrationId)
-
-      return toEvening(event_id, 'restored')
-    }),
-  }),
+  restore: onRegistration(restoreRegistration, 'restored'),
 
   /** The host's private note on a registration. */
   note: defineAction({
@@ -130,15 +130,5 @@ export const registration = {
   }),
 
   /** Gone for good, without a word to them; cancelling is enough to free the seat. */
-  remove: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: registrationId }) => {
-      const { event_id } = registrationOf(registrationId)
-
-      deleteRegistration(registrationId)
-
-      return toEvening(event_id, 'deleted')
-    }),
-  }),
+  remove: onRegistration(deleteRegistration, 'deleted'),
 }

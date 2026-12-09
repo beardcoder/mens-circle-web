@@ -2,7 +2,7 @@
  * The A4 flyer of one evening as a vector PDF (`/event/<slug>/flyer.pdf`): the
  * statement, the fire circle drawing, the date on a basalt slab cut at one corner,
  * three short promises and where to sign up. Pure apart from pdfkit: the fonts come
- * in as bytes (`flyer-fonts.ts` in the build, the files in tests).
+ * in as bytes (bundled by the route `pages/event/[slug]/flyer.pdf.ts`, the files in tests).
  */
 import PDFDocument from 'pdfkit'
 

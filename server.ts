@@ -35,7 +35,6 @@ const REVALIDATE = 'public, max-age=0'
 const BASE_CSP = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
 
 const securityHeaders: Record<string, string> = {
-  'content-security-policy': BASE_CSP,
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
   'referrer-policy': 'strict-origin-when-cross-origin',
@@ -45,11 +44,12 @@ const securityHeaders: Record<string, string> = {
 const finish = (response: Response): Response => {
   const headers = new Headers(response.headers)
 
+  // A second CSP header is a second policy: the browser enforces both, so Astro's
+  // own (rendered pages) keeps its hashes and gains these restrictions.
+  headers.append('content-security-policy', BASE_CSP)
+
   for (const [name, value] of Object.entries(securityHeaders)) {
-    // A second CSP header is a second policy: the browser enforces both, so Astro's
-    // own (rendered pages) keeps its hashes and gains these restrictions.
-    if (name === 'content-security-policy') headers.append(name, value)
-    else if (!headers.has(name)) headers.set(name, value)
+    if (!headers.has(name)) headers.set(name, value)
   }
 
   // A file without a Cache-Control of its own is revalidated (see the top).
@@ -60,16 +60,6 @@ const finish = (response: Response): Response => {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
-/**
- * One second of route-cache hits, kept as bytes. A hit through the adapter still costs
- * its file lookups and a streamed body; under a burst that is the whole capacity of
- * the process. Keyed by path like the route cache (which ignores query and cookies),
- * emptied by every request that can write, so a purge is at most one second late.
- */
-const HIT_TTL_MS = 1000
-const MAX_HITS = 64
-const hits = new Map<string, { until: number; headers: Headers; body: ArrayBuffer }>()
-
 const hostname = process.env.HOST ?? 'localhost'
 
 const server = Bun.serve({
@@ -78,27 +68,7 @@ const server = Bun.serve({
   ...(options.idleTimeout !== undefined && { idleTimeout: options.idleTimeout }),
   ...(options.bodySizeLimit !== undefined && { maxRequestBodySize: options.bodySizeLimit }),
   async fetch(request, bun) {
-    const { pathname } = new URL(request.url)
-    const isGet = request.method === 'GET'
-    const hot = isGet ? hits.get(pathname) : undefined
-
-    if (hot && hot.until > Date.now()) return new Response(hot.body, { headers: hot.headers })
-
-    const clientAddress = bun.requestIP(request)?.address
-    const response = finish(await handler(request, { clientAddress, serverPort: bun.port }))
-
-    // An action may have purged the route cache.
-    if (!isGet && request.method !== 'HEAD') hits.clear()
-
-    if (!isGet || response.status !== 200 || response.headers.get('x-astro-cache') !== 'HIT') return response
-
-    const body = await response.arrayBuffer()
-
-    if (hits.size >= MAX_HITS) hits.clear()
-
-    hits.set(pathname, { until: Date.now() + HIT_TTL_MS, headers: response.headers, body })
-
-    return new Response(body, { headers: response.headers })
+    return finish(await handler(request, { clientAddress: bun.requestIP(request)?.address, serverPort: bun.port }))
   },
   error(error) {
     console.error(error)

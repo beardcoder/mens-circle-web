@@ -2,14 +2,12 @@
 import { actions } from 'astro:actions'
 
 import { noteOf } from '@server/admin-notes'
-import { listTestimonials } from '@features/testimonials/server/queries'
+import { listTestimonials } from '@features/testimonials/server'
 import { formatInstant } from '@lib/time'
 import { button, control } from '@lib/ui'
 
 import Field from '@components/shared/Field.astro'
 import AdminLayout from '@layouts/AdminLayout.astro'
-
-export const prerender = false
 
 const voices = listTestimonials()
 const waiting = voices.filter((voice) => !voice.is_published)

@@ -1,5 +1,7 @@
 ---
-import { Icon } from 'astro-icon/components'
+import Auto from '../../icons/theme-auto.svg'
+import Dark from '../../icons/theme-dark.svg'
+import Light from '../../icons/theme-light.svg'
 
 /**
  * The one display option: Auto (the system's setting), Hell or Dunkel, as three
@@ -14,9 +16,9 @@ interface Props {
 const { class: className } = Astro.props
 
 const OPTIONS = [
-  { mode: 'auto', label: 'Auto', icon: 'theme-auto', title: 'Wie das System' },
-  { mode: 'light', label: 'Hell', icon: 'theme-light', title: 'Immer hell' },
-  { mode: 'dark', label: 'Dunkel', icon: 'theme-dark', title: 'Immer dunkel' },
+  { mode: 'auto', label: 'Auto', Icon: Auto, title: 'Wie das System' },
+  { mode: 'light', label: 'Hell', Icon: Light, title: 'Immer hell' },
+  { mode: 'dark', label: 'Dunkel', Icon: Dark, title: 'Immer dunkel' },
 ] as const
 ---
 
@@ -29,7 +31,7 @@ const OPTIONS = [
       title={option.title}
       class="inline-flex min-h-11 items-center gap-1.5 px-3 font-semibold text-fg transition-colors duration-150 ease-out hover:bg-fg/10 aria-pressed:bg-fg aria-pressed:text-surface"
     >
-      <Icon name={option.icon} aria-hidden="true" class="size-4" />
+      <option.Icon aria-hidden="true" class="size-4" />
       {option.label}
     </button>
   ))}
@@ -40,7 +42,7 @@ const OPTIONS = [
 
   /**
    * Day and night: `data-mode` on <html> is "light" | "dark" when pinned, absent for
-   * Auto (the OS decides, live). Layout.astro applies it before first paint; this
+   * Auto (the OS decides, live). The boot script applies it before first paint; this
    * keeps the pickers and the browser chrome colour in sync.
    */
 

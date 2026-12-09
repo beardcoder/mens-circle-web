@@ -2,15 +2,13 @@
 import { actions, isInputError } from 'astro:actions'
 
 import { firstErrors, noteOf, typedValues } from '@server/admin-notes'
-import { findEvent } from '@features/events/server/queries'
+import { findEvent } from '@features/events/server'
 import { eventFormValues } from '@features/events/validation'
 import { formatDateLong } from '@lib/time'
 import { button } from '@lib/ui'
 
 import EventForm from '@components/admin/EventForm.astro'
 import AdminLayout from '@layouts/AdminLayout.astro'
-
-export const prerender = false
 
 const event = findEvent(Astro.params.id ?? '')
 

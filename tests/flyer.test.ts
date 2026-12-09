@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 
-import { renderFlyer } from '../src/features/events/server/flyer'
+import { renderFlyer } from '../src/features/events/flyer'
 
 const font = (name: string) => readFileSync(new URL(`../src/assets/pdf-fonts/${name}`, import.meta.url))
 

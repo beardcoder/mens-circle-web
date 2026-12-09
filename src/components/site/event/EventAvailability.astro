@@ -2,21 +2,20 @@
 import { button, label } from '@lib/ui'
 
 import EventSummary from '@components/shared/EventSummary.astro'
-import type { PublicEvents } from '@features/events/public-event'
+import type { PublicEvents } from '@features/events/event'
 
 interface Props {
   /** null means unavailable; an empty list means no published dates. */
   data: PublicEvents | null
   location: string
-  showAction?: boolean
 }
 
-const { data, location, showAction = true } = Astro.props
+const { data, location } = Astro.props
 const next = data?.events[0]
 ---
 
 {next ? (
-  <EventSummary view={next.view} location={location} showAction={showAction} />
+  <EventSummary view={next.view} location={location} />
 ) : (
   <div class="grid content-start justify-items-start gap-4">
     <p class={label}>Nächster Termin</p>

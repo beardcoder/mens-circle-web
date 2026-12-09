@@ -1,18 +1,16 @@
 ---
 import { noteOf } from '@server/admin-notes'
 import { config, smtpConfigured } from '@server/config'
-import { listEvents } from '@features/events/server/queries'
-import { listSeatedRegistrations } from '@features/registrations/server/queries'
-import { countWaitingTestimonials } from '@features/testimonials/server/queries'
-import { eventView } from '@features/events/status'
+import { listEvents } from '@features/events/server'
+import { listSeatedRegistrations } from '@features/registrations/server'
+import { countWaitingTestimonials } from '@features/testimonials/server'
+import { eventView } from '@features/events/event'
 import { todayBerlin } from '@lib/time'
 import { button, link } from '@lib/ui'
 
 import EventRow from '@components/admin/EventRow.astro'
 import EventSummary from '@components/shared/EventSummary.astro'
 import AdminLayout from '@layouts/AdminLayout.astro'
-
-export const prerender = false
 
 const upcoming = listEvents({ from: todayBerlin() })
 const next = upcoming.find((event) => event.is_published) ?? null

@@ -10,8 +10,6 @@ interface Props {
   ogType?: string
   /** Open Graph / social title. Falls back to `title` (then the site name). */
   ogTitle?: string
-  /** Open Graph / social description. Falls back to `description`. */
-  ogDescription?: string
   ogImage?: string
   ogImageAlt?: string
   /** Pixel size of `ogImage`. Both or neither, and only when actually known. */
@@ -32,7 +30,6 @@ const {
   description = site.description,
   ogType = 'website',
   ogTitle,
-  ogDescription,
   ogImage,
   ogImageAlt = `${site.siteName}. Einer redet. Die anderen hören zu.`,
   ogImageWidth,
@@ -60,7 +57,6 @@ const umamiOrigin = umamiWebsiteId && import.meta.env.PUBLIC_UMAMI_ENDPOINT ? ne
 
 const fullTitle = title ?? `${site.siteName}${site.tagline ? ` – ${site.tagline}` : ''}`
 const socialTitle = ogTitle ?? title ?? site.siteName
-const socialDescription = ogDescription ?? description
 // Declared dimensions must match the file, or a summary_large_image card gets downgraded to a small one.
 const usesDefaultImage = !ogImage
 // `?v=` busts the share caches (a week here, longer at the platforms) when an image is redrawn.
@@ -196,7 +192,7 @@ const allSchemas = [localBusiness, person, website, ...schemas]
 <meta property="og:type" content={ogType} />
 <meta property="og:url" content={canonical} />
 <meta property="og:title" content={socialTitle} />
-<meta property="og:description" content={socialDescription} />
+<meta property="og:description" content={description} />
 <meta property="og:image" content={ogImageUrl} />
 {/* Legacy, and Facebook still reads it: some of its pipeline prefers the
     explicitly-secure URL over og:image when the two differ. Ours never do. */}
@@ -215,7 +211,7 @@ const allSchemas = [localBusiness, person, website, ...schemas]
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:url" content={canonical} />
 <meta name="twitter:title" content={socialTitle} />
-<meta name="twitter:description" content={socialDescription} />
+<meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogImageUrl} />
 <meta name="twitter:image:alt" content={ogImageAlt} />
 {cardDetails.map((detail, index) => (

@@ -1,9 +1,8 @@
 ---
-import { Icon } from 'astro-icon/components'
-
 import type { EventRecord } from '@features/events/event'
 import { formatDateLong, formatTimeRange } from '@lib/time'
 import { rowDisc } from '@lib/ui'
+import Arrow from '../../icons/arrow.svg'
 
 /** One evening in the back office's lists: a whole row as the link to its page. */
 interface Props {
@@ -29,7 +28,7 @@ const state = !event.is_published ? 'Entwurf' : event.is_past ? '' : event.is_fu
       </span>
     </span>
     <span aria-hidden="true" class={rowDisc}>
-      <Icon name="arrow" class="size-4" />
+      <Arrow class="size-4" />
     </span>
   </a>
 </li>

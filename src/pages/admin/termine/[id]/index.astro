@@ -3,10 +3,10 @@ import { actions } from 'astro:actions'
 
 import { noteOf } from '@server/admin-notes'
 import { smtpConfigured } from '@server/config'
-import { findEvent } from '@features/events/server/queries'
-import { listMessages } from '@features/messages/server/queries'
+import { findEvent } from '@features/events/server'
+import { listMessages } from '@features/messages/server'
 import { holdsASeat } from '@features/registrations/registration'
-import { listRegistrations } from '@features/registrations/server/queries'
+import { listRegistrations } from '@features/registrations/server'
 import { fullAddress } from '@lib/format'
 import { freeSeatLabel } from '@features/events/seats'
 import { formatDateLong, formatInstant, formatTimeRange } from '@lib/time'
@@ -16,8 +16,6 @@ import RegistrationRow from '@components/admin/RegistrationRow.astro'
 import SeatBar from '@components/shared/SeatBar.astro'
 import Field from '@components/shared/Field.astro'
 import AdminLayout from '@layouts/AdminLayout.astro'
-
-export const prerender = false
 
 const event = findEvent(Astro.params.id ?? '')
 

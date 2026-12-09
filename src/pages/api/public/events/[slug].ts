@@ -1,8 +1,8 @@
 /** Live seats for the registration island; the page renders the same snapshot first. */
 import type { APIRoute } from 'astro'
 
-import { toPublicEvent } from '@features/events/public-event'
-import { readPublishedEvent } from '@features/events/server/public-reads'
+import { toPublicEvent } from '@features/events/event'
+import { readPublishedEvent } from '@features/events/server'
 import { PUBLIC_CACHE } from '@server/public-cache'
 
 const failure = (status: number, message: string): Response => Response.json({ message }, { status, headers: { 'Cache-Control': 'no-store' } })

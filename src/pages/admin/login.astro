@@ -7,8 +7,6 @@ import { button, control } from '@lib/ui'
 import Field from '@components/shared/Field.astro'
 import AdminLayout from '@layouts/AdminLayout.astro'
 
-export const prerender = false
-
 /** Where the sign-in was asked for; the action goes there once the password is right (`safeTarget`). */
 const target = safeTarget(Astro.url.searchParams.get('weiter'))
 

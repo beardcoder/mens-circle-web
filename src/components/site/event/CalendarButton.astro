@@ -1,10 +1,9 @@
 ---
-import { Icon } from 'astro-icon/components'
-
 import type { EventDTO } from '@features/events/event'
 import { calendarEventFrom, googleCalendarUrl } from '@features/events/ics'
 
 import Button from '@components/site/ui/Button.astro'
+import Close from '../../../icons/close.svg'
 
 interface Props {
   event: EventDTO
@@ -42,7 +41,7 @@ const icsHref = `/api/public/events/${encodeURIComponent(event.slug)}/ics`
           popovertargetaction="hide"
           class="absolute top-2 right-2 grid size-11 place-items-center text-fg-muted transition-colors duration-180 hover:bg-fg/6 hover:text-fg"
         >
-          <Icon name="close" aria-hidden="true" class="size-5" />
+          <Close aria-hidden="true" class="size-5" />
         </button>
 
         <h2 id="calendar-modal-title" class="pr-10 text-sub text-fg">

@@ -1,16 +1,12 @@
 /** Evenings (`actions.event.*`), all for the host. The rules live in `features/events`. */
 import { defineAction } from 'astro:actions'
-import { z } from 'astro/zod'
 
 import type { EventRecord } from '@features/events/event'
-import { deleteEvent } from '@features/events/server/delete-event'
-import { setEventPublished } from '@features/events/server/publish-event'
-import { findEvent } from '@features/events/server/queries'
-import { createEvent, updateEvent } from '@features/events/server/save-event'
+import { createEvent, deleteEvent, findEvent, setEventPublished, updateEvent } from '@features/events/server'
 import { eventFields, toEventInput } from '@features/events/validation'
 import { id } from '@lib/fields'
 
-import { type Done, gone, host } from './guards'
+import { type Done, gone, host, ref } from './guards'
 
 /** The evening a form names, or a refusal when it is gone. */
 export const eventOf = (eventId: string): EventRecord => {
@@ -23,8 +19,6 @@ export const eventOf = (eventId: string): EventRecord => {
 
 /** Back to an evening's page with a note. */
 export const toEvening = (eventId: string, ok: string): Done => ({ to: `/admin/termine/${eventId}`, ok })
-
-const ref = z.object({ id })
 
 export const event = {
   /** A new evening, a draft unless ticked public; its slug is set here once. */

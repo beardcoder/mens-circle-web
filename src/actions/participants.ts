@@ -1,14 +1,11 @@
 /** People (`actions.participant.*`), for the host. */
 import { ActionError, defineAction } from 'astro:actions'
-import { z } from 'astro/zod'
 
-import { deleteParticipant } from '@features/participants/server/delete-participant'
-import { findParticipant } from '@features/participants/server/queries'
-import { updateParticipant } from '@features/participants/server/update-participant'
+import { deleteParticipant, findParticipant, updateParticipant } from '@features/participants/server'
 import { personFields, toPerson } from '@features/participants/validation'
 import { id } from '@lib/fields'
 
-import { gone, host } from './guards'
+import { gone, host, ref } from './guards'
 
 export const participant = {
   /** Refused when the address belongs to someone else. */
@@ -29,7 +26,7 @@ export const participant = {
   /** Every detail and every registration of the person, also for coming evenings; nobody is told. */
   remove: defineAction({
     accept: 'form',
-    input: z.object({ id }),
+    input: ref,
     handler: host(({ id: personId }) => {
       deleteParticipant(personId)
 

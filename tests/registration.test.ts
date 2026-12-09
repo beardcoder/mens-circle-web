@@ -1,22 +1,23 @@
 import { beforeEach, expect, test } from 'bun:test'
 
-import { deleteEvent } from '../src/features/events/server/delete-event'
-import { setEventPublished } from '../src/features/events/server/publish-event'
-import { findEvent } from '../src/features/events/server/queries'
-import { createEvent } from '../src/features/events/server/save-event'
-import { suggestEvent } from '../src/features/events/server/suggest-event'
+import { createEvent, deleteEvent, findEvent, setEventPublished, suggestEvent } from '../src/features/events/server'
 import { eventFields, eventFormValues, type EventInput, toEventInput } from '../src/features/events/validation'
-import { listMessages } from '../src/features/messages/server/queries'
-import { sendEventMessage } from '../src/features/messages/server/send-event-message'
-import { listParticipants } from '../src/features/participants/server/queries'
+import { listMessages, sendEventMessage } from '../src/features/messages/server'
+import { listParticipants } from '../src/features/participants/server'
 import { personFields, toPerson } from '../src/features/participants/validation'
-import { cancelUrlFor } from '../src/features/registrations/server/cancel-link'
-import { cancelByLink, cancelRegistration, restoreRegistration } from '../src/features/registrations/server/cancel-registration'
-import { deleteOldRegistrations } from '../src/features/registrations/server/delete-old-registrations'
-import { deleteRegistration, noteRegistration } from '../src/features/registrations/server/edit-registration'
-import { listRegistrations } from '../src/features/registrations/server/queries'
-import { sendDueReminders } from '../src/features/registrations/server/reminders'
-import { registerForEvent, seatByHand } from '../src/features/registrations/server/sign-up'
+import {
+  cancelByLink,
+  cancelRegistration,
+  cancelUrlFor,
+  deleteOldRegistrations,
+  deleteRegistration,
+  listRegistrations,
+  noteRegistration,
+  registerForEvent,
+  restoreRegistration,
+  seatByHand,
+  sendDueReminders,
+} from '../src/features/registrations/server'
 import { phoneLinks } from '../src/lib/format'
 import { textToHtml } from '../src/lib/text'
 import { config } from '../src/server/config'

@@ -1,14 +1,19 @@
 /**
- * `GET /event/<slug>/flyer.pdf`: the evening's A4 flyer (features/events/server/flyer.ts),
+ * `GET /event/<slug>/flyer.pdf`: the evening's A4 flyer (features/events/flyer.ts),
  * shown inline. It carries the venue's full address, which the event page shows too.
  */
+import display from '../../../assets/pdf-fonts/display-800.ttf?inline'
+import text from '../../../assets/pdf-fonts/text-400.ttf?inline'
+import bold from '../../../assets/pdf-fonts/text-700.ttf?inline'
+
 import type { APIRoute } from 'astro'
 
-import { readPublishedEvent } from '@features/events/server/public-reads'
-import { renderFlyer } from '@features/events/server/flyer'
-import { flyerFonts } from '@features/events/server/flyer-fonts'
+import { renderFlyer } from '@features/events/flyer'
+import { readPublishedEvent } from '@features/events/server'
 
-export const prerender = false
+/** The flyer's fonts, bundled into the server build (Vite `?inline` gives a data URL). */
+const bytes = (dataUrl: string): Buffer => Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64')
+const flyerFonts = { display: bytes(display), text: bytes(text), bold: bytes(bold) }
 
 export const GET: APIRoute = async ({ params, site }) => {
   const { status, event } = readPublishedEvent(params.slug ?? '')

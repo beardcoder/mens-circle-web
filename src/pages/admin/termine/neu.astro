@@ -2,13 +2,10 @@
 import { actions, isInputError } from 'astro:actions'
 
 import { firstErrors, noteOf, typedValues } from '@server/admin-notes'
-import { findEvent } from '@features/events/server/queries'
-import { suggestEvent } from '@features/events/server/suggest-event'
+import { findEvent, suggestEvent } from '@features/events/server'
 
 import EventForm from '@components/admin/EventForm.astro'
 import AdminLayout from '@layouts/AdminLayout.astro'
-
-export const prerender = false
 
 /** `?von=<id>` copies that evening; without it the latest one is the template. */
 const template = findEvent(Astro.url.searchParams.get('von') ?? '')

@@ -12,7 +12,7 @@ import { join } from 'node:path'
 
 import { type Browser, type BrowserContext, chromium, devices, type Page } from 'playwright'
 
-import { createSandbox, root } from './sandbox'
+import { createSandbox } from './sandbox'
 
 const sandbox = await createSandbox('browser')
 const shots = new URL('../dist/browser-shots/', import.meta.url).pathname
@@ -50,31 +50,15 @@ const listmonk = Bun.serve({
   fetch: (request) => Response.json(new URL(request.url).pathname === '/api/subscribers' ? { data: { id: 1 } } : { data: true }),
 })
 
-const reservation = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() })
-const port = reservation.port!
-
-await reservation.stop(true)
-
-const server = Bun.spawn([process.execPath, '--no-env-file', join(root, 'server.ts')], {
-  cwd: sandbox.dir,
-  env: {
-    PATH: process.env.PATH,
-    NODE_ENV: 'test',
-    HOST: '127.0.0.1',
-    PORT: String(port),
-    CANCEL_LINK_SECRET: 'browser-check-secret-of-at-least-32-characters',
-    DATABASE_PATH: sandbox.dbFile,
-    ADMIN_PASSWORD,
-    LISTMONK_URL: `http://127.0.0.1:${listmonk.port}`,
-    LISTMONK_API_USER: 'test',
-    LISTMONK_API_TOKEN: 'test',
-    LISTMONK_LIST_IDS: '1',
-  },
-  stdout: 'ignore',
-  stderr: 'pipe',
+const server = await sandbox.startServer({
+  CANCEL_LINK_SECRET: 'browser-check-secret-of-at-least-32-characters',
+  ADMIN_PASSWORD,
+  LISTMONK_URL: `http://127.0.0.1:${listmonk.port}`,
+  LISTMONK_API_USER: 'test',
+  LISTMONK_API_TOKEN: 'test',
+  LISTMONK_LIST_IDS: '1',
 })
-
-const origin = `http://127.0.0.1:${port}`
+const { origin } = server
 
 const problems: string[] = []
 
@@ -289,18 +273,6 @@ async function backOffice(browser: Browser): Promise<void> {
 try {
   await mkdir(shots, { recursive: true })
 
-  for (let attempt = 0; attempt < 100; attempt++) {
-    if (
-      await fetch(`${origin}/health`).then(
-        (r) => r.ok,
-        () => false,
-      )
-    )
-      break
-
-    await Bun.sleep(50)
-  }
-
   // CHROMIUM_PATH: a Chromium already on the machine instead of Playwright's download.
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 
@@ -314,8 +286,7 @@ try {
   assert.deepEqual(problems, [], `\n${problems.join('\n')}`)
   console.info(`Browser checks passed: ${PAGES.length} pages in light and dark, axe clean, interactions work.`)
 } finally {
-  server.kill()
-  await server.exited
+  await server.stop()
   await listmonk.stop(true)
   await sandbox.remove()
 }

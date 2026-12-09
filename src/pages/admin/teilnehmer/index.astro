@@ -1,16 +1,13 @@
 ---
-import { Icon } from 'astro-icon/components'
-
 import site from '@data/site.json'
 import { noteOf } from '@server/admin-notes'
 import { config } from '@server/config'
-import { listParticipants } from '@features/participants/server/queries'
+import { listParticipants } from '@features/participants/server'
 import { formatDateShort } from '@lib/time'
 import { button, control, rowDisc } from '@lib/ui'
 
 import AdminLayout from '@layouts/AdminLayout.astro'
-
-export const prerender = false
+import Arrow from '../../../icons/arrow.svg'
 
 const search = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100)
 const people = listParticipants(search)
@@ -53,7 +50,7 @@ const people = listParticipants(search)
               </span>
             </span>
             <span aria-hidden="true" class={rowDisc}>
-              <Icon name="arrow" class="size-4" />
+              <Arrow class="size-4" />
             </span>
           </a>
         </li>

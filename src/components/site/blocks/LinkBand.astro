@@ -5,11 +5,9 @@ import { margin } from '@lib/ui'
 
 import LinkList from '@components/site/ui/LinkList.astro'
 import Section from '@components/site/ui/Section.astro'
-import SectionHead from '@components/site/ui/SectionHead.astro'
 
-/** A page's exit, as a compact band: where someone who has read it goes next. Head in the margin, the links beside it. */
+/** A page's exit, as a compact band: where someone who has read it goes next. Title in the margin, the links beside it. */
 interface Props {
-  eyebrow?: string
   title: string
   titleId: string
   items: ComponentProps<typeof LinkList>['items']
@@ -17,12 +15,16 @@ interface Props {
   ground?: 'default' | 'alt'
 }
 
-const { eyebrow, title, titleId, items, ground = 'alt' } = Astro.props
+const { title, titleId, items, ground = 'alt' } = Astro.props
 ---
 
 <Section ground={ground} space="band" labelledby={titleId}>
   <div class:list={[margin.grid, 'gap-y-8']}>
-    <SectionHead eyebrow={eyebrow} title={title} titleId={titleId} size="sub" class={margin.side} />
+    <div class:list={['grid content-start justify-items-start', margin.side]}>
+      <h2 id={titleId} class="max-w-[16em] text-sub text-fg wrap-anywhere hyphens-auto">
+        {title}
+      </h2>
+    </div>
     <div class={margin.content}>
       <LinkList items={items} />
     </div>

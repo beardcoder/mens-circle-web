@@ -4,7 +4,8 @@
  * UUID text, timestamps ISO-8601 UTC, an event's day "YYYY-MM-DD" in Berlin.
  * `drizzle-kit generate` turns a change here into the next migration in `drizzle/`.
  */
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { and, eq, isNull, type SQL, sql } from 'drizzle-orm'
+import { index, integer, real, type SQLiteColumn, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const nowIso = (): string => new Date().toISOString()
 
@@ -19,8 +20,7 @@ const updated_at = () => text('updated_at').notNull().$defaultFn(nowIso).$onUpda
 /** Rows the first back office soft-deleted carry a value here and stay unseen. */
 const deleted = () => text('deleted')
 
-/** `waitlist` and `attended` only exist in rows of the first back office. */
-export const REGISTRATION_STATUSES = ['registered', 'cancelled', 'waitlist', 'attended'] as const
+export const REGISTRATION_STATUSES = ['registered', 'cancelled'] as const
 
 export const events = sqliteTable(
   'events',
@@ -88,6 +88,12 @@ export const registrations = sqliteTable(
   },
   (t) => [uniqueIndex('idx_registrations_participant_event').on(t.participant_id, t.event_id), index('idx_registrations_event').on(t.event_id)],
 )
+
+/** A registration that still holds its seat, in SQL (`holdsASeat()` in `features/registrations/registration.ts`); the seat counts of events and people use it too. */
+export const seatHeld = and(isNull(registrations.deleted), eq(registrations.status, 'registered'))
+
+/** Names sort as people read them, not by code point. */
+export const byName = (column: SQLiteColumn): SQL => sql`${column} collate nocase`
 
 export const testimonials = sqliteTable('testimonials', {
   id: id(),

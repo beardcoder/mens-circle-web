@@ -8,7 +8,7 @@ test('the privacy policy names the retention the job applies', () => {
     .replace(/\{\s*['"] ['"]\s*\}/g, ' ')
     .replace(/\s+/g, ' ')
 
-  expect(policy).toMatch(/import \{\s*DEFAULT_RETENTION_DAYS as DAYS\s*\} from ['"]@features\/registrations\/retention['"]/)
+  expect(policy).toMatch(/import \{\s*DEFAULT_RETENTION_DAYS as DAYS\s*\} from ['"]@features\/registrations\/registration['"]/)
   expect(policy).toContain('{DAYS} Tage nach dem Termin')
   // No hard-coded period that could drift from the constant.
   expect(policy).not.toMatch(/\b\d+ Tage nach dem Termin/)

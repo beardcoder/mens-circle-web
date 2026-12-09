@@ -10,7 +10,9 @@
  *   error is ever shown.
  */
 import { type ActionAPIContext, ActionError } from 'astro:actions'
+import { z } from 'astro/zod'
 
+import { id } from '@lib/fields'
 import { requireHost } from '@server/auth/access'
 import { config } from '@server/config'
 import { purgePublicCache } from '@server/public-cache'
@@ -39,6 +41,9 @@ export const host =
     return done
   }
 
+/** The input of a form that only names its row. */
+export const ref = z.object({ id })
+
 /** A row that is gone by the time the form arrives. */
 export const gone = (what: string): ActionError => new ActionError({ code: 'NOT_FOUND', message: `${what} gibt es nicht mehr.` })
 
@@ -46,10 +51,10 @@ export const gone = (what: string): ActionError => new ActionError({ code: 'NOT_
 
 const TOO_MANY = 'Zu viele Anfragen. Versuch es in einer Stunde noch einmal.'
 
-/** Throws once this address has sent `maxPerHour` requests of this kind. */
-export const rateLimited = (key: string, maxPerHour: number, context: ActionAPIContext): void => {
-  if (!rateLimit(key, clientIp(context.request, peerAddress(context), config.TRUSTED_PROXY), maxPerHour, 3600)) {
-    throw new ActionError({ code: 'TOO_MANY_REQUESTS', message: TOO_MANY })
+/** Throws once this address has sent `max` requests of this kind within the window (an hour unless given). */
+export const rateLimited = (key: string, max: number, context: ActionAPIContext, windowSeconds = 3600, message = TOO_MANY): void => {
+  if (!rateLimit(key, clientIp(context.request, peerAddress(context), config.TRUSTED_PROXY), max, windowSeconds)) {
+    throw new ActionError({ code: 'TOO_MANY_REQUESTS', message })
   }
 }
 

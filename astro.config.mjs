@@ -5,7 +5,6 @@ import sitemap from '@astrojs/sitemap'
 import bun from '@igloczek/astro-bun-adapter'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, fontProviders, memoryCache } from 'astro/config'
-import icon from 'astro-icon'
 
 const siteUrl = process.env.PUBLIC_SITE_URL || 'https://mens-circle.de'
 const { hostname: siteHostname, protocol: siteProtocol } = new URL(siteUrl)
@@ -79,10 +78,7 @@ export default defineConfig({
     '/atemuebung': '/',
     '/atemuebung/app': '/',
   },
-  build: {
-    assets: 'assets',
-    inlineStylesheets: 'auto',
-  },
+  build: { assets: 'assets' },
   fonts: [
     {
       name: 'Big Shoulders Display',
@@ -106,7 +102,6 @@ export default defineConfig({
     },
   ],
   integrations: [
-    icon(),
     sitemap({
       customPages: [new URL('/', siteUrl).href, new URL('/event', siteUrl).href],
 

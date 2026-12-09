@@ -13,13 +13,13 @@ import { button, control, link } from '@lib/ui'
  */
 interface Props {
   registration: RegistrationRecord
-  /** Whether he holds a seat (else: cancelled, or on the first back office's waiting list). */
+  /** Whether he holds a seat (else: cancelled). */
   seated: boolean
 }
 
 const { registration: r, seated } = Astro.props
 const phone = phoneLinks(r.phone)
-const state = seated ? '' : r.status === 'waitlist' ? 'Warteliste' : 'Abgesagt'
+const state = seated ? '' : 'Abgesagt'
 const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 text-base font-bold text-fg hover:bg-fg hover:text-surface'
 ---
 

@@ -100,6 +100,49 @@ export async function createSandbox(name: string) {
       withDb((db) => db.$client.run(`ALTER TABLE ${table} RENAME TO ${table}_gone`))
     },
 
+    /**
+     * The built server on a free local port, run in this site with only the given env
+     * (no `.env`); resolves once it answers, throws with its stderr if it never does.
+     */
+    async startServer(env: Record<string, string | undefined>): Promise<{ origin: string; stop: () => Promise<void> }> {
+      const reservation = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() })
+      const port = reservation.port!
+
+      await reservation.stop(true)
+
+      const child = Bun.spawn([process.execPath, '--no-env-file', join(root, 'server.ts')], {
+        cwd: dir,
+        env: { PATH: process.env.PATH, NODE_ENV: 'test', HOST: '127.0.0.1', PORT: String(port), DATABASE_PATH: dbFile, ...env },
+        stdout: 'ignore',
+        stderr: 'pipe',
+      })
+      // Read all along: an unread pipe would block the server once it fills.
+      const errors = new Response(child.stderr).text()
+      const origin = `http://127.0.0.1:${port}`
+
+      const stop = async (): Promise<void> => {
+        child.kill()
+        await child.exited
+        await errors
+      }
+
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const up = await fetch(`${origin}/favicon.svg`).then(
+          (r) => r.ok,
+          () => false,
+        )
+
+        if (up) return { origin, stop }
+
+        if (child.exitCode !== null) break
+
+        await Bun.sleep(50)
+      }
+
+      await stop()
+      throw new Error(`Production server did not start\n${await errors}`)
+    },
+
     remove: () => rm(dir, { recursive: true, force: true }),
   }
 }

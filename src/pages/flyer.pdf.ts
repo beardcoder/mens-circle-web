@@ -1,9 +1,7 @@
 /** `GET /flyer.pdf`: the flyer of the next evening, by redirect; 404 while none is planned. */
 import type { APIRoute } from 'astro'
 
-import { readSchedule } from '@features/events/server/public-reads'
-
-export const prerender = false
+import { readSchedule } from '@features/events/server'
 
 export const GET: APIRoute = ({ redirect }) => {
   const schedule = readSchedule(1)

@@ -55,11 +55,7 @@ export interface SubscribeResult {
 const failed = (): SubscribeResult => ({ ok: false, status: 'error' })
 
 /** listmonk insists on a name, so an unnamed subscriber is stored under its address. */
-const displayName = (name: string, email: string): string => (name ?? '').trim() || email
-
-/** Create an enabled subscriber; listmonk answers 409 when the address exists. */
-const postSubscriber = (email: string, name: string, extra: { lists?: number[]; preconfirm_subscriptions: boolean }): Promise<ListmonkResponse | null> =>
-  request('POST', '/api/subscribers', { email, name: displayName(name, email), status: 'enabled', ...extra })
+const displayName = (name: string, email: string): string => name.trim() || email
 
 export const subscribeToNewsletter = async (email: string, name: string): Promise<SubscribeResult> => {
   if (!listmonkConfigured()) {
@@ -68,7 +64,14 @@ export const subscribeToNewsletter = async (email: string, name: string): Promis
     return failed()
   }
 
-  const res = await postSubscriber(email, name, { lists: config.LISTMONK_LIST_IDS, preconfirm_subscriptions: false })
+  // listmonk answers 409 when the address exists.
+  const res = await request('POST', '/api/subscribers', {
+    email,
+    name: displayName(name, email),
+    status: 'enabled',
+    lists: config.LISTMONK_LIST_IDS,
+    preconfirm_subscriptions: false,
+  })
 
   if (!res) return failed()
 

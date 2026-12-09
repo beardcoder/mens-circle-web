@@ -1,8 +1,8 @@
 ---
 import site from '@data/site.json'
-import { readSchedule } from '@features/events/server/public-reads'
+import { readSchedule } from '@features/events/server'
 import { PUBLIC_CACHE } from '@server/public-cache'
-import { breadcrumbSchema, eventSeriesSchema } from '@features/events/structured-data'
+import { breadcrumbSchema, eventSeriesSchema } from '@features/events/seo'
 import { link } from '@lib/ui'
 
 import Faq from '@components/site/blocks/Faq.astro'

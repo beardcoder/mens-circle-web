@@ -1,12 +1,14 @@
 ---
-import { Icon } from 'astro-icon/components'
-
 import { button } from '@lib/ui'
 
 import nav from '@data/navigation.json'
 import site from '@data/site.json'
+import Lockup from '@components/site/brand/Lockup.astro'
 import ModeToggle from '@components/site/ModeToggle.astro'
 import Container from '@components/shared/Container.astro'
+import Menu from '../../icons/menu.svg'
+import Close from '../../icons/close.svg'
+import Arrow from '../../icons/arrow.svg'
 
 /**
  * The bar, 72px: the word mark on the left; from `nav` (1100px) the content links
@@ -25,10 +27,9 @@ interface Props {
 const { action, eventTime } = Astro.props
 const links = nav.header.links
 const cta = action ? { url: action.href, label: action.label, umamiTarget: 'event-registration' } : nav.header.cta
-/** The word mark keeps its first word on narrow phones, a little earlier beside an event's longer action; on
- *  other phones it stands on two lines, in the bar and in the open menu alike. */
-const region = action ? 'max-[30rem]:sr-only' : 'max-[24rem]:sr-only'
-const [name, ...rest] = site.siteName.split(' ')
+/** The word mark stands the same in the bar and in the open menu. */
+const stack = action ? 'event' : 'site'
+const markLink = 'flex min-h-11 min-w-0 items-center text-[1.35rem] leading-none md:text-[1.6rem]'
 
 const isCurrentPage = (url: string): boolean => {
   const target = new URL(url, Astro.url)
@@ -55,15 +56,8 @@ const squareButton =
   ]}
 >
   <Container class="flex h-full items-center gap-2 sm:gap-4 max-sm:group-data-[event-visible]/header:px-3">
-    <a
-      href="/"
-      aria-label={`${site.siteName} – Startseite`}
-      class="flex min-h-11 min-w-0 items-center font-display text-[1.35rem] leading-none font-extrabold md:text-[1.6rem]"
-    >
-      <span class="max-lg:group-data-[event-visible]/header:hidden">
-        {name}
-        <span class:list={[region, 'max-sm:block']}> {rest.join(' ')}</span>
-      </span>
+    <a href="/" aria-label={`${site.siteName} – Startseite`} class={markLink}>
+      <Lockup stack={stack} class="max-lg:group-data-[event-visible]/header:hidden" />
     </a>
 
     {eventTime && (
@@ -113,7 +107,7 @@ const squareButton =
       aria-expanded="false"
       class:list={[squareButton, 'nav:hidden max-sm:size-11 max-sm:p-0']}
     >
-      <Icon name="menu" aria-hidden="true" class="size-5" />
+      <Menu aria-hidden="true" class="size-5" />
       <span class="max-sm:sr-only">Menü</span>
     </button>
   </Container>
@@ -167,16 +161,12 @@ const squareButton =
     {/* The line sits on a pseudo-element: a border would take a pixel from the bar's height
         and lift the mark and the word mark by half of it as the menu opens. */}
     <Container class="relative flex h-header items-center gap-4 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-line-bold">
-      <a href="/" class="flex min-h-11 min-w-0 items-center font-display text-[1.35rem] leading-none font-extrabold md:text-[1.6rem]" data-nav-link>
-        {/* The bar's own sizes and lines: the word mark must not change as the menu opens over it. One
-            span, as in the bar: two flex items would lose the space between the words and never wrap. */}
-        <span>
-          {name}
-          <span class:list={[region, 'max-sm:block']}> {rest.join(' ')}</span>
-        </span>
+      {/* The bar's own sizes and lines: the word mark must not change as the menu opens over it. */}
+      <a href="/" class={markLink} data-nav-link>
+        <Lockup stack={stack} />
       </a>
       <button type="button" data-nav-close class:list={[squareButton, 'ml-auto']}>
-        <Icon name="close" aria-hidden="true" class="size-5" />
+        <Close aria-hidden="true" class="size-5" />
         <span>Schließen</span>
       </button>
     </Container>
@@ -194,7 +184,7 @@ const squareButton =
                 class="group/link flex min-h-16 items-center justify-between font-display text-sub font-extrabold transition-colors duration-180 hover:text-accent group-open/menu:animate-rise group-open/menu:[animation-delay:calc(180ms+var(--i)*60ms)] aria-[current=page]:text-accent"
               >
                 {link.label}
-                <Icon name="arrow" aria-hidden="true" class="size-5 text-accent transition-transform duration-180 group-hover/link:translate-x-1" />
+                <Arrow aria-hidden="true" class="size-5 text-accent transition-transform duration-180 group-hover/link:translate-x-1" />
               </a>
             </li>
           ))}

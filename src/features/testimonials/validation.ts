@@ -18,3 +18,10 @@ export const voiceFields = z.object({
   name: text(100),
   role: text(100),
 })
+
+/** A voice as the public pages show it. */
+export interface TestimonialDTO {
+  quote: string
+  author: string | null
+  role: string | null
+}

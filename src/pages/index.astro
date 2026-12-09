@@ -1,9 +1,9 @@
 ---
 import site from '@data/site.json'
-import { readSchedule } from '@features/events/server/public-reads'
-import { readPublishedTestimonials } from '@features/testimonials/server/queries'
+import { readSchedule } from '@features/events/server'
+import { readPublishedTestimonials } from '@features/testimonials/server'
 import { PUBLIC_CACHE } from '@server/public-cache'
-import { eventSeriesSchema } from '@features/events/structured-data'
+import { eventSeriesSchema } from '@features/events/seo'
 
 import Agreement from '@components/site/blocks/Agreement.astro'
 import Agreements from '@components/site/blocks/Agreements.astro'

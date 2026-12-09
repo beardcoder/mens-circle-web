@@ -1,11 +1,16 @@
 ---
-import { Icon } from 'astro-icon/components'
+import type { SvgComponent } from 'astro/types'
 
 import nav from '@data/navigation.json'
 import site from '@data/site.json'
 import Lockup from '@components/site/brand/Lockup.astro'
 import ModeToggle from '@components/site/ModeToggle.astro'
 import Container from '@components/shared/Container.astro'
+import Calendar from '../../icons/calendar.svg'
+import Email from '../../icons/social-email.svg'
+import Google from '../../icons/social-google.svg'
+import Phone from '../../icons/social-phone.svg'
+import WhatsApp from '../../icons/social-whatsapp.svg'
 
 /**
  * The compact footer on the dark ground, the same on every page: the word mark
@@ -17,13 +22,14 @@ import Container from '@components/shared/Container.astro'
  */
 
 // `mailto:` and `tel:` stay in place; external profiles open in a new tab,
-// announced as part of the accessible name. Icons: src/icons/social-<type>.svg.
+// announced as part of the accessible name.
+const icons: Record<string, SvgComponent> = { email: Email, google: Google, phone: Phone, whatsapp: WhatsApp }
 const socialLinks = site.socialLinks.map((link) => {
   const internal = link.type === 'email' || link.type === 'phone'
   const scheme = link.type === 'email' ? 'mailto:' : link.type === 'phone' ? 'tel:' : ''
   const text = link.type === 'email' ? site.contactEmail : link.type === 'phone' ? site.contactPhone : link.label
 
-  return { ...link, href: `${scheme}${link.value}`, internal, text }
+  return { ...link, href: `${scheme}${link.value}`, internal, text, Icon: icons[link.type] }
 })
 
 const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg hover:underline'
@@ -66,7 +72,7 @@ const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg ho
                 data-umami-event-platform={link.type}
                 class={footerLink}
               >
-                <Icon name={`social-${link.type}`} aria-hidden="true" class="size-4.5 shrink-0 text-fg-muted" />
+                <link.Icon aria-hidden="true" class="size-4.5 shrink-0 text-fg-muted" />
                 <span>
                   {link.text}
                   {!link.internal && <span class="sr-only"> (öffnet in neuem Tab)</span>}
@@ -77,7 +83,7 @@ const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg ho
           {nav.footerContact.map((item) => (
             <li>
               <a href={item.url} class={footerLink} data-umami-event="footer-link">
-                <Icon name="calendar" aria-hidden="true" class="size-4.5 shrink-0 text-fg-muted" />
+                <Calendar aria-hidden="true" class="size-4.5 shrink-0 text-fg-muted" />
                 {item.label}
               </a>
             </li>

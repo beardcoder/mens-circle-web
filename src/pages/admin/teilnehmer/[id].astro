@@ -2,17 +2,15 @@
 import { actions, isInputError } from 'astro:actions'
 
 import { type Errors, firstErrors, noteOf, typedValues, type Values } from '@server/admin-notes'
-import { findParticipant } from '@features/participants/server/queries'
+import { findParticipant } from '@features/participants/server'
 import { holdsASeat } from '@features/registrations/registration'
-import { listRegistrationsOfParticipant } from '@features/registrations/server/queries'
+import { listRegistrationsOfParticipant } from '@features/registrations/server'
 import { phoneLinks } from '@lib/format'
 import { formatDateLong } from '@lib/time'
 import { button, control } from '@lib/ui'
 
 import Field from '@components/shared/Field.astro'
 import AdminLayout from '@layouts/AdminLayout.astro'
-
-export const prerender = false
 
 const person = findParticipant(Astro.params.id ?? '')
 

@@ -1,11 +1,9 @@
 /** The evening's list as a CSV file (semicolons and a BOM, as Excel in German reads it). */
 import type { APIRoute } from 'astro'
 
-import { findEvent } from '@features/events/server/queries'
+import { findEvent } from '@features/events/server'
 import { holdsASeat } from '@features/registrations/registration'
-import { listRegistrations } from '@features/registrations/server/queries'
-
-export const prerender = false
+import { listRegistrations } from '@features/registrations/server'
 
 /** Quoted, and never starting with a character a spreadsheet would run as a formula. */
 const cell = (value: string): string => `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`

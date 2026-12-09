@@ -1,7 +1,7 @@
 /** Messages to an evening's list (`actions.message.*`), for the host. */
 import { ActionError, defineAction } from 'astro:actions'
 
-import { sendEventMessage } from '@features/messages/server/send-event-message'
+import { sendEventMessage } from '@features/messages/server'
 import { messageFields } from '@features/messages/validation'
 
 import { eventOf, toEvening } from './events'

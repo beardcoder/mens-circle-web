@@ -1,12 +1,10 @@
 ---
 import { actions, isInputError } from 'astro:actions'
 
-import { toPublicEvent } from '@features/events/public-event'
-import { readPublishedEvent } from '@features/events/server/public-reads'
+import { splitFee, toPublicEvent } from '@features/events/event'
+import { readPublishedEvent } from '@features/events/server'
 import { PUBLIC_CACHE } from '@server/public-cache'
-import { buildEventMeta } from '@features/events/meta'
-import { breadcrumbSchema, buildEventSchema } from '@features/events/structured-data'
-import { splitFee } from '@features/events/status'
+import { breadcrumbSchema, buildEventMeta, buildEventSchema } from '@features/events/seo'
 import { eventDay, formatDateShort, formatTimeRange } from '@lib/time'
 
 import LinkBand from '@components/site/blocks/LinkBand.astro'

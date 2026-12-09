@@ -1,15 +1,29 @@
 ---
 /**
  * The word mark: the brand name in Big Shoulders Display 800, nothing beside it
- * (CLAUDE.md, "Design"). Size it with `class` (font size).
+ * (CLAUDE.md, "Design"). Size it with `class` (font size). `stack` (the bar and the
+ * menu) sets it on two lines on phones and keeps only its first word below 24rem,
+ * below 30rem beside an event's longer action.
  */
 import site from '@data/site.json'
 
 interface Props {
   class?: string
+  stack?: 'site' | 'event'
 }
 
-const { class: className } = Astro.props
+const { class: className, stack } = Astro.props
+const [name, ...rest] = site.siteName.split(' ')
+const firstWordOnly = stack === 'event' ? 'max-[30rem]:sr-only' : 'max-[24rem]:sr-only'
 ---
 
-<span class:list={['font-display leading-none font-extrabold', className]}>{site.siteName}</span>
+<span class:list={['font-display leading-none font-extrabold', className]}>
+  {stack ? (
+    <>
+      {name}
+      <span class:list={[firstWordOnly, 'max-sm:block']}> {rest.join(' ')}</span>
+    </>
+  ) : (
+    site.siteName
+  )}
+</span>

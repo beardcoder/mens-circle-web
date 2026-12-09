@@ -2,11 +2,9 @@
 /** The event pages, listed at request time. */
 import type { APIRoute } from 'astro'
 
-import { listEvents } from '@features/events/server/queries'
+import { listEvents } from '@features/events/server'
 import { PUBLIC_CACHE } from '@server/public-cache'
 import { escapeHtml } from '@lib/html'
-
-export const prerender = false
 
 /** W3C-datetime for `<lastmod>`; falls back to the raw value if unparseable. */
 const lastmod = (value: unknown): string => {

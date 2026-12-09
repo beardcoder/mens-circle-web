@@ -3,8 +3,6 @@ import type { APIRoute } from 'astro'
 
 import { databaseAnswers } from '@server/db/client'
 
-export const prerender = false
-
 // Never let a proxy or the browser serve a stale answer.
 const headers = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }
 

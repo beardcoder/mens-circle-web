@@ -2,7 +2,7 @@
 import { defineAction } from 'astro:actions'
 
 import { subscribeFields } from '@features/newsletter/validation'
-import { subscribeToNewsletter } from '@features/newsletter/server/subscribe'
+import { subscribeToNewsletter } from '@features/newsletter/server'
 import { Refusal } from '@server/refusal'
 
 import { visitor } from './guards'

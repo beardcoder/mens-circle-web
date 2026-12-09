@@ -8,8 +8,7 @@
  */
 import { eq } from 'drizzle-orm'
 
-import { deleteOldRegistrations } from '@features/registrations/server/delete-old-registrations'
-import { sendDueReminders } from '@features/registrations/server/reminders'
+import { deleteOldRegistrations, sendDueReminders } from '@features/registrations/server'
 import { berlinClock } from '@lib/time'
 import { db } from '@server/db/client'
 import { meta } from '@server/db/schema'

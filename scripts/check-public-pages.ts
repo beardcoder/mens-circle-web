@@ -4,9 +4,8 @@
  */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { join } from 'node:path'
 
-import { createSandbox, root } from './sandbox'
+import { createSandbox } from './sandbox'
 
 const sandbox = await createSandbox('pages')
 
@@ -19,7 +18,7 @@ const { config } = await import('../src/server/config')
 
 config.CANCEL_LINK_SECRET = process.env.CANCEL_LINK_SECRET
 
-const { cancelUrlFor } = await import('../src/features/registrations/server/cancel-link')
+const { cancelUrlFor } = await import('../src/features/registrations/server')
 
 /** The signed cancel link: GET shows, POST cancels once, anything else is refused privately. */
 async function checkCancelLink(origin: string): Promise<void> {
@@ -52,53 +51,12 @@ async function checkCancelLink(origin: string): Promise<void> {
 }
 
 async function withServer(check: (origin: string) => Promise<void>): Promise<void> {
-  const reservation = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() })
-  const port = reservation.port!
-
-  await reservation.stop(true)
-
-  const child = Bun.spawn([process.execPath, '--no-env-file', join(root, 'server.ts')], {
-    cwd: sandbox.dir,
-    env: {
-      PATH: process.env.PATH,
-      NODE_ENV: 'test',
-      HOST: '127.0.0.1',
-      PORT: String(port),
-      CANCEL_LINK_SECRET: process.env.CANCEL_LINK_SECRET,
-      DATABASE_PATH: sandbox.dbFile,
-      ADMIN_PASSWORD,
-    },
-    stdout: 'ignore',
-    stderr: 'pipe',
-  })
-
-  const errors = new Response(child.stderr).text()
-  const origin = `http://127.0.0.1:${port}`
+  const { origin, stop } = await sandbox.startServer({ CANCEL_LINK_SECRET: process.env.CANCEL_LINK_SECRET, ADMIN_PASSWORD })
 
   try {
-    let ready = false
-
-    for (let attempt = 0; attempt < 100; attempt++) {
-      if (
-        await fetch(`${origin}/favicon.svg`)
-          .then((r) => r.ok)
-          .catch(() => false)
-      ) {
-        ready = true
-        break
-      }
-
-      if (child.exitCode !== null) throw new Error(await errors)
-
-      await Bun.sleep(50)
-    }
-
-    assert(ready, 'Production server did not start')
     await check(origin)
   } finally {
-    child.kill()
-    await child.exited
-    await errors
+    await stop()
   }
 }
 

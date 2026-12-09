@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test'
 
-import type { EventDTO } from '../src/features/events/event'
-import { buildEventMeta, eventPlace, eventWhenWhere, stripHtml } from '../src/features/events/meta'
-import { buildEventSchema } from '../src/features/events/structured-data'
+import { type EventDTO, eventPlace } from '../src/features/events/event'
+import { buildEventMeta, buildEventSchema, eventWhenWhere, stripHtml } from '../src/features/events/seo'
 
 // Pure string and JSON-LD assertions: no database, no server, no fetch.
 

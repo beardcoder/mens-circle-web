@@ -17,10 +17,6 @@
 /* Inside an open FAQ item (`AccordionItem`). */
 @custom-variant item-open (&:where(details[open] *));
 
-/* A device with a real pointer that hovers (a desktop): the only place a fixed bar
-   may blur what lies behind it, which is redrawn on every scroll frame. */
-@custom-variant hover-device (@media (hover: hover) and (pointer: fine));
-
 /* ── Tokens ───────────────────────────────────────────────────────────────── */
 
 @theme {

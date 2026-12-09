@@ -1,10 +1,11 @@
 ---
-import { checkbox, control, fieldError, link } from '@lib/ui'
+import { control } from '@lib/ui'
 
 import Button from '@components/site/ui/Button.astro'
 import Field from '@components/shared/Field.astro'
 import FormStatus from '@components/site/forms/FormStatus.astro'
 import Honeypot from '@components/site/forms/Honeypot.astro'
+import PrivacyConsent from '@components/site/forms/PrivacyConsent.astro'
 
 /** "Teile deine Erfahrung" — stored unpublished for moderation. Required fields carry `required`; the rest say "(optional)". */
 interface Props {
@@ -47,20 +48,9 @@ const { class: className } = Astro.props
     <input type="text" id="role" name="role" placeholder="z. B. zum ersten Mal dabei" maxlength="255" class={control()} />
   </Field>
 
-  <div>
-    <label class="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" name="privacy" required aria-describedby="testimonial-privacy-error" class={checkbox} />
-      <span class="text-base text-fg">
-        Ich habe die{' '}
-        <a href="/datenschutz" target="_blank" rel="noopener" class={link}>
-          Datenschutzerklärung
-          <span class="sr-only"> (öffnet in neuem Tab)</span>
-        </a>{' '}
-        gelesen und bin damit einverstanden, dass meine Angaben für die Veröffentlichung gespeichert werden.
-      </span>
-    </label>
-    <span class={fieldError} id="testimonial-privacy-error" hidden></span>
-  </div>
+  <PrivacyConsent errorId="testimonial-privacy-error">
+    gelesen und bin damit einverstanden, dass meine Angaben für die Veröffentlichung gespeichert werden.
+  </PrivacyConsent>
 
   <div class="grid justify-items-start gap-3">
     <Button type="submit" size="lg" class="max-sm:w-full">

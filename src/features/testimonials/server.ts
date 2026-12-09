@@ -1,10 +1,11 @@
 /* eslint-disable no-console */
-/** Reads of the voices: sent through the public form (waiting) or typed in by the host. */
+/** The voices: sent through the public form (waiting for the host) or typed in by the host (public at once). */
+import type { z } from 'astro/zod'
 import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm'
 
-import type { TestimonialDTO } from '@features/testimonials/testimonial'
+import type { TestimonialDTO, voiceFields } from '@features/testimonials/validation'
 import { db } from '@server/db/client'
-import { testimonials } from '@server/db/schema'
+import { nowIso, testimonials } from '@server/db/schema'
 
 export interface TestimonialRecord {
   id: string
@@ -19,7 +20,7 @@ export interface TestimonialRecord {
 const visible = isNull(testimonials.deleted)
 
 /** Published voices in curated order, newest first, as the public pages show them. */
-export const listPublishedTestimonials = (limit = 200): TestimonialDTO[] =>
+const listPublishedTestimonials = (limit = 200): TestimonialDTO[] =>
   db()
     .select({ quote: testimonials.quote, author_name: testimonials.author_name, role: testimonials.role })
     .from(testimonials)
@@ -64,3 +65,36 @@ export const countWaitingTestimonials = (): number =>
     .from(testimonials)
     .where(and(visible, eq(testimonials.is_published, false)))
     .get()?.n ?? 0
+
+/** A voice as the host's form (`voiceFields`) gives it; the visitor's form is mapped onto it. */
+export type VoiceInput = z.output<typeof voiceFields>
+
+const insert = (input: VoiceInput, published: boolean): void => {
+  db()
+    .insert(testimonials)
+    .values({ quote: input.quote, author_name: input.name, role: input.role, is_published: published, published_at: published ? nowIso() : null })
+    .run()
+}
+
+/** From the public form: stored unpublished until the host publishes it. */
+export const submitTestimonial = (input: VoiceInput): void => insert(input, false)
+
+/** Typed in by the host: public at once. */
+export const addTestimonial = (input: VoiceInput): void => insert(input, true)
+
+export const updateTestimonial = (id: string, input: VoiceInput): void => {
+  db().update(testimonials).set({ quote: input.quote, author_name: input.name, role: input.role }).where(eq(testimonials.id, id)).run()
+}
+
+/** Publishing keeps the first day it went public. */
+export const setTestimonialPublished = (id: string, published: boolean): void => {
+  db()
+    .update(testimonials)
+    .set({ is_published: published, ...(published ? { published_at: sql`coalesce(${testimonials.published_at}, ${nowIso()})` } : {}) })
+    .where(eq(testimonials.id, id))
+    .run()
+}
+
+export const deleteTestimonial = (id: string): void => {
+  db().delete(testimonials).where(eq(testimonials.id, id)).run()
+}

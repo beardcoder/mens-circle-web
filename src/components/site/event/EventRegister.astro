@@ -2,19 +2,20 @@
 import { actions } from 'astro:actions'
 
 import { freeSeatLabel } from '@features/events/seats'
-import { button, checkbox, control, fieldError, formStatus, link } from '@lib/ui'
+import { button, control } from '@lib/ui'
 
 import SeatBar from '@components/shared/SeatBar.astro'
 import FormStatus from '@components/site/forms/FormStatus.astro'
 import Honeypot from '@components/site/forms/Honeypot.astro'
+import PrivacyConsent from '@components/site/forms/PrivacyConsent.astro'
 import Field from '@components/shared/Field.astro'
-import type { PublicEvent } from '@features/events/public-event'
+import type { PublicEvent } from '@features/events/event'
 
 /**
  * The registration: a server-rendered form that posts to the `register` action.
  * Without JavaScript the page answers the POST itself (`result`, `values`); with it,
  * lib/form.ts sends the same form and answers in place. Seats are the rendered
- * snapshot; the plugin checks capacity again. A full evening takes no sign-ups.
+ * snapshot; the action checks capacity again. A full evening takes no sign-ups.
  */
 interface Props {
   event: PublicEvent
@@ -126,31 +127,9 @@ const field = (name: string) => ({
           >
             <input {...field('phone_number')} type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${id}-phone_number-hint`} class={control()} />
           </Field>
-          <div>
-            <label class="flex cursor-pointer items-start gap-3">
-              <input
-                type="checkbox"
-                name="privacy"
-                value="on"
-                required
-                checked={values.privacy === 'on'}
-                class={checkbox}
-                aria-invalid={errors.privacy ? 'true' : undefined}
-                aria-describedby={`${id}-privacy-error`}
-              />
-              <span class="text-base text-fg">
-                Ich habe die{' '}
-                <a href="/datenschutz" target="_blank" rel="noopener" class={link}>
-                  Datenschutzerklärung
-                  <span class="sr-only"> (öffnet in neuem Tab)</span>
-                </a>{' '}
-                gelesen und stimme der Verarbeitung meiner Daten zu.
-              </span>
-            </label>
-            <span id={`${id}-privacy-error`} class={fieldError} hidden={!errors.privacy}>
-              {errors.privacy}
-            </span>
-          </div>
+          <PrivacyConsent errorId={`${id}-privacy-error`} error={errors.privacy} checked={values.privacy === 'on'}>
+            gelesen und stimme der Verarbeitung meiner Daten zu.
+          </PrivacyConsent>
           <div class="mt-2 grid gap-3">
             <button type="submit" class={button({ size: 'lg', block: true })}>
               <span data-label>Anmelden</span>
@@ -158,13 +137,7 @@ const field = (name: string) => ({
             <p class="text-sm text-fg-muted">Du bekommst eine Bestätigung per E-Mail. Über den Link in der Mail kannst du bei Bedarf absagen.</p>
           </div>
         </div>
-        {failed ? (
-          <p id={`${id}-status`} data-form-status role="alert" data-tone="error" class={formStatus}>
-            {failed}
-          </p>
-        ) : (
-          <FormStatus form={id} />
-        )}
+        <FormStatus form={id} error={failed} />
       </form>
     </>
   )}

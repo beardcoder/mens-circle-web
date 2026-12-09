@@ -1,9 +1,9 @@
 /** The people behind the registrations: one row per address, with the evenings they held a seat on. */
-import { and, count, eq, isNull, like, max, or, sql } from 'drizzle-orm'
+import { and, count, eq, isNull, like, max, ne, notInArray, or, sql } from 'drizzle-orm'
 
-import { byName, seatHeld } from '@features/registrations/server/queries'
+import type { Person } from '@features/participants/validation'
 import { db } from '@server/db/client'
-import { events, participants, registrations } from '@server/db/schema'
+import { byName, events, participants, registrations, seatHeld } from '@server/db/schema'
 
 export interface ParticipantRecord {
   id: string
@@ -46,3 +46,35 @@ export const listParticipants = (search = ''): ParticipantRecord[] => {
 }
 
 export const findParticipant = (id: string): ParticipantRecord | null => select().where(eq(participants.id, id)).get() ?? null
+
+/** The host corrects a person's details; an address belongs to one person only. False when it already belongs to someone else. */
+export const updateParticipant = (id: string, person: Person): boolean => {
+  const taken = db()
+    .select({ id: participants.id })
+    .from(participants)
+    .where(and(eq(participants.email, person.email), ne(participants.id, id)))
+    .get()
+
+  if (taken) return false
+
+  db()
+    .update(participants)
+    .set({ first_name: person.firstName, last_name: person.lastName, email: person.email, phone: person.phone })
+    .where(eq(participants.id, id))
+    .run()
+
+  return true
+}
+
+/** A person and every registration of theirs (the foreign key cascades). */
+export const deleteParticipant = (id: string): void => {
+  db().delete(participants).where(eq(participants.id, id)).run()
+}
+
+/** A person nobody is registered as any more holds no data here; runs after every deletion of registrations. */
+export const deleteUnlistedParticipants = (): void => {
+  db()
+    .delete(participants)
+    .where(notInArray(participants.id, db().select({ id: registrations.participant_id }).from(registrations)))
+    .run()
+}

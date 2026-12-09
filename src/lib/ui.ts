@@ -1,7 +1,7 @@
 /**
  * Class recipes of the design system — complete, static Tailwind class strings, so
  * Tailwind finds every class and components never assemble fragments. The `.astro`
- * components in `src/components/ui/` wrap these; the admin uses them directly.
+ * components in `src/components/site/ui/` wrap these; the admin uses them directly.
  * See CLAUDE.md ("Design").
  */
 

@@ -1,24 +1,27 @@
 /** Voices (`actions.testimonial.*`): sent by a visitor, published by the host. */
 import { defineAction } from 'astro:actions'
-import { z } from 'astro/zod'
 
-import {
-  addTestimonial,
-  deleteTestimonial,
-  setTestimonialPublished,
-  submitTestimonial,
-  updateTestimonial,
-} from '@features/testimonials/server/edit-testimonial'
+import { addTestimonial, deleteTestimonial, setTestimonialPublished, submitTestimonial, updateTestimonial } from '@features/testimonials/server'
 import { submissionFields, voiceFields } from '@features/testimonials/validation'
 import { id } from '@lib/fields'
 
-import { type Done, host, visitor } from './guards'
+import { type Done, host, ref, visitor } from './guards'
 
 const SUBMITTED = 'Danke, dein Text ist angekommen. Ich lese ihn, bevor er auf der Website erscheint.'
 
 const toVoices = (ok: string): Done => ({ to: '/admin/stimmen', ok })
 
-const ref = z.object({ id })
+/** A host action on one voice that only names it; back to the voices with the note `ok`. */
+const onVoice = (write: (voiceId: string) => void, ok: string) =>
+  defineAction({
+    accept: 'form',
+    input: ref,
+    handler: host(({ id: voiceId }) => {
+      write(voiceId)
+
+      return toVoices(ok)
+    }),
+  })
 
 export const testimonial = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
@@ -62,33 +65,9 @@ export const testimonial = {
     }),
   }),
 
-  publish: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: voiceId }) => {
-      setTestimonialPublished(voiceId, true)
+  publish: onVoice((voiceId) => setTestimonialPublished(voiceId, true), 'published-voice'),
 
-      return toVoices('published-voice')
-    }),
-  }),
+  unpublish: onVoice((voiceId) => setTestimonialPublished(voiceId, false), 'saved'),
 
-  unpublish: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: voiceId }) => {
-      setTestimonialPublished(voiceId, false)
-
-      return toVoices('saved')
-    }),
-  }),
-
-  remove: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: voiceId }) => {
-      deleteTestimonial(voiceId)
-
-      return toVoices('deleted')
-    }),
-  }),
+  remove: onVoice(deleteTestimonial, 'deleted'),
 }

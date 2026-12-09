@@ -1,5 +1,5 @@
 ---
-import { Icon } from 'astro-icon/components'
+import Arrow from '../../../icons/arrow.svg'
 
 /** A quiet link beside a primary action or under a block: the accent, underlined, with a small arrow. */
 interface Props {
@@ -20,9 +20,5 @@ const { href, class: className, ...attributes } = Astro.props
   {...attributes}
 >
   <slot />
-  <Icon
-    name="arrow"
-    aria-hidden="true"
-    class="size-[1em] shrink-0 transition-transform duration-180 group-hover/link:translate-x-1 group-active/link:translate-x-1.5"
-  />
+  <Arrow aria-hidden="true" class="size-[1em] shrink-0 transition-transform duration-180 group-hover/link:translate-x-1 group-active/link:translate-x-1.5" />
 </a>

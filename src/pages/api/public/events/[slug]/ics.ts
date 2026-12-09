@@ -7,10 +7,8 @@
  */
 import type { APIRoute } from 'astro'
 
-import { readPublishedEvent } from '@features/events/server/public-reads'
+import { readPublishedEvent } from '@features/events/server'
 import { buildIcs, calendarEventFrom } from '@features/events/ics'
-
-export const prerender = false
 
 export const GET: APIRoute = ({ params, site }) => {
   const slug = params.slug

@@ -1,29 +1,24 @@
-import { DEFAULT_RETENTION_DAYS } from '@features/registrations/retention'
+import { DEFAULT_RETENTION_DAYS } from '@features/registrations/registration'
 import { parseTrustedProxy } from '@server/ratelimit'
 
 type Env = Record<string, string | undefined>
 
+/** listmonk's numeric list ids; anything else (a UUID) is named in the log and skipped. */
 const parseIntList = (raw: string): number[] =>
-  raw
-    ? String(raw)
-        .split(',')
-        .flatMap((part) => {
-          const token = part.trim()
+  raw.split(',').flatMap((part) => {
+    const token = part.trim()
 
-          if (!token) return []
+    if (!token) return []
 
-          const n = Number.parseInt(token, 10)
+    if (!/^\d+$/.test(token)) {
+      // eslint-disable-next-line no-console
+      console.warn(`[config] ignoring non-numeric listmonk list id "${token}" — expected the numeric ID, not a UUID`)
 
-          if (Number.isNaN(n) || String(n) !== token) {
-            // eslint-disable-next-line no-console
-            console.warn(`[config] ignoring non-numeric listmonk list id "${token}" — expected the numeric ID, not a UUID`)
+      return []
+    }
 
-            return []
-          }
-
-          return [n]
-        })
-    : []
+    return [Number(token)]
+  })
 
 /**
  * The configuration an environment describes. Pure: tests pass their own `env`;
@@ -62,7 +57,7 @@ export function loadConfig(source: Env = process.env) {
     /** `cloudflare` or `none` (default): whose header names the visitor's IP (ratelimit.ts). */
     TRUSTED_PROXY: parseTrustedProxy(env('TRUSTED_PROXY', 'none')),
     /**
-     * Signs the cancel links in participant mails (features/registrations/server/cancel-link.ts). No fallback, never
+     * Signs the cancel links in participant mails (`cancelUrlFor` in features/registrations/server.ts). No fallback, never
      * a literal default: this repo is public, so a literal here is a published secret.
      */
     CANCEL_LINK_SECRET: env('CANCEL_LINK_SECRET', ''),

@@ -8,6 +8,13 @@
       "when": 1796764043042,
       "tag": "0000_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796814224988,
+      "tag": "0001_retire-legacy-statuses",
+      "breakpoints": true
     }
   ]
 }

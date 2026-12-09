@@ -2,7 +2,7 @@
 
 Website for the Männerkreis. Astro 7 on the Bun runtime with its own back office
 (`/admin`): events, registrations, people and voices live in one SQLite file
-(drizzle-orm on `bun:sqlite`, queries and use cases per type in `src/features/<type>/server/`,
+(drizzle-orm on `bun:sqlite`, reads and writes per type in `src/features/<type>/server.ts`,
 migrations in `drizzle/`), the admin is server-rendered Astro pages whose forms post to
 Astro Actions (`src/actions/`, one file per type), built from the site's own components, and the site sends its mails itself over SMTP (confirmation, reminder, the
 host's messages to an evening). The newsletter list lives in an external listmonk. One
@@ -56,10 +56,8 @@ The database is `./data/mens-circle.db` (`DATABASE_PATH`), created on first use.
 
 ### The database
 
-The server opens `/data/mens-circle.db` and creates whatever is missing. The file of the
-first back office (same name, same tables) is taken over as it is: put it on the volume
-and start. Nothing is read from EmDash's `emdash.db`; it can be deleted together with
-`sessions/` once nothing in it is needed any more.
+The server opens `/data/mens-circle.db`, creates it if missing and applies the
+migrations in `drizzle/` on start.
 
 ## Operations
 
@@ -88,7 +86,7 @@ WAL files keep one owner.
 - Page content and section order: directly in `src/pages/*.astro`
 - Section markup: `src/components/site/blocks/`; content arrives as explicit props and slots at its page location
 - Home, `/event` and event pages: server-rendered dates, seats and approved voices from the database
-  (`src/features/events/server/public-reads.ts`); no content hydration
+  (`src/features/events/server.ts`); no content hydration
 - Route cache: Astro's `memoryCache()` (path-keyed, 64 entries), 5 minutes + 5 minutes
   stale-while-revalidate, purged by every sign-up and every write in the back office
 - Default `Cache-Control` and the CSRF origin check: `src/middleware.ts`, `src/lib/cache-policy.ts`
