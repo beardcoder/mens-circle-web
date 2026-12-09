@@ -4,7 +4,6 @@ import type { ComponentProps } from 'astro/types'
 import site from '@data/site.json'
 import { link } from '@lib/ui'
 
-import Accordion from '@components/site/ui/Accordion.astro'
 import Section from '@components/site/ui/Section.astro'
 
 type SectionProps = ComponentProps<typeof Section>
@@ -18,7 +17,7 @@ interface Props {
 
 /**
  * Questions people ask before they come: the title and the way to ask what is not
- * there on the left, the questions as one Accordion beside it.
+ * there on the left, the questions (`AccordionItem`) beside it.
  */
 
 const { anchor, title, ground, cut } = Astro.props
@@ -40,8 +39,9 @@ const { anchor, title, ground, cut } = Astro.props
         </p>
       )}
     </div>
-    <Accordion class="md:col-span-7">
+    {/* A thick rule over the first question; each item closes with its own rule. */}
+    <div class="grid border-t-2 border-line-bold md:col-span-7">
       <slot />
-    </Accordion>
+    </div>
   </div>
 </Section>

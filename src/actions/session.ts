@@ -1,11 +1,11 @@
-/** Signing in and out of the back office (`actions.session.*`); the sessions live in `server/auth/session.ts`. */
+/** Signing in and out of the back office (`actions.session.*`); the sessions live in `server/auth.ts`. */
 import { ActionError, defineAction } from 'astro:actions'
 import { z } from 'astro/zod'
 
-import { requireBackOfficeForm } from '@server/auth/access'
-import { passwordMatches, safeTarget, signIn, signOut } from '@server/auth/session'
+import { passwordMatches, safeTarget, signIn, signOut } from '@server/auth'
+import { LOGIN_PATH } from '@server/back-office'
 
-import { type Done, rateLimited } from './guards'
+import { type Done, rateLimited, requireBackOfficeForm } from './guards'
 
 export const session = {
   /** Rate-limited per IP; `?weiter=` is where the sign-in was asked for. */
@@ -31,7 +31,7 @@ export const session = {
       requireBackOfficeForm(context)
       signOut(context.cookies)
 
-      return { to: '/admin/login', ok: '' }
+      return { to: LOGIN_PATH, ok: '' }
     },
   }),
 }

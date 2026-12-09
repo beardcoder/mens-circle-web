@@ -34,8 +34,8 @@ src/middleware.ts       origin check on writes, /admin session gate, scheduler s
 src/pages/              routes: read params, call a feature, render or redirect. No queries, no rules
 src/actions/            every write, one file per type, merged in index.ts; guards.ts: host() / visitor()
 src/features/<type>/    validation.ts (Zod, pure), pure views/types, server.ts (drizzle reads + writes)
-src/server/             db (client, schema), auth (session, access), config, mailer + mail/, ratelimit,
-                        refusal, scheduler, public-cache, admin-notes
+src/server/             db (client, schema), auth (password, sessions), back-office (?ok notes, form state),
+                        config, mailer + mail/, ratelimit, refusal, scheduler, public-cache
 src/components/         site/, admin/, shared/: render props only
 src/layouts/            SiteLayout, AdminLayout
 src/lib/                pure code for everyone (time, format, text, html, fields, ui recipes, brand)
@@ -70,13 +70,15 @@ never `getUTC*`. Slugs are set once on creation. Event descriptions are plain te
 (`lib/text.ts`).
 
 **Actions.** Validation only in the Zod schema (`features/<type>/validation.ts`), then
-one feature function. `host()`: only from a form on a page under `/admin`, with a
-session; redirects with `?ok=<code>` (`server/admin-notes.ts`) and purges the public
-route cache. `visitor()`: per-IP rate limit (IP from `CF-Connecting-IP` with
-`TRUSTED_PROXY=cloudflare`, else the peer, never `X-Forwarded-For`), honeypot `website`
-answered with a fake success, German messages, never an internal error; a `Refusal` is
-worded for the visitor. Public forms run through `lib/form.ts`; the registration also
-works without JS (the event page answers the POST, `private, no-store`).
+one feature function. `host()` (`requireHost` in `actions/guards.ts`): only from a form
+on a page under `/admin`, with a session; redirects with `?ok=<code>`
+(`server/back-office.ts`; the middleware puts the note in `locals.note`, `AdminLayout`
+shows it) and purges the public route cache. `visitor()`: per-IP rate limit (IP from
+`CF-Connecting-IP` with `TRUSTED_PROXY=cloudflare`, else the peer, never
+`X-Forwarded-For`), honeypot `website` answered with a fake success, German messages,
+never an internal error; a `Refusal` is worded for the visitor. Public forms run through
+`lib/form.ts`; the registration also works without JS (the event page answers the POST,
+`private, no-store`).
 
 **Back office.** `/admin`, German, server-rendered, no client script; every write is a
 plain `<form method="post" action={actions.<type>.<name>}>`. Destructive actions sit
@@ -152,7 +154,7 @@ are plain files: replace by hand and bump `?v=`.
 - Motifs, each one component: `FireCircle`, `BreathPacer`, `SeatBar`, `Lockup`, the
   strike (`data-strike`). Never: mandalas, lotus, chakras, pastel, mountains, stock photos.
 - Use the shared components (`EventSummary`, `SeatBar`, `PageIntro`, `Fact`, `Button`,
-  `Field` + `FormStatus`, `Accordion`, `LinkList`, `Prose`); do not restyle a copy.
+  `Field` + `FormStatus`, `PrivacyConsent`, `Prose`); do not restyle a copy.
 - Motion: physical and slow, CSS only (keyframes in `theme.css`, scroll/view timelines),
   transforms and opacity, CLS 0, no forced reflow, no layout reads at load, nothing
   invisible on the first screen, no scroll-jacking or pointer-following. Reduced motion

@@ -1,7 +1,7 @@
 ---
-import { actions, isInputError } from 'astro:actions'
+import { actions } from 'astro:actions'
 
-import { firstErrors, noteOf, typedValues } from '@server/admin-notes'
+import { formState } from '@server/back-office'
 import { findEvent } from '@features/events/server'
 import { eventFormValues } from '@features/events/validation'
 import { formatDateLong } from '@lib/time'
@@ -15,17 +15,10 @@ const event = findEvent(Astro.params.id ?? '')
 if (!event) return Astro.redirect('/admin/termine', 302)
 
 /** Only a refusal renders here after a POST (a saved evening redirects to its page). */
-const refused = Astro.getActionResult(actions.event.update)?.error
-const values = refused ? typedValues(await Astro.request.formData()) : eventFormValues(event)
-const errors = isInputError(refused) ? firstErrors(refused.fields) : {}
+const { values, errors } = await formState(Astro.request, Astro.getActionResult(actions.event.update)?.error, () => eventFormValues(event))
 ---
 
-<AdminLayout
-  title="Termin bearbeiten"
-  current="termine"
-  back={{ href: `/admin/termine/${event.id}`, label: formatDateLong(event.event_date) }}
-  {...noteOf(Astro)}
->
+<AdminLayout title="Termin bearbeiten" current="termine" back={{ href: `/admin/termine/${event.id}`, label: formatDateLong(event.event_date) }}>
   <h1 class="text-sub text-fg">Termin bearbeiten</h1>
   <div class="mt-8">
     <EventForm action={actions.event.update.toString()} id={event.id} values={values} errors={errors} submit="Speichern" />

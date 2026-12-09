@@ -11,8 +11,7 @@ import { readPublishedEvent } from '@features/events/server'
 import { buildIcs, calendarEventFrom } from '@features/events/ics'
 
 export const GET: APIRoute = ({ params, site }) => {
-  const slug = params.slug
-  const { event } = slug ? readPublishedEvent(slug) : { event: null }
+  const { event } = readPublishedEvent(params.slug ?? '')
   const ics = event ? buildIcs(calendarEventFrom(event, site ?? 'https://mens-circle.de')) : ''
 
   if (!ics) return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } })
@@ -21,7 +20,7 @@ export const GET: APIRoute = ({ params, site }) => {
     status: 200,
     headers: {
       'content-type': 'text/calendar; charset=utf-8',
-      'content-disposition': `inline; filename="maennerkreis-${slug}.ics"`,
+      'content-disposition': `inline; filename="maennerkreis-${params.slug}.ics"`,
     },
   })
 }

@@ -1,7 +1,7 @@
 ---
-import { actions, isInputError } from 'astro:actions'
+import { actions } from 'astro:actions'
 
-import { type Errors, firstErrors, noteOf, typedValues, type Values } from '@server/admin-notes'
+import { formState } from '@server/back-office'
 import { findParticipant } from '@features/participants/server'
 import { holdsASeat } from '@features/registrations/registration'
 import { listRegistrationsOfParticipant } from '@features/registrations/server'
@@ -18,10 +18,14 @@ if (!person) return Astro.redirect('/admin/teilnehmer', 302)
 
 /** Only a refusal renders here after a POST; an address taken by someone else is the address field's error. */
 const refused = Astro.getActionResult(actions.participant.update)?.error
-const values: Values = refused
-  ? typedValues(await Astro.request.formData())
-  : { first_name: person.first_name, last_name: person.last_name, email: person.email, phone: person.phone }
-const errors: Errors = isInputError(refused) ? firstErrors(refused.fields) : refused?.code === 'CONFLICT' ? { email: refused.message } : {}
+const form = await formState(Astro.request, refused, () => ({
+  first_name: person.first_name,
+  last_name: person.last_name,
+  email: person.email,
+  phone: person.phone,
+}))
+const { values } = form
+const errors = refused?.code === 'CONFLICT' ? { email: refused.message } : form.errors
 
 const evenings = listRegistrationsOfParticipant(person.id)
 const phone = phoneLinks(person.phone)
@@ -37,12 +41,7 @@ const input = (name: string) => ({
 })
 ---
 
-<AdminLayout
-  title={`${person.first_name} ${person.last_name}`}
-  current="teilnehmer"
-  back={{ href: '/admin/teilnehmer', label: 'Teilnehmer' }}
-  {...noteOf(Astro)}
->
+<AdminLayout title={`${person.first_name} ${person.last_name}`} current="teilnehmer" back={{ href: '/admin/teilnehmer', label: 'Teilnehmer' }}>
   <h1 class="text-sub wrap-anywhere text-fg">
     {person.first_name} {person.last_name}
   </h1>

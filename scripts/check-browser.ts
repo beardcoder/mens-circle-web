@@ -139,7 +139,13 @@ async function interactions(browser: Browser): Promise<void> {
   await page.locator('footer [data-mode-option="dark"]').click()
   assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark')
   await page.reload({ waitUntil: 'networkidle' })
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.modeResolved), 'dark', 'the pin survives')
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark', 'the pin survives')
+  // And it is applied before the scripts run: the boot script's pin turns the page's scheme and its ground.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark', 'the pinned scheme applies')
+  // The dark ground is mixed with color-mix(), so it computes as `color(srgb r g b)`: every channel low.
+  const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  const channels = (ground.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+  assert(channels.length === 3 && channels.every((c) => c < 0.2), `the ground is the dark ground (${ground})`)
 
   // Calendar popover on an event page.
   await page.goto(`${origin}/event/testabend`, { waitUntil: 'networkidle' })

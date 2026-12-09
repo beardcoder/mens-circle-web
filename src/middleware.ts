@@ -3,9 +3,8 @@ import { defineMiddleware } from 'astro:middleware'
 import type { APIContext } from 'astro'
 
 import { cacheControlForRoute } from '@lib/cache-policy'
-import { CHECK_FIELDS } from '@server/admin-notes'
-import { inBackOffice, LOGIN_PATH } from '@server/auth/access'
-import { signedIn } from '@server/auth/session'
+import { signedIn } from '@server/auth'
+import { CHECK_FIELDS, inBackOffice, LOGIN_PATH, noteFor } from '@server/back-office'
 import { startScheduler } from '@server/scheduler'
 
 import type { Done } from './actions/guards'
@@ -51,25 +50,30 @@ const PRIVATE = { 'Cache-Control': 'private, no-store' }
 
 /**
  * Runs an action posted as a form from a page under `/admin` (the host's actions,
- * `requireHost()` in `server/auth/access.ts`, which also refuses them anywhere else). A write
+ * `host()` in `actions/guards.ts`, which also refuses them anywhere else). A write
  * that went through redirects to the page it names with its note (POST, redirect,
  * GET); a refused one renders the page it was posted from again, with the message
- * (`locals.actionError`) and, for its fields, `Astro.getActionResult()`.
+ * (`locals.note`) and, for its fields, `Astro.getActionResult()`. A page rendered
+ * after a redirect gets the note its `?ok=` names.
  */
 const runBackOfficeAction = async (context: APIContext): Promise<Response | undefined> => {
   const { action, setActionResult, serializeActionResult } = getActionContext(context)
 
-  if (action?.calledFrom !== 'form' || !inBackOffice(context.url.pathname)) return undefined
+  if (action?.calledFrom !== 'form') {
+    context.locals.note = noteFor(context.url.searchParams.get('ok') ?? '')
+
+    return undefined
+  }
 
   const result = await action.handler()
 
   if (!result.error) {
     const { to, ok } = result.data as Done
 
-    return withCacheControl(context.redirect(ok ? `${to}?ok=${ok}` : to, 303), PRIVATE['Cache-Control'])
+    return new Response(null, { status: 303, headers: { Location: ok ? `${to}?ok=${ok}` : to, ...PRIVATE } })
   }
 
-  context.locals.actionError = isInputError(result.error) ? CHECK_FIELDS : result.error.message
+  context.locals.note = { text: isInputError(result.error) ? CHECK_FIELDS : result.error.message, tone: 'error' }
   setActionResult(action.name, serializeActionResult(result))
 
   return undefined
@@ -99,10 +103,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (inBackOffice(pathname) && pathname !== LOGIN_PATH && !signedIn(context.cookies)) {
     if (!SAFE_METHODS.has(context.request.method)) return new Response('Nicht angemeldet', { status: 401, headers: PRIVATE })
 
-    return withCacheControl(context.redirect(`${LOGIN_PATH}?weiter=${encodeURIComponent(pathname)}`, 302), PRIVATE['Cache-Control'])
+    return new Response(null, { status: 302, headers: { Location: `${LOGIN_PATH}?weiter=${encodeURIComponent(pathname)}`, ...PRIVATE } })
   }
 
-  const answered = await runBackOfficeAction(context)
+  const answered = inBackOffice(pathname) ? await runBackOfficeAction(context) : undefined
 
   if (answered) return answered
 

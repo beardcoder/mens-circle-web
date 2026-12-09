@@ -85,21 +85,6 @@ function shareDetails(event: EventDTO): { label: string; value: string }[] {
   ]
 }
 
-/** Optional admin-supplied image, added to the JSON-LD only. */
-function adminImage(event: EventDTO, siteUrl: URL): string | null {
-  const raw = event.image_url?.trim()
-
-  if (!raw) return null
-
-  try {
-    const resolved = new URL(raw, siteUrl)
-
-    return resolved.protocol === 'https:' || resolved.protocol === 'http:' ? resolved.href : null
-  } catch {
-    return null
-  }
-}
-
 export interface EventMeta {
   title: string
   /** No SERP length pressure, so this carries the weekday and place too. */
@@ -108,8 +93,6 @@ export interface EventMeta {
   description: string
   image: string
   imageAlt: string
-  /** Structured data only, never the share card. */
-  extraImage: string | null
   /** Fields for `twitter:label1/data1` and `label2/data2`. */
   details: { label: string; value: string }[]
 }
@@ -138,7 +121,6 @@ export function buildEventMeta(event: EventDTO, siteUrl: URL): EventMeta {
     description: truncate([eventWhenWhere(event), statusSentence(event), tailSentence(event)].map(asSentence).join(' ')),
     image,
     imageAlt: site.siteName,
-    extraImage: adminImage(event, siteUrl),
     details: shareDetails(event),
   }
 }
@@ -258,7 +240,7 @@ export function buildEventSchema(event: EventDTO, siteUrl: URL, meta: EventMeta 
     inLanguage: 'de-DE',
     isAccessibleForFree: true,
     location: buildPlace(event),
-    image: [meta.image, ...(meta.extraImage ? [meta.extraImage] : [])],
+    image: [meta.image],
     url,
     ...capacity(event),
     audience: { '@type': 'Audience', audienceType: 'Männer' },

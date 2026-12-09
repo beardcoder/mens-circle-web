@@ -1,12 +1,12 @@
 /**
  * Class recipes of the design system — complete, static Tailwind class strings, so
- * Tailwind finds every class and components never assemble fragments. The `.astro`
- * components in `src/components/site/ui/` wrap these; the admin uses them directly.
+ * Tailwind finds every class and components never assemble fragments. `Button`
+ * wraps `button`; everything else uses them directly.
  * See CLAUDE.md ("Design").
  */
 
 export type ButtonVariant = 'primary' | 'secondary'
-export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg'
+export type ButtonSize = 'sm' | 'md' | 'lg'
 
 /** One shape for every button: square, cut at the lower right corner, a 2px edge, the label bold. Under the pointer it moves up the diagonal; pressed, it settles. */
 const BUTTON_BASE =
@@ -22,8 +22,6 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 
 /** Heights and text sizes are shared with the fields (`CONTROL_SIZES`), so a field and its button stand as one row. */
 const BUTTON_SIZES: Record<ButtonSize, string> = {
-  /** The admin's dense row buttons: still well clear of the 24px minimum target. */
-  xs: 'min-h-9 gap-1.5 px-4 py-1.5 text-sm',
   /** The header's action, the admin's field rows. */
   sm: 'min-h-11 gap-2 px-5 py-1 text-base',
   md: 'min-h-13 gap-2 px-6 py-2.5 text-md',
@@ -36,7 +34,7 @@ export const button = ({ variant = 'primary', size = 'md', block = false }: { va
 /** A link inside running text: the deepened ember, underlined; the line thickens under the pointer. */
 export const link = 'text-link underline decoration-2 underline-offset-[0.2em] hover:decoration-[3px]'
 
-type ControlSize = 'md' | 'sm' | 'xs'
+type ControlSize = 'md' | 'sm'
 
 /** Shared input surface. The visible outline and keyboard focus follow the current ground. */
 const CONTROL_BASE =
@@ -46,11 +44,9 @@ const CONTROL_BASE =
 const CONTROL_SIZES: Record<ControlSize, string> = {
   md: 'block min-h-13 w-full px-3.5 py-2.5 text-md leading-normal',
   sm: 'block min-h-11 w-full px-3 py-2 text-base leading-normal',
-  /** A select inside a dense admin row. */
-  xs: 'inline-block min-h-9 w-auto px-3 py-1.5 text-sm leading-normal',
 }
 
-/** Text inputs, textareas and selects: one family everywhere. `md` on the public forms, `sm` and `xs` in the admin. */
+/** Text inputs, textareas and selects: one family everywhere. `md` on the public forms, `sm` in the admin. */
 export const control = (size: ControlSize = 'md', shape: 'pill' | 'multiline' = 'pill'): string =>
   [CONTROL_BASE, CONTROL_SIZES[size], shape === 'multiline' ? 'min-h-44 resize-y' : ''].filter(Boolean).join(' ')
 
@@ -76,23 +72,3 @@ export const rowDisc =
 
 /** A short label over data or a group: sentence case in the secondary text colour. */
 export const label = 'font-sans text-base text-fg-muted'
-
-/**
- * The margin column: from `lg`
- * a margin on columns 1–3 for what labels the content (an index number, a note, the
- * labels of data) beside the content on 4–12. A title may start in the margin and
- * run into the content (`cross`, columns 1–10), crossing the line between them.
- * Below `lg` everything stacks, the margin first. Always on the left.
- */
-export const margin = {
-  /** The grid itself: one column, twelve from `lg`. */
-  grid: 'grid grid-cols-1 gap-x-grid lg:grid-cols-12',
-  /** The margin: columns 1–3. */
-  side: 'min-w-0 lg:col-span-3',
-  /** The content: columns 4–12. */
-  content: 'min-w-0 lg:col-span-9 lg:col-start-4',
-  /** A reading column in the content: columns 4–10, about a line of running text. */
-  reading: 'min-w-0 lg:col-span-7 lg:col-start-4',
-  /** A title that starts in the margin and crosses into the content: columns 1–10. */
-  cross: 'min-w-0 lg:col-span-10',
-} as const

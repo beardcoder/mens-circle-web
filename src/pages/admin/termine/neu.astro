@@ -1,7 +1,7 @@
 ---
-import { actions, isInputError } from 'astro:actions'
+import { actions } from 'astro:actions'
 
-import { firstErrors, noteOf, typedValues } from '@server/admin-notes'
+import { formState } from '@server/back-office'
 import { findEvent, suggestEvent } from '@features/events/server'
 
 import EventForm from '@components/admin/EventForm.astro'
@@ -11,11 +11,10 @@ import AdminLayout from '@layouts/AdminLayout.astro'
 const template = findEvent(Astro.url.searchParams.get('von') ?? '')
 /** Only a refusal renders here after a POST (a created evening redirects to its page). */
 const refused = Astro.getActionResult(actions.event.create)?.error
-const values = refused ? typedValues(await Astro.request.formData()) : suggestEvent(template)
-const errors = isInputError(refused) ? firstErrors(refused.fields) : {}
+const { values, errors } = await formState(Astro.request, refused, () => suggestEvent(template))
 ---
 
-<AdminLayout title="Neuer Termin" current="termine" back={{ href: '/admin/termine', label: 'Termine' }} {...noteOf(Astro)}>
+<AdminLayout title="Neuer Termin" current="termine" back={{ href: '/admin/termine', label: 'Termine' }}>
   <h1 class="text-sub text-fg">Neuer Termin</h1>
   {!refused && values.title && (
     <p class="mt-3 max-w-measure text-md text-fg-soft">Vorausgefüllt mit den Angaben {template ? 'des kopierten' : 'des letzten'} Abends. Prüfe den Tag.</p>

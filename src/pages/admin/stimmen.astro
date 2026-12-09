@@ -1,7 +1,6 @@
 ---
 import { actions } from 'astro:actions'
 
-import { noteOf } from '@server/admin-notes'
 import { listTestimonials } from '@features/testimonials/server'
 import { formatInstant } from '@lib/time'
 import { button, control } from '@lib/ui'
@@ -18,7 +17,7 @@ const groups = [
 ]
 ---
 
-<AdminLayout title="Stimmen" current="stimmen" {...noteOf(Astro)}>
+<AdminLayout title="Stimmen" current="stimmen">
   <h1 class="text-sub text-fg">Stimmen</h1>
   <p class="mt-3 max-w-measure text-base text-fg-muted">Was Männer über ihren Abend geschrieben haben. Öffentlich wird ein Text erst mit deiner Freigabe.</p>
 

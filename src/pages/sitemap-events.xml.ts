@@ -6,11 +6,11 @@ import { listEvents } from '@features/events/server'
 import { PUBLIC_CACHE } from '@server/public-cache'
 import { escapeHtml } from '@lib/html'
 
-/** W3C-datetime for `<lastmod>`; falls back to the raw value if unparseable. */
-const lastmod = (value: unknown): string => {
-  const d = new Date(value instanceof Date ? value : String(value))
+/** W3C-datetime for `<lastmod>`; empty when the stored value is unparseable. */
+const lastmod = (value: string): string => {
+  const time = Date.parse(value)
 
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString()
+  return Number.isNaN(time) ? '' : new Date(time).toISOString()
 }
 
 export const GET: APIRoute = ({ site, cache }) => {

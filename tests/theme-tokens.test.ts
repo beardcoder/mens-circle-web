@@ -39,17 +39,3 @@ test('the colour roles resolve through the primitives; mixed ones are marked', (
     expect(c.dark.hex, c.name).toMatch(/^#[0-9a-f]{6}$/)
   }
 })
-
-test('type roles carry size, line height and tracking; space carries its steps', () => {
-  const poster = tokens.type.find((t) => t.name === 'poster')!
-
-  expect(poster.size).toStartWith('clamp(')
-  expect(poster.lineHeight).toBe('0.9')
-  expect(poster.note).toContain('line across')
-  expect(tokens.space.find((s) => s.name === 'section')!.steps).toEqual({
-    base: '3.5rem',
-    '48rem': '6rem',
-    '64rem': '8rem',
-  })
-  expect(tokens.breakpoints.map((b) => b.name)).toContain('--breakpoint-nav')
-})

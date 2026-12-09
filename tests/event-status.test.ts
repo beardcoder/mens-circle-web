@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
 import { canonicalUrl } from '../src/lib/canonical'
-import { dateStatus, type EventDTO, eventView, splitFee } from '../src/features/events/event'
-import { afterWords, splitText, splitWords } from '../src/lib/words'
+import { type EventDTO, eventView, splitFee } from '../src/features/events/event'
+import { splitText, splitWords } from '../src/lib/words'
 
 const event = (over: Partial<EventDTO> = {}): EventDTO => ({
   id: 'e1',
@@ -21,7 +21,6 @@ const event = (over: Partial<EventDTO> = {}): EventDTO => ({
   longitude: null,
   max_participants: 8,
   cost_basis: '',
-  image_url: null,
   available_spots: 3,
   is_full: false,
   is_past: false,
@@ -72,12 +71,6 @@ test('eventView: open, full and past', () => {
   expect(eventView(event(), 'Termin', false).action).toBeNull()
 })
 
-test('dateStatus: only a scheduled list has a next date', () => {
-  expect(dateStatus('scheduled', event()).next?.slug).toBe('2026-09-18')
-  expect(dateStatus('none', null).next).toBeNull()
-  expect(dateStatus('unavailable', event()).next).toBeNull()
-})
-
 test('words: each word its index, tags and no-break spaces left alone', () => {
   const words = splitWords('Ein <em>ehrlicher</em> Abend – für dich')
 
@@ -86,8 +79,6 @@ test('words: each word its index, tags and no-break spaces left alone', () => {
   expect(words.html).toContain('Abend –</span>')
   expect(splitText('A & <b>').html).toContain('&amp;')
   expect(splitText('A & <b>').html).not.toContain('<b>')
-  expect(afterWords(3, 0)).toBe('--enter-delay: 0.08s')
-  expect(afterWords(3, 2)).toBe('--enter-delay: 0.24s')
 })
 
 test('canonical URLs drop trailing slashes, except the root', () => {

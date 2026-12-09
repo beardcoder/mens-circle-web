@@ -19,14 +19,13 @@ interface Props {
   current?: 'uebersicht' | 'termine' | 'teilnehmer' | 'stimmen'
   /** The way back, above the title. */
   back?: { href: string; label: string }
-  /** The note after a write, and whether it reports a failure. */
-  note?: string
-  noteTone?: 'success' | 'error'
-  /** The sign-in page shows no navigation. */
+  /** The sign-in page shows no navigation and words its own refusal. */
   bare?: boolean
 }
 
-const { title, current, back, note, noteTone = 'success', bare = false } = Astro.props
+const { title, current, back, bare = false } = Astro.props
+/** The note after a write or a refused action (`locals.note`, set by the middleware). */
+const note = bare ? undefined : Astro.locals.note
 
 const SECTIONS = [
   { id: 'uebersicht', href: '/admin', label: 'Übersicht' },
@@ -105,10 +104,10 @@ const [name] = site.siteName.split(' ')
         {note && (
           <p
             role="status"
-            data-tone={noteTone}
+            data-tone={note.tone}
             class="mb-6 border-l-6 border-fg bg-ground-alt px-4 py-3 text-base font-bold text-fg data-[tone=error]:border-danger data-[tone=error]:text-danger"
           >
-            {note}
+            {note.text}
           </p>
         )}
         <slot />

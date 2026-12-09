@@ -9,11 +9,12 @@
  *   fake success, a `Refusal` reaches the visitor in its own words, and no internal
  *   error is ever shown.
  */
-import { type ActionAPIContext, ActionError } from 'astro:actions'
+import { type ActionAPIContext, ActionError, defineAction } from 'astro:actions'
 import { z } from 'astro/zod'
 
 import { id } from '@lib/fields'
-import { requireHost } from '@server/auth/access'
+import { signedIn } from '@server/auth'
+import { inBackOffice } from '@server/back-office'
 import { config } from '@server/config'
 import { purgePublicCache } from '@server/public-cache'
 import { clientIp, peerAddress, rateLimit } from '@server/ratelimit'
@@ -22,11 +23,23 @@ import { Refusal } from '@server/refusal'
 /** What a back-office action answers. */
 export interface Done {
   to: string
-  /** A key of NOTES in `server/admin-notes.ts` (or `sent-<n>`); empty for no note. */
+  /** A key of NOTES in `server/back-office.ts` (or `sent-<n>`); empty for no note. */
   ok: string
 }
 
 /* ── The back office ──────────────────────────────────────────────────────── */
+
+/** A back-office action runs only as a form posted from a page under `/admin` (never over `/_actions`): elsewhere it does not exist. */
+export const requireBackOfficeForm = (context: ActionAPIContext): void => {
+  if (!inBackOffice(context.url.pathname)) throw new ActionError({ code: 'NOT_FOUND' })
+}
+
+/** The host's actions: from the back office, and only with a session. Hiding a button is never the check. */
+const requireHost = (context: ActionAPIContext): void => {
+  requireBackOfficeForm(context)
+
+  if (!signedIn(context.cookies)) throw new ActionError({ code: 'UNAUTHORIZED', message: 'Bitte melde dich an.' })
+}
 
 /** Only for the signed-in host, from the back office; every write empties the public route cache. */
 export const host =
@@ -43,6 +56,9 @@ export const host =
 
 /** The input of a form that only names its row. */
 export const ref = z.object({ id })
+
+/** A host action whose form only names its row (`id`). */
+export const byId = (run: (rowId: string) => Done | Promise<Done>) => defineAction({ accept: 'form', input: ref, handler: host(({ id: rowId }) => run(rowId)) })
 
 /** A row that is gone by the time the form arrives. */
 export const gone = (what: string): ActionError => new ActionError({ code: 'NOT_FOUND', message: `${what} gibt es nicht mehr.` })

@@ -5,20 +5,24 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
+import { config } from '../src/server/config'
+import { cancelUrlFor } from '../src/features/registrations/server'
 import { createSandbox } from './sandbox'
 
 const sandbox = await createSandbox('pages')
-
-process.env.CANCEL_LINK_SECRET = 'pages-check-secret-of-at-least-32-characters'
-
+const CANCEL_LINK_SECRET = 'pages-check-secret-of-at-least-32-characters'
 const ADMIN_PASSWORD = 'pages-check-password'
 
-// The sandbox has already loaded the configuration, so the secret is set on it as well.
-const { config } = await import('../src/server/config')
+// The links this script signs must verify on the server it starts.
+config.CANCEL_LINK_SECRET = CANCEL_LINK_SECRET
 
-config.CANCEL_LINK_SECRET = process.env.CANCEL_LINK_SECRET
-
-const { cancelUrlFor } = await import('../src/features/registrations/server')
+/** A form POST from a page of the site, as a browser sends it; redirects are read, not followed. */
+const formPost = (origin: string, body: Record<string, string>, cookie = ''): RequestInit => ({
+  method: 'POST',
+  redirect: 'manual',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin', Cookie: cookie },
+  body: new URLSearchParams(body),
+})
 
 /** The signed cancel link: GET shows, POST cancels once, anything else is refused privately. */
 async function checkCancelLink(origin: string): Promise<void> {
@@ -32,26 +36,22 @@ async function checkCancelLink(origin: string): Promise<void> {
 
   const link = new URL(await cancelUrlFor('cancel-me', '2099-01-01'))
   const page = await fetch(`${origin}${link.pathname}${link.search}`)
+  const pageHtml = await page.text()
 
   assert.equal(page.status, 200)
   assert.equal(page.headers.get('referrer-policy'), 'no-referrer')
-  assert.match(await page.text(), /Anmeldung absagen\?/)
-
-  assert.match(await fetch(`${origin}${link.pathname}${link.search}`).then((r) => r.text()), /action="\?_action=registration.cancelByLink"/)
+  assert.match(pageHtml, /Anmeldung absagen\?/)
+  assert.match(pageHtml, /action="\?_action=registration.cancelByLink"/)
 
   const post = () =>
-    fetch(`${origin}/anmeldung/absagen?_action=registration.cancelByLink`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
-      body: new URLSearchParams({ token: link.searchParams.get('token')! }),
-    }).then((r) => r.text())
+    fetch(`${origin}/anmeldung/absagen?_action=registration.cancelByLink`, formPost(origin, { token: link.searchParams.get('token')! })).then((r) => r.text())
 
   assert.match(await post(), /Du hast abgesagt/)
   assert.match(await post(), /Der Platz wurde schon freigegeben/)
 }
 
 async function withServer(check: (origin: string) => Promise<void>): Promise<void> {
-  const { origin, stop } = await sandbox.startServer({ CANCEL_LINK_SECRET: process.env.CANCEL_LINK_SECRET, ADMIN_PASSWORD })
+  const { origin, stop } = await sandbox.startServer({ CANCEL_LINK_SECRET, ADMIN_PASSWORD })
 
   try {
     await check(origin)
@@ -125,12 +125,7 @@ async function checkRegistration(origin: string, eventId: string): Promise<void>
   assert.match(page, /<form id="register" method="post" action="\?_action=registration\.register"/)
   assert.match(page, /Über den Link in der Mail kannst du bei Bedarf absagen\./)
 
-  const post = (body: Record<string, string>) =>
-    fetch(`${origin}/event/testabend?_action=registration.register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
-      body: new URLSearchParams(body),
-    })
+  const post = (body: Record<string, string>) => fetch(`${origin}/event/testabend?_action=registration.register`, formPost(origin, body))
 
   const invalid = await post({ event_id: eventId, first_name: 'Ohne', last_name: '', email: 'kaputt' })
   const invalidHtml = await invalid.text()
@@ -162,20 +157,13 @@ async function checkAdmin(origin: string): Promise<void> {
     assert.equal(closed.headers.get('cache-control'), 'private, no-store')
   }
 
-  const form = (body: Record<string, string>, cookie = '') => ({
-    method: 'POST',
-    redirect: 'manual' as const,
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin', Cookie: cookie },
-    body: new URLSearchParams(body),
-  })
-
   /** A host action (`<type>.<name>`), posted as its form does from the page at `path`. */
   const act = (path: string, action: string, body: Record<string, string>, cookie = '') =>
-    fetch(`${origin}${path}${path.includes('?') ? '&' : '?'}_action=${action}`, form(body, cookie))
+    fetch(`${origin}${path}${path.includes('?') ? '&' : '?'}_action=${action}`, formPost(origin, body, cookie))
 
   assert.equal((await act('/admin/termine/open', 'event.unpublish', { id: 'open' })).status, 401, 'no write without a session')
   assert.equal((await act('/admin/login', 'event.unpublish', { id: 'open' })).status, 401, 'nor from the sign-in page')
-  assert.equal((await fetch(`${origin}/_actions/event.unpublish`, form({ id: 'open' }))).status, 404, 'never over /_actions')
+  assert.equal((await fetch(`${origin}/_actions/event.unpublish`, formPost(origin, { id: 'open' }))).status, 404, 'never over /_actions')
   assert.equal((await act('/event', 'event.unpublish', { id: 'open' })).status, 404, 'nor from a public page')
   assert.equal((await act('/admin/login', 'session.signIn', { password: 'wrong-password' })).status, 401)
 
@@ -315,25 +303,20 @@ try {
     ],
   })
 
-  const openId = 'open'
-
   await withServer(async (origin) => {
-    const first = await fetch(origin)
+    // The route cache: keyed by path only, so a cookie or a query string neither bypasses nor fragments it.
+    for (const [url, init, expected] of [
+      [origin, {}, 'MISS'],
+      [origin, {}, 'HIT'],
+      [origin, { headers: { Cookie: 'test=1' } }, 'HIT'],
+      [`${origin}/?nocache=${Date.now()}`, {}, 'HIT'],
+    ] as const) {
+      const response = await fetch(url, init)
 
-    assert.equal(first.headers.get('X-Astro-Cache'), 'MISS')
-    await first.text()
-    const cached = await fetch(origin)
+      assert.equal(response.headers.get('X-Astro-Cache'), expected, url)
+      await response.text()
+    }
 
-    assert.equal(cached.headers.get('X-Astro-Cache'), 'HIT')
-    await cached.text()
-    const personalized = await fetch(origin, { headers: { Cookie: 'test=1' } })
-
-    assert.equal(personalized.headers.get('X-Astro-Cache'), 'HIT')
-    await personalized.text()
-    const queried = await fetch(`${origin}/?nocache=${Date.now()}`)
-
-    assert.equal(queried.headers.get('X-Astro-Cache'), 'HIT', 'A query string must not bypass or fragment the cache')
-    await queried.text()
     const hot = await fetch(origin)
 
     assert.equal(
@@ -363,7 +346,7 @@ try {
     }
 
     await checkCancelLink(origin)
-    await checkRegistration(origin, openId)
+    await checkRegistration(origin, 'open')
 
     // The calendar file iOS opens: a real URL, text/calendar, inline, linked from the page.
     const eventHtml = await fetch(`${origin}/event/testabend`).then((r) => r.text())
@@ -420,24 +403,17 @@ try {
 
     assert.equal(retired.status, 301)
     assert.equal(new URL(retired.headers.get('location') ?? '', origin).pathname, '/')
-    const crossSite = await fetch(`${origin}/_actions/registration.register`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        Origin: 'https://evil.example',
-        'Sec-Fetch-Site': 'cross-site',
-      },
-      body: '',
-    })
+    const crossSite = {
+      ...formPost(origin, {}),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://evil.example', 'Sec-Fetch-Site': 'cross-site' },
+    }
 
-    assert.equal(crossSite.status, 403)
-    const sameSite = await fetch(`${origin}/_actions/registration.register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin' },
-      body: '',
-    })
-
-    assert.equal(sameSite.status, 400, 'Same-site Action POST must reach input validation')
+    assert.equal((await fetch(`${origin}/_actions/registration.register`, crossSite)).status, 403)
+    assert.equal(
+      (await fetch(`${origin}/_actions/registration.register`, formPost(origin, {}))).status,
+      400,
+      'Same-site Action POST must reach input validation',
+    )
     const redirect = await fetch(`${origin}/events`, { redirect: 'manual' })
 
     assert([301, 302, 308].includes(redirect.status))

@@ -5,19 +5,7 @@ import type { Person } from '@features/participants/validation'
 import { db } from '@server/db/client'
 import { byName, events, participants, registrations, seatHeld } from '@server/db/schema'
 
-export interface ParticipantRecord {
-  id: string
-  first_name: string
-  last_name: string
-  email: string
-  phone: string
-  created_at: string
-  /** Evenings with a seat, among those still stored. */
-  evenings: number
-  /** The day of the latest evening with a seat, or null. */
-  last_day: string | null
-}
-
+/** A person with the evenings they held a seat on (among those still stored) and the day of the latest. */
 const select = () =>
   db()
     .select({
@@ -36,7 +24,7 @@ const select = () =>
     .groupBy(participants.id)
 
 /** Everyone, by name; `search` matches name, address or phone. */
-export const listParticipants = (search = ''): ParticipantRecord[] => {
+export const listParticipants = (search = '') => {
   const term = `%${search.trim().replace(/[%_]/g, '')}%`
 
   return select()
@@ -45,7 +33,7 @@ export const listParticipants = (search = ''): ParticipantRecord[] => {
     .all()
 }
 
-export const findParticipant = (id: string): ParticipantRecord | null => select().where(eq(participants.id, id)).get() ?? null
+export const findParticipant = (id: string) => select().where(eq(participants.id, id)).get() ?? null
 
 /** The host corrects a person's details; an address belongs to one person only. False when it already belongs to someone else. */
 export const updateParticipant = (id: string, person: Person): boolean => {

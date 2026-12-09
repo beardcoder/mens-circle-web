@@ -1,6 +1,5 @@
 ---
-import { noteOf } from '@server/admin-notes'
-import { config, smtpConfigured } from '@server/config'
+import { cancelLinksConfigured, smtpConfigured } from '@server/config'
 import { listEvents } from '@features/events/server'
 import { listSeatedRegistrations } from '@features/registrations/server'
 import { countWaitingTestimonials } from '@features/testimonials/server'
@@ -21,11 +20,11 @@ const waiting = countWaitingTestimonials()
 /** What stands in the way of the mails, said once at the top. */
 const warnings = [
   !smtpConfigured() && 'Es ist kein SMTP-Server eingerichtet: Bestätigungen und Erinnerungen werden nicht verschickt.',
-  config.CANCEL_LINK_SECRET.length < 32 && 'CANCEL_LINK_SECRET fehlt: Die Mails enthalten keinen Absagelink.',
+  !cancelLinksConfigured() && 'CANCEL_LINK_SECRET fehlt: Die Mails enthalten keinen Absagelink.',
 ].filter(Boolean)
 ---
 
-<AdminLayout title="Übersicht" current="uebersicht" {...noteOf(Astro)}>
+<AdminLayout title="Übersicht" current="uebersicht">
   {warnings.map((warning) => (
     <p class="mb-4 border-l-6 border-danger bg-ground-alt px-4 py-3 text-base font-bold text-danger">{warning}</p>
   ))}

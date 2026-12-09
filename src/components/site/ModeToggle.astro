@@ -42,8 +42,8 @@ const OPTIONS = [
 
   /**
    * Day and night: `data-mode` on <html> is "light" | "dark" when pinned, absent for
-   * Auto (the OS decides, live). The boot script applies it before first paint; this
-   * keeps the pickers and the browser chrome colour in sync.
+   * Auto (the OS decides, live, through `light-dark()`). The boot script applies it
+   * before first paint; this keeps the pickers and the browser chrome colour in sync.
    */
 
   type Mode = 'light' | 'dark'
@@ -53,8 +53,6 @@ const OPTIONS = [
 
   /** Mobile browser chrome colour per resolved mode (the page's ground). */
   const THEME_COLOR: Record<Mode, string> = { light: site.themeColor, dark: site.themeColorDark }
-
-  const darkQuery = matchMedia('(prefers-color-scheme: dark)')
 
   /** The mode the visitor pinned, or `null` for Auto. */
   const storedMode = (): Mode | null => {
@@ -67,28 +65,17 @@ const OPTIONS = [
     }
   }
 
-  const resolvedMode = (): Mode => storedMode() ?? (darkQuery.matches ? 'dark' : 'light')
-
-  /** Set an attribute on <html> only when it changes: every write restyles the whole page. */
-  const mark = (name: string, value: string | null): void => {
-    const root = document.documentElement
-
-    if (root.getAttribute(name) === value) return
-
-    if (value === null) root.removeAttribute(name)
-    else root.setAttribute(name, value)
-  }
-
   /**
    * Push the current mode onto <html>, the theme-color tags and the pickers. At load
-   * the boot script has set the same mode already, so <html> stays untouched.
+   * the boot script has set the same mode already, so <html> stays untouched (every
+   * write to it restyles the whole page).
    */
   function apply(): void {
     const stored = storedMode()
-    const choice: Choice = stored ?? 'auto'
+    const root = document.documentElement
 
-    mark('data-mode-resolved', resolvedMode())
-    mark('data-mode', stored)
+    if (stored === null) root.removeAttribute('data-mode')
+    else if (root.dataset.mode !== stored) root.dataset.mode = stored
 
     // One tag per system scheme; pinned, both show the pinned ground.
     for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
@@ -98,7 +85,7 @@ const OPTIONS = [
     }
 
     for (const option of document.querySelectorAll<HTMLButtonElement>('[data-mode-option]')) {
-      option.setAttribute('aria-pressed', String(option.dataset.modeOption === choice))
+      option.setAttribute('aria-pressed', String(option.dataset.modeOption === (stored ?? 'auto')))
     }
   }
 
@@ -128,11 +115,6 @@ const OPTIONS = [
     for (const option of document.querySelectorAll<HTMLButtonElement>('[data-mode-option]')) {
       option.addEventListener('click', () => choose(option.dataset.modeOption as Choice))
     }
-
-    // Auto follows the system live, e.g. when it switches at sunset.
-    darkQuery.addEventListener('change', () => {
-      if (storedMode() === null) apply()
-    })
   }
 
   initTheme()

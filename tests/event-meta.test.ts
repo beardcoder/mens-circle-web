@@ -24,7 +24,6 @@ const event = (overrides: Partial<EventDTO> = {}): EventDTO => ({
   longitude: 12.5731,
   max_participants: 12,
   cost_basis: 'Spendenbasis',
-  image_url: null,
   available_spots: 4,
   is_full: false,
   is_past: false,
@@ -82,11 +81,6 @@ test('the brand is appended once, never twice', () => {
 test('unknown/new events use a real static poster without transformation URLs', () => {
   expect(buildEventMeta(event(), SITE).image).toBe('https://mens-circle.de/images/og-default.png?v=14')
   expect(buildEventMeta(event({ available_spots: 3 }), SITE).image).toBe(buildEventMeta(event(), SITE).image)
-  expect(buildEventMeta(event(), SITE).extraImage).toBeNull()
-})
-
-test('additional event images remain direct original URLs', () => {
-  expect(buildEventMeta(event({ image_url: 'https://cdn.example/abend.jpg' }), SITE).extraImage).toBe('https://cdn.example/abend.jpg')
 })
 
 test('missing or unparseable dates never produce a half-written line', () => {

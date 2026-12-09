@@ -6,7 +6,7 @@ import { createEvent, deleteEvent, findEvent, setEventPublished, updateEvent } f
 import { eventFields, toEventInput } from '@features/events/validation'
 import { id } from '@lib/fields'
 
-import { type Done, gone, host, ref } from './guards'
+import { byId, type Done, gone, host } from './guards'
 
 /** The evening a form names, or a refusal when it is gone. */
 export const eventOf = (eventId: string): EventRecord => {
@@ -38,34 +38,22 @@ export const event = {
     }),
   }),
 
-  publish: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: eventId }) => {
-      setEventPublished(eventOf(eventId).id, true)
+  publish: byId((eventId) => {
+    setEventPublished(eventOf(eventId).id, true)
 
-      return toEvening(eventId, 'published')
-    }),
+    return toEvening(eventId, 'published')
   }),
 
-  unpublish: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: eventId }) => {
-      setEventPublished(eventOf(eventId).id, false)
+  unpublish: byId((eventId) => {
+    setEventPublished(eventOf(eventId).id, false)
 
-      return toEvening(eventId, 'unpublished')
-    }),
+    return toEvening(eventId, 'unpublished')
   }),
 
   /** For good, with its list and messages; nobody is told. */
-  remove: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: eventId }) => {
-      deleteEvent(eventId)
+  remove: byId((eventId) => {
+    deleteEvent(eventId)
 
-      return { to: '/admin/termine', ok: 'deleted' }
-    }),
+    return { to: '/admin/termine', ok: 'deleted' }
   }),
 }

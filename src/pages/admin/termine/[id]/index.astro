@@ -1,7 +1,6 @@
 ---
 import { actions } from 'astro:actions'
 
-import { noteOf } from '@server/admin-notes'
 import { smtpConfigured } from '@server/config'
 import { findEvent } from '@features/events/server'
 import { listMessages } from '@features/messages/server'
@@ -34,7 +33,7 @@ const quiet = [link, 'inline-flex min-h-11 items-center text-base font-bold']
 const heading = 'font-display text-xl font-extrabold text-fg'
 ---
 
-<AdminLayout title={formatDateLong(event.event_date)} current="termine" back={{ href: '/admin/termine', label: 'Termine' }} {...noteOf(Astro)}>
+<AdminLayout title={formatDateLong(event.event_date)} current="termine" back={{ href: '/admin/termine', label: 'Termine' }}>
   <div class="grid gap-group lg:grid-cols-12 lg:gap-x-grid">
     <div class="min-w-0 lg:col-span-7">
       <p class="text-base font-semibold text-fg-muted">{state}</p>

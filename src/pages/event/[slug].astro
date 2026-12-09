@@ -3,6 +3,7 @@ import { actions, isInputError } from 'astro:actions'
 
 import { splitFee, toPublicEvent } from '@features/events/event'
 import { readPublishedEvent } from '@features/events/server'
+import { firstErrors, typedValues } from '@server/back-office'
 import { PUBLIC_CACHE } from '@server/public-cache'
 import { breadcrumbSchema, buildEventMeta, buildEventSchema } from '@features/events/seo'
 import { eventDay, formatDateShort, formatTimeRange } from '@lib/time'
@@ -33,14 +34,7 @@ let values: Record<string, string> = {}
 if (posted) {
   Astro.response.headers.set('Cache-Control', 'private, no-store')
 
-  if (posted.error) {
-    const form = await Astro.request
-      .clone()
-      .formData()
-      .catch(() => null)
-
-    values = Object.fromEntries(['first_name', 'last_name', 'email', 'phone_number', 'privacy'].map((name) => [name, String(form?.get(name) ?? '')]))
-  }
+  if (posted.error) values = typedValues(await Astro.request.formData())
 } else {
   Astro.cache.set(PUBLIC_CACHE)
 }
@@ -50,7 +44,7 @@ const registration = posted?.data
   : posted?.error
     ? {
         error: posted.error.message,
-        fields: isInputError(posted.error) ? Object.fromEntries(Object.entries(posted.error.fields).map(([key, list]) => [key, list?.[0] ?? ''])) : {},
+        fields: isInputError(posted.error) ? firstErrors(posted.error.fields) : {},
       }
     : null
 

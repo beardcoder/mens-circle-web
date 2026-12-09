@@ -25,11 +25,7 @@ test('a path that merely starts with the same letters is not private', () => {
 
 test('public HTML is stored but revalidated, never served stale', () => {
   for (const pathname of ['/', '/event', '/event/2026-09-18', '/impressum', '/warum-ich-den-maennerkreis-leite']) {
-    const value = cacheControlForRoute(pathname)
-
-    expect(value).toBe('public, max-age=0, must-revalidate')
     // The seat count on an event page must never come out of a shared cache.
-    expect(value).toContain('max-age=0')
-    expect(value).toContain('must-revalidate')
+    expect(cacheControlForRoute(pathname)).toBe('public, max-age=0, must-revalidate')
   }
 })

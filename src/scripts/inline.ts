@@ -1,5 +1,5 @@
 /**
- * The inline scripts of every public <head> (Layout.astro). The page CSP admits
+ * The inline scripts of every <head> (SiteLayout, AdminLayout). The page CSP admits
  * inline scripts by hash only; astro.config.mjs hashes these exact strings
  * (`inlineScriptHashes`), so render them with `set:html` and nothing else.
  */

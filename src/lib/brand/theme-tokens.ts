@@ -1,9 +1,8 @@
 /**
- * Reads the design tokens out of `src/styles/theme.css`, the one source of truth:
- * the primitives (`--p-*`), the colour roles with their light and dark values, the
- * type scale, space, sizes, radii, shadows and curves of the `@theme` block, and the
- * space per breakpoint on `:root`. The brand and contrast tests use it, so they
- * keep no copy that could drift.
+ * Reads the colours out of `src/styles/theme.css`, the one source of truth: the
+ * primitives (`--p-*` on `:root`) and the colour roles of the `@theme` block with
+ * their light and dark values. The brand and contrast tests use it, so they keep
+ * no copy that could drift.
  * Pure: give it the file's text. A declaration's trailing comment is its note.
  */
 
@@ -31,32 +30,9 @@ interface Colour {
   note: string
 }
 
-interface TypeRole {
-  name: string
-  size: string
-  lineHeight: string
-  letterSpacing: string
-  note: string
-}
-
-interface Space {
-  name: string
-  /** Value per breakpoint, from the smallest: `{ base: '1.75rem', '48rem': '2.5rem' }`. */
-  steps: Record<string, string>
-  note: string
-}
-
 export interface ThemeTokens {
   primitives: Record<string, { light: string; dark: string }>
   colours: Colour[]
-  fonts: Declaration[]
-  type: TypeRole[]
-  space: Space[]
-  sizes: Declaration[]
-  radii: Declaration[]
-  shadows: Declaration[]
-  easings: Declaration[]
-  breakpoints: Declaration[]
 }
 
 /** The text between the brace that opens after `start` and its partner. */
@@ -154,40 +130,6 @@ const colour = (decl: Declaration, primitives: ThemeTokens['primitives']): Colou
   return { name: decl.name.replace('--color-', ''), light, dark, derived: !light.hex || !dark.hex, note: decl.note }
 }
 
-const typeRoles = (decls: Declaration[]): TypeRole[] => {
-  const byName = new Map(decls.map((d) => [d.name, d]))
-
-  return decls
-    .filter((d) => d.name.startsWith('--text-') && !d.name.includes('--', 2))
-    .map((d) => ({
-      name: d.name.replace('--text-', ''),
-      size: d.value,
-      lineHeight: byName.get(`${d.name}--line-height`)?.value ?? '',
-      letterSpacing: byName.get(`${d.name}--letter-spacing`)?.value ?? '',
-      note: d.note,
-    }))
-}
-
-/** The `--space-*` values on `:root`, base first, then each `@media (width >= …)` step. */
-const spaceSteps = (root: string): Map<string, Record<string, string>> => {
-  const steps = new Map<string, Record<string, string>>()
-  const base = root.replace(/@media[^{]*\{[^}]*\}/g, '')
-
-  const add = (step: string, body: string) => {
-    for (const d of declarations(body).filter((x) => x.name.startsWith('--space-'))) {
-      steps.set(d.name, { ...steps.get(d.name), [step]: d.value })
-    }
-  }
-
-  add('base', base)
-
-  for (const [, width, body] of root.matchAll(/@media \(width >= ([\d.]+rem)\) \{([^}]*)\}/g)) add(width, body)
-
-  return steps
-}
-
-const prefixed = (decls: Declaration[], prefix: string): Declaration[] => decls.filter((d) => d.name.startsWith(prefix) && !d.value.includes('initial'))
-
 export const parseTheme = (css: string): ThemeTokens => {
   const theme = declarations(block(css, css.indexOf('@theme')))
   const rootStart = css.indexOf(':root {', css.indexOf('@layer base'))
@@ -202,28 +144,8 @@ export const parseTheme = (css: string): ThemeTokens => {
     if (light && dark) primitives[d.name.replace('--p-', '')] = { light, dark }
   }
 
-  const steps = spaceSteps(root)
-
-  const space = prefixed(theme, '--spacing-').map((d) => {
-    const source = /^var\((--space-[\w-]+)\)$/.exec(d.value)?.[1]
-
-    return {
-      name: d.name.replace('--spacing-', ''),
-      steps: (source && steps.get(source)) || { base: d.value },
-      note: d.note,
-    }
-  })
-
   return {
     primitives,
-    colours: prefixed(theme, '--color-').map((d) => colour(d, primitives)),
-    fonts: prefixed(theme, '--font-'),
-    type: typeRoles(theme),
-    space,
-    sizes: prefixed(theme, '--container-'),
-    radii: prefixed(theme, '--radius-'),
-    shadows: prefixed(theme, '--shadow-'),
-    easings: prefixed(theme, '--ease-'),
-    breakpoints: prefixed(theme, '--breakpoint-'),
+    colours: theme.filter((d) => d.name.startsWith('--color-') && d.value !== 'initial').map((d) => colour(d, primitives)),
   }
 }

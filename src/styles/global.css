@@ -8,7 +8,6 @@
    tests never become utilities. Server-only code holds no markup. */
 @source not '../pages/api';
 @source not '../actions';
-@source not '../lib/server';
 
 /* Printing a page of the site: black on white, A4 margins. */
 @media print {
@@ -70,15 +69,6 @@
     navigation: none;
   }
 }
-
-/* ── The opening ──────────────────────────────────────────────────────────── */
-
-/* The opening of every page arrives once on load, in about a second, and then
-   stands: the title's words rise, then the lead, the actions and the date's card
-   fade up one after the other, and the photograph settles inside its frame (it is
-   never hidden: it is the LCP). Transforms and opacity only, no script; without
-   motion the opening stands as written. In every opening the seat ring's taken
-   chairs fill in one after the other (how full the evening is, shown once). */
 
 /* ── Fire, breath and land ────────────────────────────────────────────────── */
 
@@ -291,19 +281,21 @@
   transform: rotate(-2.5deg);
 }
 
+/* ── The opening ──────────────────────────────────────────────────────────── */
+
+/* The opening of every page arrives once on load, in about a second, and then
+   stands: the title's words rise, then the lead, the actions and the date fade up
+   one after the other. Transforms and opacity only, no script; without motion the
+   opening stands as written. */
 @media (prefers-reduced-motion: no-preference) {
   [data-opening] [data-enter='words'] [data-word] {
     animation: enter-word 700ms var(--ease-out) backwards;
     animation-delay: calc(min(var(--i, 0), 6) * 40ms);
   }
 
-  [data-opening] [data-enter]:not([data-enter='words'], [data-enter='settle'], [data-enter='ring']) {
+  [data-opening] [data-enter]:not([data-enter='words']) {
     animation: enter-piece 520ms var(--ease-out) backwards;
     animation-delay: calc(0.3s + var(--enter-delay, 0s));
-  }
-
-  [data-opening] [data-enter='settle'] {
-    animation: enter-photo 1.1s var(--ease-out) backwards;
   }
 
   /* A phone's screen is small and close: the same distance in the same time reads
@@ -314,7 +306,7 @@
       animation-delay: calc(min(var(--i, 0), 6) * 60ms);
     }
 
-    [data-opening] [data-enter]:not([data-enter='words'], [data-enter='settle'], [data-enter='ring']) {
+    [data-opening] [data-enter]:not([data-enter='words']) {
       animation-duration: 760ms;
     }
   }
@@ -334,26 +326,11 @@
   }
 }
 
-@keyframes enter-photo {
-  from {
-    scale: 1.05;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   /* A chair taken just now, by the registration that was sent (EventRegister). */
   [data-seat='taking'] {
     transform-origin: bottom;
     animation: seat-take 0.6s var(--ease-out) 0.2s backwards;
-  }
-}
-
-/* Browsers without `linear()` (Safari before 17.2) would drop the whole animation
-   for the spring token; they get the plain ease-out instead. */
-@supports not (animation-timing-function: linear(0, 1)) {
-  :root {
-    --ease-spring: var(--ease-out);
-    --ease-spring-slow: var(--ease-out);
   }
 }
 
@@ -461,7 +438,7 @@
   }
 }
 
-/* The desktop event dock and the mobile home action bar follow the scroll. */
+/* The desktop event dock follows the scroll. */
 @supports (animation-timeline: view()) {
   @media screen and (prefers-reduced-motion: no-preference) {
     /* The event page's dock under the bar follows the title: as the title passes

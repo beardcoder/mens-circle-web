@@ -41,7 +41,7 @@ export function loadConfig(source: Env = process.env) {
     /** The SQLite file (server/db/client.ts); read at start, so one build runs anywhere. */
     DATABASE_PATH: env('DATABASE_PATH', './data/mens-circle.db'),
     /**
-     * The back office's one password (server/auth/session.ts): plain text of at least 12
+     * The back office's one password (server/auth.ts): plain text of at least 12
      * characters, or a hash from `bun -e 'console.log(await Bun.password.hash("…"))'`.
      * No fallback: without it nobody can sign in.
      */
@@ -74,6 +74,9 @@ export type Config = ReturnType<typeof loadConfig>
 export const config: Config = loadConfig()
 
 export const smtpConfigured = (): boolean => config.SMTP_HOST.length > 0
+
+/** Cancel links are signed only with a secret of at least 32 characters; without one the mails say "write to us". */
+export const cancelLinksConfigured = (): boolean => config.CANCEL_LINK_SECRET.length >= 32
 
 export const listmonkConfigured = (): boolean =>
   config.LISTMONK_URL.length > 0 && config.LISTMONK_API_USER.length > 0 && config.LISTMONK_API_TOKEN.length > 0 && config.LISTMONK_LIST_IDS.length > 0

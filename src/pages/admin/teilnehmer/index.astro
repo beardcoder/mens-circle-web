@@ -1,6 +1,5 @@
 ---
 import site from '@data/site.json'
-import { noteOf } from '@server/admin-notes'
 import { config } from '@server/config'
 import { listParticipants } from '@features/participants/server'
 import { formatDateShort } from '@lib/time'
@@ -13,7 +12,7 @@ const search = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100)
 const people = listParticipants(search)
 ---
 
-<AdminLayout title="Teilnehmer" current="teilnehmer" {...noteOf(Astro)}>
+<AdminLayout title="Teilnehmer" current="teilnehmer">
   <h1 class="text-sub text-fg">Teilnehmer</h1>
   <p class="mt-3 max-w-measure text-base text-fg-muted">
     Wer für einen Abend auf der Liste steht oder stand. {config.RETENTION_DAYS} Tage nach einem Abend löscht {site.siteName} die Anmeldungen von selbst, und mit

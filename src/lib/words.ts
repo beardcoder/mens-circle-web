@@ -2,9 +2,7 @@
  * Titles are wrapped word by word on the server (each word a box with its index),
  * so their lines break the same everywhere; it splits on ordinary white space only,
  * so a no-break space keeps a dash bound to its word, and tags pass through
- * untouched. `afterWords` gives the pieces of an opening their place in its order
- * (`--enter-delay`), which today only times the seat ring's chairs: an opening
- * itself stands still (global.css, "The opening").
+ * untouched. Each word rises in turn in an opening (global.css, "The opening").
  */
 export interface Words {
   html: string
@@ -28,9 +26,6 @@ export const splitWords = (html: string): Words => {
 
 /** Word boxes for a plain-text title (escaped first). */
 export const splitText = (text: string): Words => splitWords(text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'))
-
-/** `--enter-delay` for the `n`th piece (from 0) after a title; the title's length does not delay it. */
-export const afterWords = (_count: number, n: number): string => `--enter-delay: ${(0.08 + n * 0.08).toFixed(2)}s`
 
 /**
  * A title as its lead and its last word, which pages set in the accent, the way an

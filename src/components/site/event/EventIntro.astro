@@ -6,9 +6,9 @@ import { accentLastWord } from '@lib/words'
 import Fact from '@components/site/blocks/Fact.astro'
 import Button from '@components/site/ui/Button.astro'
 import Container from '@components/shared/Container.astro'
-import TextLink from '@components/site/ui/TextLink.astro'
 import CalendarButton from '@components/site/event/CalendarButton.astro'
 import EventDock from '@components/site/event/EventDock.astro'
+import Arrow from '../../../icons/arrow.svg'
 
 interface Props {
   event: EventDTO
@@ -20,6 +20,11 @@ const dateLabel = view.title.join(' ')
 const hours = formatTimeRange(event.start_time, event.end_time)
 const title = accentLastWord(event.title)
 const where = [event.location || event.street, event.city].filter(Boolean).join(', ')
+
+/** A quiet link beside an action or under a fact: underlined, with a small arrow. */
+const textLink =
+  'group/link inline-flex min-h-11 items-center gap-1.5 font-sans text-base font-bold text-link underline decoration-2 underline-offset-[0.2em] hover:decoration-[3px]'
+const arrow = 'size-[1em] shrink-0 transition-transform duration-180 group-hover/link:translate-x-1 group-active/link:translate-x-1.5'
 
 /** What a man needs before he decides, as rows between lines; the fee stands with the registration. */
 const facts = [
@@ -106,16 +111,22 @@ const facts = [
           {facts.map((fact) => (
             <Fact label={fact.label} layout="row" wideOnly={fact.lgOnly}>
               <Fragment slot="value">{fact.value}</Fragment>
-              {fact.href && <TextLink href={fact.href}>{fact.linkLabel}</TextLink>}
+              {fact.href && (
+                <a href={fact.href} class={textLink}>
+                  {fact.linkLabel}
+                  <Arrow aria-hidden="true" class={arrow} />
+                </a>
+              )}
             </Fact>
           ))}
         </dl>
         {!event.is_past && (
           <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 lg:mt-10">
             <CalendarButton event={event} />
-            <TextLink href={`/event/${event.slug}/flyer.pdf`} data-umami-event="flyer-download">
+            <a href={`/event/${event.slug}/flyer.pdf`} data-umami-event="flyer-download" class={textLink}>
               Flyer als PDF
-            </TextLink>
+              <Arrow aria-hidden="true" class={arrow} />
+            </a>
           </div>
         )}
       </div>

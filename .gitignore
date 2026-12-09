@@ -27,13 +27,16 @@ data/
 .playwright-cli/
 output/playwright/
 
-# Ruflo local secrets and runtime data
+# Local secrets
 .env.*.local
-.claude-flow/data/
-.claude-flow/logs/
-.claude-flow/sessions/
 
 # Codex local configuration
 .codex/
-# Claude Flow runtime data
-# Environment variables
+
+# Local agent tooling (ruflo, Claude Flow, Codex): never part of the project
+.agents/
+.claude-flow/
+.swarm/
+.claude/helpers/
+.mcp.json
+AGENTS.md

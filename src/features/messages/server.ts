@@ -12,30 +12,9 @@ import { eventMessages } from '@server/db/schema'
 import { eventMessage } from '@server/mail'
 import { deliver } from '@server/mailer'
 
-export interface EventMessageRecord {
-  id: string
-  subject: string
-  body: string
-  recipients: number
-  failed: number
-  sent_at: string
-}
-
 /** Newest first. */
-export const listMessages = (eventId: string): EventMessageRecord[] =>
-  db()
-    .select({
-      id: eventMessages.id,
-      subject: eventMessages.subject,
-      body: eventMessages.body,
-      recipients: eventMessages.recipients,
-      failed: eventMessages.failed,
-      sent_at: eventMessages.sent_at,
-    })
-    .from(eventMessages)
-    .where(eq(eventMessages.event_id, eventId))
-    .orderBy(desc(eventMessages.sent_at))
-    .all()
+export const listMessages = (eventId: string) =>
+  db().select().from(eventMessages).where(eq(eventMessages.event_id, eventId)).orderBy(desc(eventMessages.sent_at)).all()
 
 export async function sendEventMessage(event: EventRecord, subject: string, body: string): Promise<{ sent: number; failed: number }> {
   let sent = 0

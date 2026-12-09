@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 
 FROM ${BUN_IMAGE}
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ca-certificates tzdata wget \
+  && apt-get install -y --no-install-recommends ca-certificates tzdata \
   && rm -rf /var/lib/apt/lists/* \
   && mkdir -p /data \
   && chown bun:bun /data
@@ -35,7 +35,7 @@ COPY --from=build /app/dist ./dist
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/server.ts ./server.ts
-# Applied by db.ts when the database opens.
+# Applied by src/server/db/client.ts when the database opens.
 COPY --from=build /app/drizzle ./drizzle
 # Read by the mail font route at request time.
 COPY --from=build /app/src/assets/mail ./src/assets/mail
@@ -49,6 +49,6 @@ VOLUME ["/data"]
 EXPOSE 8090
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1:8090/health || exit 1
+  CMD ["bun", "-e", "process.exit((await fetch('http://127.0.0.1:8090/health')).ok ? 0 : 1)"]
 
 ENTRYPOINT ["docker-entrypoint.sh"]

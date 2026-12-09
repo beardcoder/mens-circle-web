@@ -5,7 +5,7 @@ import { deleteParticipant, findParticipant, updateParticipant } from '@features
 import { personFields, toPerson } from '@features/participants/validation'
 import { id } from '@lib/fields'
 
-import { gone, host, ref } from './guards'
+import { byId, gone, host } from './guards'
 
 export const participant = {
   /** Refused when the address belongs to someone else. */
@@ -24,13 +24,9 @@ export const participant = {
   }),
 
   /** Every detail and every registration of the person, also for coming evenings; nobody is told. */
-  remove: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: personId }) => {
-      deleteParticipant(personId)
+  remove: byId((personId) => {
+    deleteParticipant(personId)
 
-      return { to: '/admin/teilnehmer', ok: 'deleted' }
-    }),
+    return { to: '/admin/teilnehmer', ok: 'deleted' }
   }),
 }

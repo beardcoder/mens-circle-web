@@ -5,7 +5,7 @@
  */
 import { and, asc, desc, eq, getTableColumns, gte, isNull, lt, type SQL } from 'drizzle-orm'
 
-import { type EventRecord, eventFromRow, type PublicEvents, toPublicEvents } from '@features/events/event'
+import { type EventRecord, eventFromRow, type PublicEvents, toPublicEvent } from '@features/events/event'
 import { eventFormValues, type EventInput } from '@features/events/validation'
 import { deleteUnlistedParticipants } from '@features/participants/server'
 import { addDays, todayBerlin } from '@lib/time'
@@ -37,9 +37,6 @@ const findOne = (where: SQL | undefined): EventRecord | null => {
 
 export const findEvent = (id: string): EventRecord | null => findOne(eq(events.id, id))
 
-/** A published evening by its address; drafts are not found. */
-export const findPublishedEvent = (slug: string): EventRecord | null => findOne(and(eq(events.slug, slug), eq(events.is_published, true)))
-
 /** Soonest first unless `newestFirst`. */
 export const listEvents = (filter: EventFilter = {}): EventRecord[] =>
   select()
@@ -64,7 +61,7 @@ export const listEvents = (filter: EventFilter = {}): EventRecord[] =>
 /** Every upcoming published evening, soonest first, for home and /event; null when they cannot be read. */
 export const readSchedule = (limit = 12): PublicEvents | null => {
   try {
-    return toPublicEvents(listEvents({ from: todayBerlin(), published: true, limit }))
+    return { events: listEvents({ from: todayBerlin(), published: true, limit }).map(toPublicEvent) }
   } catch (err) {
     console.error('[events] upcoming events failed', String(err))
 
@@ -72,10 +69,10 @@ export const readSchedule = (limit = 12): PublicEvents | null => {
   }
 }
 
-/** One published evening by its address. */
+/** One published evening by its address; drafts are not found. */
 export const readPublishedEvent = (slug: string): { status: 'ok'; event: EventRecord } | { status: 'not-found' | 'unavailable'; event: null } => {
   try {
-    const event = findPublishedEvent(slug)
+    const event = findOne(and(eq(events.slug, slug), eq(events.is_published, true)))
 
     return event ? { status: 'ok', event } : { status: 'not-found', event: null }
   } catch (err) {

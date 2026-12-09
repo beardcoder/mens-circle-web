@@ -24,7 +24,7 @@ import { id } from '@lib/fields'
 import { purgePublicCache } from '@server/public-cache'
 
 import { eventOf, toEvening } from './events'
-import { gone, host, rateLimited, ref, visitor } from './guards'
+import { byId, gone, host, rateLimited, ref, visitor } from './guards'
 
 /** The registration a form names, or a refusal when it is gone. */
 const registrationOf = (registrationId: string): RegistrationRecord => {
@@ -37,16 +37,12 @@ const registrationOf = (registrationId: string): RegistrationRecord => {
 
 /** A host action on one registration that only names it; back to its evening with the note `ok`. */
 const onRegistration = (write: (registrationId: string) => void, ok: string) =>
-  defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: registrationId }) => {
-      const { event_id } = registrationOf(registrationId)
+  byId((registrationId) => {
+    const { event_id } = registrationOf(registrationId)
 
-      write(registrationId)
+    write(registrationId)
 
-      return toEvening(event_id, ok)
-    }),
+    return toEvening(event_id, ok)
   })
 
 export const registration = {
@@ -115,18 +111,14 @@ export const registration = {
   }),
 
   /** Sends the confirmation again (and stamps it). */
-  resend: defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(async ({ id: registrationId }) => {
-      const found = registrationOf(registrationId)
+  resend: byId(async (registrationId) => {
+    const found = registrationOf(registrationId)
 
-      if (!(await sendConfirmation(eventOf(found.event_id), found))) {
-        throw new ActionError({ code: 'BAD_GATEWAY', message: 'Die E-Mail konnte nicht gesendet werden. Sieh im Protokoll des Servers nach.' })
-      }
+    if (!(await sendConfirmation(eventOf(found.event_id), found))) {
+      throw new ActionError({ code: 'BAD_GATEWAY', message: 'Die E-Mail konnte nicht gesendet werden. Sieh im Protokoll des Servers nach.' })
+    }
 
-      return toEvening(found.event_id, 'resent')
-    }),
+    return toEvening(found.event_id, 'resent')
   }),
 
   /** Gone for good, without a word to them; cancelling is enough to free the seat. */

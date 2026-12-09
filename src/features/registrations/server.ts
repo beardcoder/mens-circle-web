@@ -14,7 +14,7 @@ import { deleteUnlistedParticipants } from '@features/participants/server'
 import type { Person } from '@features/participants/validation'
 import { candidateDays, holdsASeat, personOf, type RegistrationRecord, reminderDue } from '@features/registrations/registration'
 import { addDays, eventDay, todayBerlin } from '@lib/time'
-import { config } from '@server/config'
+import { cancelLinksConfigured, config } from '@server/config'
 import { db } from '@server/db/client'
 import { byName, events, nowIso, participants, registrations, seatHeld } from '@server/db/schema'
 import { adminNotification, eventReminder, registrationConfirmation } from '@server/mail'
@@ -87,8 +87,6 @@ const encoder = new TextEncoder()
 const base64url = (bytes: Uint8Array): string => Buffer.from(bytes).toString('base64url')
 const fromBase64url = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(Buffer.from(s, 'base64url'))
 
-const secretConfigured = (): boolean => config.CANCEL_LINK_SECRET.length >= 32
-
 let key: Promise<CryptoKey> | null = null
 const hmacKey = () =>
   (key ??= crypto.subtle.importKey('raw', encoder.encode(config.CANCEL_LINK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']))
@@ -104,7 +102,7 @@ const expiresAt = (eventDate: string): number => {
 const signCancelToken = async (registrationId: string, eventDate: string): Promise<string | null> => {
   const exp = expiresAt(eventDate)
 
-  if (!secretConfigured() || exp <= Date.now()) return null
+  if (!cancelLinksConfigured() || exp <= Date.now()) return null
 
   const payload = base64url(encoder.encode(JSON.stringify({ p: PURPOSE, r: registrationId, exp })))
   const sig = await crypto.subtle.sign('HMAC', await hmacKey(), encoder.encode(payload))
@@ -116,7 +114,7 @@ const signCancelToken = async (registrationId: string, eventDate: string): Promi
 const readCancelToken = async (token: string | null | undefined): Promise<string | null> => {
   const [payload, sig] = token?.split('.') ?? []
 
-  if (!secretConfigured() || !payload || !sig) return null
+  if (!cancelLinksConfigured() || !payload || !sig) return null
 
   try {
     if (!(await crypto.subtle.verify('HMAC', await hmacKey(), fromBase64url(sig), encoder.encode(payload)))) return null

@@ -1,4 +1,4 @@
-/* Inlined in the <head> of every public page (Layout.astro, hashed for the CSP). */
+/* Inlined in the <head> of every page (SiteLayout, AdminLayout; hashed for the CSP). */
 // The upright faces are on every page and preloaded: load them while the page
 // parses, so its first frame already sets them. Left to the first layout, they
 // swap in a frame later and the whole page is styled and laid out again, during

@@ -1,9 +1,8 @@
 /**
  * A stored event as the pages, mails and the back office read it: the `events` row
  * plus the seats its registrations hold, and the views the pages render of it (the
- * next-date state, the one summary every date shows, the public list). Pure, so the
- * public pages and the admin share one shape (dates stay the site's Berlin day and
- * `HH:MM`, lib/time.ts); `unavailable` must never read as "no date planned".
+ * one summary every date shows, the public list). Pure, so the public pages and the
+ * admin share one shape (dates stay the site's Berlin day and `HH:MM`, lib/time.ts).
  */
 import site from '@data/site.json'
 import { eventDay, formatDateLong, formatTimeRange, isPast } from '@lib/time'
@@ -26,7 +25,6 @@ export interface EventDTO {
   longitude: number | null
   max_participants: number
   cost_basis: string
-  image_url: string | null
   available_spots: number
   is_full: boolean
   is_past: boolean
@@ -86,7 +84,6 @@ export const eventFromRow = (row: EventRow): EventRecord => {
     longitude: row.longitude,
     max_participants: max,
     cost_basis: row.cost_basis.trim(),
-    image_url: null,
     available_spots: available,
     is_full: available <= 0,
     is_past: isPast(day),
@@ -98,50 +95,6 @@ export const eventFromRow = (row: EventRow): EventRecord => {
 
 /** City, then venue name, then home town. */
 export const eventPlace = (event: EventDTO): string => event.city?.trim() || event.location?.trim() || site.geo.locality
-
-export type NextEventStatus = 'scheduled' | 'none' | 'unavailable'
-
-/** The upcoming event reduced to the strings the pages show. */
-interface NextEventSummary {
-  slug: string
-  /** ISO day for `<time>`. */
-  day: string
-  /** "Donnerstag, 18. September 2026" */
-  dateLabel: string
-  /** "19:00–21:30 Uhr", or empty when no time is set. */
-  timeRange: string
-  /** City, then venue name, then the site's own locality. */
-  place: string
-  /** Free-text participation fee, empty when not set. */
-  costBasis: string
-  isFull: boolean
-  availableSpots: number
-  maxParticipants: number
-}
-
-const summarizeNextEvent = (event: EventDTO | null): NextEventSummary | null =>
-  event && {
-    slug: event.slug,
-    day: eventDay(event.event_date),
-    dateLabel: formatDateLong(event.event_date),
-    timeRange: formatTimeRange(event.start_time, event.end_time),
-    place: eventPlace(event),
-    costBasis: event.cost_basis?.trim() ?? '',
-    isFull: event.is_full,
-    availableSpots: event.available_spots,
-    maxParticipants: event.max_participants,
-  }
-
-export interface DateStatus {
-  status: NextEventStatus
-  next: NextEventSummary | null
-}
-
-export const dateStatus = (status: NextEventStatus, event: EventDTO | null): DateStatus => {
-  const next = status === 'scheduled' ? summarizeNextEvent(event) : null
-
-  return { status, next }
-}
 
 /**
  * A fee as a short main value and a note: "Auf Spendenbasis (Empfehlung 15–25 €)"
@@ -164,17 +117,6 @@ export const splitFee = (costBasis = ''): { main: string; note: string } => {
   return { main: fee, note: '' }
 }
 
-/** The facts of a dated summary, as data: components choose labels and layout. */
-interface SummaryFacts {
-  /** "19:00–21:30 Uhr", or "Abends" when no time is set. */
-  time: string
-  place: string
-  /** The fee's main value (`splitFee`). */
-  fee: string
-  /** "5 von 12 Plätzen frei", "Ausgebucht" or "Hat stattgefunden". */
-  seats: string
-}
-
 /**
  * Everything an event summary shows, in every state. Scheduled and past dates
  * name time, place, fee and seats in the same four facts. Empty and error states
@@ -188,7 +130,8 @@ export interface SummaryView {
   title: [string, string]
   /** ISO day for `<time>`, when the title is a date. */
   datetime: string
-  facts: SummaryFacts
+  /** The facts as data (components choose labels and layout): time ("Abends" when none is set), place, the fee's main value (`splitFee`), seats. */
+  facts: { time: string; place: string; fee: string; seats: string }
   /** The circle's seats, drawn around the date; `null` once the evening is past. */
   seats: { total: number; free: number } | null
   /** The situational action; `null` where the page already offers it. */
@@ -202,28 +145,28 @@ const dateLines = (dateLabel: string): [string, string] => {
   return rest.length ? [`${weekday},`, rest.join(', ')] : [dateLabel, '']
 }
 
-const seatsText = (event: NextEventSummary): string => (event.isFull ? 'Ausgebucht' : `${event.availableSpots} von ${event.maxParticipants} Plätzen frei`)
+const seatsText = (event: EventDTO): string => {
+  if (event.is_past) return 'Hat stattgefunden'
 
-/** Time, place, fee and seats of a dated summary. */
-const dateFacts = (next: NextEventSummary, seats = seatsText(next)): SummaryFacts => ({
-  time: next.timeRange || 'Abends',
-  place: next.place,
-  fee: splitFee(next.costBasis).main,
-  seats,
-})
+  return event.is_full ? 'Ausgebucht' : `${event.available_spots} von ${event.max_participants} Plätzen frei`
+}
 
 /** The summary of one event, as listed on /event or opening its own page. */
 export const eventView = (event: EventDTO, kicker: string, withAction = true): SummaryView => {
-  const next = summarizeNextEvent(event)!
   const state = event.is_past ? 'past' : event.is_full ? 'full' : 'open'
 
   return {
     state,
     kicker: state === 'full' ? `${kicker} · ausgebucht` : kicker,
-    title: dateLines(next.dateLabel),
-    datetime: next.day,
-    facts: dateFacts(next, event.is_past ? 'Hat stattgefunden' : undefined),
-    seats: event.is_past ? null : { total: next.maxParticipants, free: event.is_full ? 0 : Math.max(0, next.availableSpots) },
+    title: dateLines(formatDateLong(event.event_date)),
+    datetime: eventDay(event.event_date),
+    facts: {
+      time: formatTimeRange(event.start_time, event.end_time) || 'Abends',
+      place: eventPlace(event),
+      fee: splitFee(event.cost_basis).main,
+      seats: seatsText(event),
+    },
+    seats: event.is_past ? null : { total: event.max_participants, free: event.is_full ? 0 : Math.max(0, event.available_spots) },
     action: withAction && !event.is_past ? { label: event.is_full ? 'Zum Termin' : 'Zur Anmeldung', href: `/event/${event.slug}` } : null,
   }
 }
@@ -238,11 +181,9 @@ export interface PublicEvent {
   isPast: boolean
 }
 
+/** The upcoming evenings as home and /event show them, soonest first. */
 export interface PublicEvents {
-  status: 'scheduled' | 'none'
   events: PublicEvent[]
-  next: DateStatus['next']
-  fee: { main: string; note: string }
 }
 
 export const toPublicEvent = (event: EventDTO): PublicEvent => ({
@@ -253,15 +194,3 @@ export const toPublicEvent = (event: EventDTO): PublicEvent => ({
   maxParticipants: event.max_participants,
   isPast: event.is_past,
 })
-
-/** The upcoming evenings as home and /event show them. */
-export const toPublicEvents = (events: EventDTO[]): PublicEvents => {
-  const status = events.length > 0 ? 'scheduled' : 'none'
-
-  return {
-    fee: splitFee(events[0]?.cost_basis),
-    status,
-    events: events.map(toPublicEvent),
-    next: dateStatus(status, events[0] ?? null).next,
-  }
-}

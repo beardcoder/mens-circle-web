@@ -18,3 +18,11 @@ listmonk-templates/
 
 # local memory of the remember plugin (not project code)
 .remember/
+
+# local agent tooling (see .gitignore)
+.agents/
+.claude/
+.claude-flow/
+.swarm/
+.mcp.json
+AGENTS.md

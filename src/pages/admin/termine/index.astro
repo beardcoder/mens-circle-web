@@ -1,5 +1,4 @@
 ---
-import { noteOf } from '@server/admin-notes'
 import { listEvents } from '@features/events/server'
 import { todayBerlin } from '@lib/time'
 import { button } from '@lib/ui'
@@ -12,7 +11,7 @@ const upcoming = listEvents({ from: today })
 const past = listEvents({ before: today, newestFirst: true, limit: 50 })
 ---
 
-<AdminLayout title="Termine" current="termine" {...noteOf(Astro)}>
+<AdminLayout title="Termine" current="termine">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <h1 class="text-sub text-fg">Termine</h1>
     <a href="/admin/termine/neu" class:list={[button({ size: 'sm' }), 'max-sm:w-full']}>

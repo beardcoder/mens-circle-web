@@ -1,8 +1,7 @@
 ---
-import { afterWords, splitText } from '@lib/words'
+import { splitText } from '@lib/words'
 
 import Container from '@components/shared/Container.astro'
-import Eyebrow from '@components/site/ui/Eyebrow.astro'
 
 /**
  * The opening of a sub-page, on the stone above a thick rule: label, title, lead
@@ -30,18 +29,18 @@ const words = splitText(title)
 >
   <Container class="grid justify-items-start">
     {eyebrow && (
-      <Eyebrow class="mb-3" data-enter>
+      <p data-enter class="mb-3 font-sans text-base font-semibold text-fg-muted">
         {eyebrow}
-      </Eyebrow>
+      </p>
     )}
     <h1 id={titleId} data-enter="words" class="max-w-[14ch] text-page wrap-anywhere hyphens-auto" set:html={words.html} />
     {Astro.slots.has('lead') && (
-      <div data-enter style={afterWords(words.count, 0)} class="mt-8 max-w-[52ch] text-lg">
+      <div data-enter style="--enter-delay: 0.08s" class="mt-8 max-w-[52ch] text-lg">
         <slot name="lead" />
       </div>
     )}
     {Astro.slots.has('default') && (
-      <div data-enter style={afterWords(words.count, 1)} class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div data-enter style="--enter-delay: 0.16s" class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
         <slot />
       </div>
     )}

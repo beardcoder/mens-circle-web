@@ -1,11 +1,9 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "src", "scripts", "tests", "server.ts", "astro.config.mjs", "eslint.config.ts"],
-  "exclude": ["dist"],
   "compilerOptions": {
-    "strictNullChecks": true,
-    "allowJs": true,
     "types": ["bun"],
+    // Bun resolves the paths only against an explicit baseUrl, which TypeScript 6 deprecates.
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {

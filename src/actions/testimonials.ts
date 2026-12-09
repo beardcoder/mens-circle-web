@@ -5,7 +5,7 @@ import { addTestimonial, deleteTestimonial, setTestimonialPublished, submitTesti
 import { submissionFields, voiceFields } from '@features/testimonials/validation'
 import { id } from '@lib/fields'
 
-import { type Done, host, ref, visitor } from './guards'
+import { byId, type Done, host, visitor } from './guards'
 
 const SUBMITTED = 'Danke, dein Text ist angekommen. Ich lese ihn, bevor er auf der Website erscheint.'
 
@@ -13,14 +13,10 @@ const toVoices = (ok: string): Done => ({ to: '/admin/stimmen', ok })
 
 /** A host action on one voice that only names it; back to the voices with the note `ok`. */
 const onVoice = (write: (voiceId: string) => void, ok: string) =>
-  defineAction({
-    accept: 'form',
-    input: ref,
-    handler: host(({ id: voiceId }) => {
-      write(voiceId)
+  byId((voiceId) => {
+    write(voiceId)
 
-      return toVoices(ok)
-    }),
+    return toVoices(ok)
   })
 
 export const testimonial = {
