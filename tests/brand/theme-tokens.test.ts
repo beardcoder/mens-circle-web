@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 
-import { declarations, parseTheme } from '../src/lib/brand/theme-tokens'
+import { declarations, parseTheme } from '../../src/lib/brand/theme-tokens'
 
-const tokens = parseTheme(readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8'))
+const tokens = parseTheme(readFileSync(new URL('../../src/styles/theme.css', import.meta.url), 'utf8'))
 
 test('a declaration keeps its trailing comment as its note, and multi-line values whole', () => {
   const found = declarations(`

@@ -47,7 +47,7 @@ export default defineConfig([
   },
 
   {
-    files: ['scripts/**', 'server.ts'],
+    files: ['scripts/**', 'tests/e2e/**', 'server.ts'],
     rules: { 'no-console': 'off' },
   },
   { ...stylistic.configs.recommended, ignores: ['**/*.astro'] },

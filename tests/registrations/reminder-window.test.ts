@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { candidateDays, reminderDue } from '../src/features/registrations/registration'
+import { candidateDays, reminderDue } from '../../src/features/registrations/registration'
 
 const at = (iso: string) => new Date(iso)
 

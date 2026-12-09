@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 
-import { mix } from '../src/lib/brand/color'
-import { parseTheme } from '../src/lib/brand/theme-tokens'
-import { BRAND, MAIL } from '../src/lib/brand/palette'
+import { mix } from '../../src/lib/brand/color'
+import { parseTheme } from '../../src/lib/brand/theme-tokens'
+import { BRAND, MAIL } from '../../src/lib/brand/palette'
 
-const tokens = parseTheme(readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8'))
+const tokens = parseTheme(readFileSync(new URL('../../src/styles/theme.css', import.meta.url), 'utf8'))
 const role = (name: string) => tokens.colours.find((c) => c.name === name)!
 
 test('brand.ts and the --p-* primitives in theme.css name the same colours', () => {
@@ -29,8 +29,8 @@ test('every colour in the mail templates is a brand colour', () => {
   const known = new Set<string>([...Object.values(BRAND), ...Object.values(MAIL)])
 
   const dirs = [
-    { dir: new URL('../listmonk-templates/', import.meta.url), ext: '.html' },
-    { dir: new URL('../src/server/mail/', import.meta.url), ext: '.ts' },
+    { dir: new URL('../../listmonk-templates/', import.meta.url), ext: '.html' },
+    { dir: new URL('../../src/server/mail/', import.meta.url), ext: '.ts' },
   ]
 
   let files = 0

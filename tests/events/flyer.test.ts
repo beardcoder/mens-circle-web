@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 
-import { renderFlyer } from '../src/features/events/flyer'
+import { renderFlyer } from '../../src/features/events/flyer'
 
-const font = (name: string) => readFileSync(new URL(`../src/assets/pdf-fonts/${name}`, import.meta.url))
+const font = (name: string) => readFileSync(new URL(`../../src/assets/pdf-fonts/${name}`, import.meta.url))
 
 test('the flyer renders one A4 page as a PDF', async () => {
   const pdf = await renderFlyer(

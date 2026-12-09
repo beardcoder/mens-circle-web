@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from 'bun:test'
 
-import { createEvent, deleteEvent, findEvent, setEventPublished, suggestEvent } from '../src/features/events/server'
-import { eventFields, eventFormValues, type EventInput, toEventInput } from '../src/features/events/validation'
-import { listMessages, sendEventMessage } from '../src/features/messages/server'
-import { listParticipants } from '../src/features/participants/server'
-import { personFields, toPerson } from '../src/features/participants/validation'
+import { createEvent, deleteEvent, findEvent, setEventPublished, suggestEvent } from '../../src/features/events/server'
+import { eventFields, eventFormValues, type EventInput, toEventInput } from '../../src/features/events/validation'
+import { listMessages, sendEventMessage } from '../../src/features/messages/server'
+import { listParticipants } from '../../src/features/participants/server'
+import { personFields, toPerson } from '../../src/features/participants/validation'
 import {
   cancelByLink,
   cancelRegistration,
@@ -17,12 +17,12 @@ import {
   restoreRegistration,
   seatByHand,
   sendDueReminders,
-} from '../src/features/registrations/server'
-import { phoneLinks } from '../src/lib/format'
-import { textToHtml } from '../src/lib/text'
-import { config } from '../src/server/config'
-import { openDatabase, useDatabase } from '../src/server/db/client'
-import { type Message, useMailTransport } from '../src/server/mailer'
+} from '../../src/features/registrations/server'
+import { phoneLinks } from '../../src/lib/format'
+import { textToHtml } from '../../src/lib/text'
+import { config } from '../../src/server/config'
+import { openDatabase, useDatabase } from '../../src/server/db/client'
+import { type Message, useMailTransport } from '../../src/server/mailer'
 
 // The whole logic against an in-memory database and a mail transport that only collects.
 

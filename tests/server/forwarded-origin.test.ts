@@ -2,8 +2,8 @@
 import { afterAll, expect, test } from 'bun:test'
 
 // Deep imports: these two modules are the code that decides, and Astro exports neither.
-import { isForbiddenCrossOriginRequest } from '../node_modules/astro/dist/core/app/origin-check.js'
-import { validateForwardedHeaders } from '../node_modules/astro/dist/core/app/validate-headers.js'
+import { isForbiddenCrossOriginRequest } from '../../node_modules/astro/dist/core/app/origin-check.js'
+import { validateForwardedHeaders } from '../../node_modules/astro/dist/core/app/validate-headers.js'
 
 type AllowedDomains = Array<{ hostname?: string; protocol?: string }>
 
@@ -22,7 +22,7 @@ async function configFor(scenario: string, url: string | undefined) {
   if (url === undefined) delete process.env.PUBLIC_SITE_URL
   else process.env.PUBLIC_SITE_URL = url
 
-  const config = (await import(`../astro.config.mjs?${scenario}`)).default
+  const config = (await import(`../../astro.config.mjs?${scenario}`)).default
 
   // `checkOrigin` defaults to true; an explicit `false` would be the wrong fix.
   expect(config.security?.checkOrigin).toBeUndefined()

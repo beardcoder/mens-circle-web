@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { canonicalUrl } from '../src/lib/canonical'
-import { type EventDTO, eventView, splitFee } from '../src/features/events/event'
-import { splitText, splitWords } from '../src/lib/words'
+import { canonicalUrl } from '../../src/lib/canonical'
+import { type EventDTO, eventView, splitFee } from '../../src/features/events/event'
+import { splitText, splitWords } from '../../src/lib/words'
 
 const event = (over: Partial<EventDTO> = {}): EventDTO => ({
   id: 'e1',

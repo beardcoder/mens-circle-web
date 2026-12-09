@@ -12,7 +12,7 @@ import {
   isPast,
   todayBerlin,
   zonedTime,
-} from '../src/lib/time'
+} from '../../src/lib/time'
 
 test('labels read the calendar day, whatever the stored form', () => {
   for (const stored of ['2026-09-18', '2026-09-18T00:00:00.000Z']) {

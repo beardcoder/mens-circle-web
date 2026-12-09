@@ -48,7 +48,7 @@ jobs:
       # The only checks against the built server: headers, CSP hashes, the cache,
       # the registration without JavaScript, health.
       - name: Production pages
-        run: bun --no-env-file scripts/check-public-pages.ts
+        run: bun --no-env-file tests/e2e/pages.ts
 
       - name: Install Chromium
         run: bunx playwright install --with-deps chromium
@@ -56,7 +56,7 @@ jobs:
       # Every page in Chromium, light and dark: no console or CSP errors, axe without
       # serious or critical findings, menu, mode, calendar and all forms work.
       - name: Browser
-        run: bun --no-env-file scripts/check-browser.ts
+        run: bun --no-env-file tests/e2e/browser.ts
 
       - name: Screenshots
         if: always()

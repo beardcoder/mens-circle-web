@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator'
 
-import { openDatabase } from '../src/server/db/client'
+import { openDatabase } from '../../src/server/db/client'
 
 test('the legacy statuses are retired: an attended seat stays a seat, a waiting list place is cancelled', () => {
   const database = openDatabase(':memory:')

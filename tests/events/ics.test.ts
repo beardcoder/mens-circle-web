@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { buildIcs, calendarEventFrom, googleCalendarUrl } from '../src/features/events/ics'
+import { buildIcs, calendarEventFrom, googleCalendarUrl } from '../../src/features/events/ics'
 
 const row = {
   id: 'e1',

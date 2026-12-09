@@ -40,6 +40,9 @@ src/components/         site/, admin/, shared/: render props only
 src/layouts/            SiteLayout, AdminLayout
 src/lib/                pure code for everyone (time, format, text, html, fields, ui recipes, brand)
 src/icons/              SVG files, imported as Astro SVG components
+scripts/                operational scripts run by hand (brand:logo)
+tests/<area>/           bun tests by area: events, registrations, brand, server, lib
+tests/e2e/              checks against the built server (pages, browser) on a sandbox
 ```
 
 Features: `events` (+ `flyer.ts`, pdfkit), `registrations`, `participants`,
@@ -112,7 +115,7 @@ which `/datenschutz` prints; change both together). No `Bun.cron`.
 function per mail in `server/mail/`, the shared frame in `mail/frame.ts`. A failed mail
 is logged and never fails the sign-up. Participant mails carry the signed cancel link.
 Mail colours come from `lib/brand/palette.ts` (held equal to the CSS primitives by
-`tests/brand.test.ts`); the brand name only from `src/data/site.json`. listmonk keeps
+`tests/brand/palette.test.ts`); the brand name only from `src/data/site.json`. listmonk keeps
 only the newsletter; its template lives in `listmonk-templates/`.
 
 **Generated files.** Favicons, app icons, JSON-LD logo and mail marks come from
@@ -122,7 +125,7 @@ are plain files: replace by hand and bump `?v=`.
 **Tests.** Nothing opens or reads on import. In-process tests pass their own env to
 `loadConfig`, use `useDatabase(openDatabase(':memory:'))` and `useMailTransport`.
 `test:pages`/`test:browser` run the built server on a sandbox database
-(`scripts/sandbox.ts`). To simulate a failed read, rename the table (`breakTable`).
+(`tests/e2e/sandbox.ts`). To simulate a failed read, rename the table (`breakTable`).
 
 ## Design
 
@@ -138,7 +141,7 @@ are plain files: replace by hand and bump `?v=`.
 - Colours are roles mixed in `theme.css` from five primitives (`--p-paper #efece6`,
   `--p-ink #1a1d1c`, `--p-char #0b0d0c`, `--p-moss #3b4a3a`, `--p-accent #e2491b`),
   mirrored in `lib/brand/palette.ts`, never in markup. The ember is large or drawn
-  (≥ 3:1), never small text. Text pairs ≥ 4.5:1 in both modes (`tests/contrast.test.ts`).
+  (≥ 3:1), never small text. Text pairs ≥ 4.5:1 in both modes (`tests/brand/contrast.test.ts`).
   Day/night follow the system (`light-dark()`), `ModeToggle` pins it. Flat grounds: no
   gradient, glow, texture or shadow.
 - Layout: content 1280px (`Container`), twelve columns from `lg`, stacked below.

@@ -15,8 +15,8 @@ import { type Browser, type BrowserContext, chromium, devices, type Page } from 
 import { createSandbox } from './sandbox'
 
 const sandbox = await createSandbox('browser')
-const shots = new URL('../dist/browser-shots/', import.meta.url).pathname
-const axeSource = await readFile(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
+const shots = new URL('../../dist/browser-shots/', import.meta.url).pathname
+const axeSource = await readFile(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
 
 sandbox.seed({
   events: [

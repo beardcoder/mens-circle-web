@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 
-import { SVG_VARIANTS } from '../scripts/brand-logo'
-import { ico } from '../src/lib/brand/ico'
-import { markOutlines, markSvg } from '../src/lib/brand/logo'
-import { BRAND } from '../src/lib/brand/palette'
+import { SVG_VARIANTS } from '../../scripts/brand-logo'
+import { ico } from '../../src/lib/brand/ico'
+import { markOutlines, markSvg } from '../../src/lib/brand/logo'
+import { BRAND } from '../../src/lib/brand/palette'
 
-const ROOT = resolve(import.meta.dir, '..')
+const ROOT = resolve(import.meta.dir, '../..')
 const read = (path: string): string => readFileSync(resolve(ROOT, path), 'utf8')
 
 describe('logo files', () => {

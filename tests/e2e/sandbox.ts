@@ -7,10 +7,10 @@ import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { type Db, openDatabase } from '../src/server/db/client'
-import { events, participants, registrations, testimonials } from '../src/server/db/schema'
+import { type Db, openDatabase } from '../../src/server/db/client'
+import { events, participants, registrations, testimonials } from '../../src/server/db/schema'
 
-export const root = new URL('..', import.meta.url).pathname
+export const root = new URL('../..', import.meta.url).pathname
 
 export interface SandboxContent {
   /** An evening from 19:00 to 21:30; published unless `draft`. */
