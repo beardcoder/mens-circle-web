@@ -27,7 +27,7 @@ bun run db:generate                         # after editing src/server/db/schema
 ```
 
 The database is `./data/mens-circle.db` (`DATABASE_PATH`), created on first use. Without
-`EMAIL_SMTP_HOST` no mail leaves; the log names what would have been sent.
+listmonk (`LISTMONK_*`, `LISTMONK_TX_TEMPLATE_ID`) no mail leaves; the log names what would have been sent.
 
 ## Deployment (Coolify)
 

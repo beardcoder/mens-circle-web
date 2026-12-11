@@ -74,3 +74,16 @@ test('rows the first back office only marked deleted go for good, and whoever is
   expect(database.all(sql`select id from testimonials`)).toEqual([{ id: 't1' }])
   expect(database.all<{ name: string }>(sql`select name from pragma_table_info('testimonials')`).map((column) => column.name)).not.toContain('email')
 })
+
+test('the first back office mail queue and job log are dropped', () => {
+  const { client, database, rest } = databaseAt('0002_drop-soft-deletes')
+
+  client.run(`
+    create table delivery_jobs (id text primary key not null, registration_id text not null references registrations(id) on delete cascade);
+    create index idx_delivery_due on delivery_jobs (id);
+    create table operation_status (name text primary key not null, last_run_at text not null);
+  `)
+  rest()
+
+  expect(database.all(sql`select name from sqlite_master where name in ('delivery_jobs', 'operation_status', 'idx_delivery_due')`)).toEqual([])
+})
