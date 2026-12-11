@@ -8,6 +8,7 @@ import Button from '@components/site/ui/Button.astro'
 import Container from '@components/shared/Container.astro'
 import CalendarButton from '@components/site/event/CalendarButton.astro'
 import EventDock from '@components/site/event/EventDock.astro'
+import FireCircle from '@components/site/brand/FireCircle.astro'
 import Arrow from '../../../icons/arrow.svg'
 
 interface Props {
@@ -18,6 +19,8 @@ const { event } = Astro.props
 const view = eventView(event, 'Dieser Abend', false)
 const dateLabel = view.title.join(' ')
 const hours = formatTimeRange(event.start_time, event.end_time)
+/** This evening's circle: every registration sits at the fire (none once it is past). */
+const seats = event.is_past ? null : { total: event.max_participants, taken: event.max_participants - event.available_spots }
 const title = accentLastWord(event.title)
 const where = [event.location || event.street, event.city].filter(Boolean).join(', ')
 
@@ -55,8 +58,17 @@ const facts = [
 <section
   data-opening
   aria-labelledby="event-title"
-  class="@container pt-[calc(var(--spacing-header)+1.25rem)] pb-band lg:pt-[calc(var(--spacing-header)+2.75rem)]"
+  class:list={[
+    '@container relative isolate overflow-clip pt-[calc(var(--spacing-header)+1.25rem)] pb-band lg:pt-[calc(var(--spacing-header)+2.75rem)]',
+    seats && 'lg:pb-[19vw]',
+  ]}
 >
+  {/* From `lg` the evening's circle is the backdrop of the opening: its sky reaches up behind the title. */}
+  {seats && (
+    <div class="absolute inset-x-0 bottom-0 -z-10 max-lg:hidden">
+      <FireCircle sparks seats={seats} sky={600} moon={{ x: 790, y: 120 }} class="aspect-[1440/1120]" />
+    </div>
+  )}
   <Container>
     {/* From `lg` the date and the title stand beside the registration, which starts at the
         top of the page; on phones the registration follows the title, then the facts. */}
@@ -134,12 +146,19 @@ const facts = [
       <div
         data-enter
         style="--enter-delay: 0.32s"
-        class="min-w-0 max-lg:order-1 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:-mt-[calc(4rem+1px)] lg:-mb-band lg:grid lg:self-stretch"
+        class="min-w-0 max-lg:order-1 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:-mt-[calc(4rem+1px)] lg:self-start"
       >
         <slot />
       </div>
     </div>
   </Container>
 </section>
+
+{/* Below `lg` the circle follows the opening as a band. */}
+{seats && (
+  <div class="surface-alt lg:hidden">
+    <FireCircle sparks seats={seats} class="h-[50vh] max-h-136 min-h-64" />
+  </div>
+)}
 
 <EventDock event={event} dateLabel={dateLabel} hours={hours} />

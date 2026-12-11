@@ -222,7 +222,7 @@
 
   100% {
     opacity: 0;
-    transform: translate(46px, -150px) scale(1.9);
+    transform: translate(46px, var(--rise, -150px)) scale(1.9);
   }
 }
 

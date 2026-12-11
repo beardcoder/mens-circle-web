@@ -35,34 +35,77 @@ export interface Seat {
   shadow: string
 }
 
-export const seats: Seat[] = Array.from({ length: PLACES }, (_, i) => FREE + (360 / PLACES) * i)
-  .filter((deg) => deg !== FREE)
-  .map((deg) => {
-    const rad = (deg * Math.PI) / 180
-    const depth = (Math.sin(rad) + 1) / 2 // 0 = far side of the fire, 1 = near side
-    const x = FIRE.x + RX * Math.cos(rad)
-    const y = FIRE.y + RY * Math.sin(rad)
-    // Nearer is larger, and nothing else: every man has the same build.
-    const scale = 0.82 + 0.4 * depth
-    // Shadow falls away from the fire, flattened like the ground.
-    const dx = x - FIRE.x
-    const dy = (y - FIRE.y) * 2.4
-    const len = Math.hypot(dx, dy) || 1
-    const sx = x + (dx / len) * 150 * scale
-    // A shadow falling away behind the fire stays on the ground, below the horizon.
-    const sy = Math.max(GROUND_TOP + 6, y + (dy / len) * 34 * scale)
+/** The seat at an angle round the fire. */
+const seatAt = (deg: number): Seat => {
+  const rad = (deg * Math.PI) / 180
+  const depth = (Math.sin(rad) + 1) / 2 // 0 = far side of the fire, 1 = near side
+  const x = FIRE.x + RX * Math.cos(rad)
+  const y = FIRE.y + RY * Math.sin(rad)
+  // Nearer is larger, and nothing else: every man has the same build.
+  const scale = 0.82 + 0.4 * depth
+  // Shadow falls away from the fire, flattened like the ground.
+  const dx = x - FIRE.x
+  const dy = (y - FIRE.y) * 2.4
+  const len = Math.hypot(dx, dy) || 1
+  const sx = x + (dx / len) * 150 * scale
+  // A shadow falling away behind the fire stays on the ground, below the horizon.
+  const sy = Math.max(GROUND_TOP + 6, y + (dy / len) * 34 * scale)
 
-    return {
-      x,
-      y,
-      scaleX: scale * (x > FIRE.x ? -1 : 1), // figures are drawn lit from the right; mirror those sitting right of the fire
-      scaleY: scale,
-      front: Math.sin(rad) > 0.2,
-      shadow: `${x - 40 * scale},${y} ${x + 40 * scale},${y} ${sx + 26 * scale},${sy} ${sx - 26 * scale},${sy}`,
+  return {
+    x,
+    y,
+    scaleX: scale * (x > FIRE.x ? -1 : 1), // figures are drawn lit from the right; mirror those sitting right of the fire
+    scaleY: scale,
+    front: Math.sin(rad) > 0.2,
+    shadow: `${x - 40 * scale},${y} ${x + 40 * scale},${y} ${sx + 26 * scale},${sy} ${sx - 26 * scale},${sy}`,
+  }
+}
+
+const octagonAt = (cx: number, cy: number, rx: number, ry: number): string =>
+  [0, 45, 90, 135, 180, 225, 270, 315]
+    .map((d) => `${(cx + rx * Math.cos((d * Math.PI) / 180)).toFixed(1)},${(cy + ry * Math.sin((d * Math.PI) / 180)).toFixed(1)}`)
+    .join(' ')
+
+/** One evening's circle: who sits at the fire, the places still free, and how big the fire burns. */
+export interface Circle {
+  /** The men, drawn from the back to the front, so a nearer man overlaps a farther one. */
+  seated: Seat[]
+  /** Outlines of the places still free, besides the visitor's at the front. */
+  empty: string[]
+  /** 0.75 for an empty circle up to 1.1 for a full one. */
+  flameScale: number
+  /** How many embers rise (4–12). */
+  embers: number
+}
+
+/**
+ * An evening's circle: `places` round the fire (4–14, the visitor's at the front
+ * included), `taken` of them seated, spread evenly round the fire instead of filling
+ * one side. Without arguments: the circle as the site draws it, six men and the free place.
+ */
+export const circleOf = (places = PLACES, taken = PLACES - 1): Circle => {
+  const all = Math.min(Math.max(Math.round(places), 4), 14)
+  const others = all - 1
+  const held = Math.min(Math.max(Math.round(taken), 0), others)
+  const seated: Seat[] = []
+  const empty: string[] = []
+
+  for (let i = 1; i < all; i++) {
+    const seat = seatAt(FREE + (360 / all) * i)
+
+    if (Math.floor((i * held) / others) === Math.floor(((i - 1) * held) / others)) {
+      empty.push(octagonAt(seat.x, seat.y, 30 * seat.scaleY, 8 * seat.scaleY))
+    } else {
+      seated.push(seat)
     }
-  })
-  // Drawn from the back to the front, so a nearer man overlaps a farther one.
-  .sort((a, b) => a.y - b.y)
+  }
+
+  const fill = held / others
+
+  return { seated: seated.sort((a, b) => a.y - b.y), empty, flameScale: Math.round((0.75 + 0.35 * fill) * 100) / 100, embers: 4 + Math.round(8 * fill) }
+}
+
+export const seats: Seat[] = circleOf().seated
 export const seatsBehind = seats.filter((s) => !s.front)
 export const seatsInFront = seats.filter((s) => s.front)
 
@@ -128,3 +171,49 @@ export const atSeat = (points: string, seat: Seat): string =>
     .map((pair) => pair.split(',').map(Number) as [number, number])
     .map(([x, y]) => `${(seat.x + x * seat.scaleX).toFixed(1)},${(seat.y + y * seat.scaleY).toFixed(1)}`)
     .join(' ')
+
+/**
+ * Stars for a sky drawn taller than the box (FireCircle's `sky`): scattered over the
+ * band from -sky to 0, the same on every render.
+ */
+export const skyStars = (sky: number): string[] => {
+  let seed = 7
+  const next = (): number => {
+    seed = (seed * 1664525 + 1013904223) % 2 ** 32
+
+    return seed / 2 ** 32
+  }
+
+  return Array.from({ length: Math.floor(sky / 30) }, () => {
+    const x = Math.round(next() * 1440)
+    const y = Math.round(-sky + next() * sky)
+
+    return `${x},${y - 3} ${x + 3},${y} ${x},${y + 3} ${x - 3},${y}`
+  })
+}
+
+const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14) // a known new moon
+const SYNODIC_MONTH = 29.530588853 // days from new moon to new moon
+
+/** The moon's age as a share of its month: 0 new, 0.5 full. */
+export const moonPhase = (at: Date): number => {
+  const days = (at.getTime() - NEW_MOON) / 86_400_000
+  const phase = (days / SYNODIC_MONTH) % 1
+
+  return phase < 0 ? phase + 1 : phase
+}
+
+/**
+ * The lit part of the moon's disk as an SVG path. Waxing it is lit from the right,
+ * waning from the left; the terminator, an ellipse, bulges toward the lit side for a
+ * crescent and away from it for a gibbous moon.
+ */
+export const moonPath = (at: Date, cx: number, cy: number, r: number): string => {
+  const phase = moonPhase(at)
+  const rx = r * Math.abs(Math.cos(2 * Math.PI * phase))
+  const outer = phase < 0.5 ? 1 : 0
+  const inner = phase < 0.25 || (phase >= 0.5 && phase < 0.75) ? 0 : 1
+  const n = (v: number): string => v.toFixed(1)
+
+  return `M${n(cx)},${n(cy - r)} A${n(r)},${n(r)} 0 0 ${outer} ${n(cx)},${n(cy + r)} A${n(rx)},${n(r)} 0 0 ${inner} ${n(cx)},${n(cy - r)} Z`
+}
