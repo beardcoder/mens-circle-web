@@ -18,11 +18,9 @@ export const newsletter = {
       maxPerHour: 5,
       fakeSuccess: () => SUBSCRIBED,
       run: async ({ email }) => {
-        const result = await subscribeToNewsletter(email)
-
-        if (result === 'exists') throw new Refusal('Diese Adresse steht schon im Verteiler.', 409)
-
-        if (result === 'error') throw new Refusal('Ich konnte deine Adresse gerade nicht in den Verteiler aufnehmen. Versuch es später noch einmal.', 502)
+        // An address already on the list reads the same: the form never tells who subscribed.
+        if ((await subscribeToNewsletter(email)) === 'error')
+          throw new Refusal('Ich konnte deine Adresse gerade nicht in den Verteiler aufnehmen. Versuch es später noch einmal.', 502)
 
         return SUBSCRIBED
       },
