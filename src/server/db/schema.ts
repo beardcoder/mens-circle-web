@@ -4,7 +4,7 @@
  * UUID text, timestamps ISO-8601 UTC, an event's day "YYYY-MM-DD" in Berlin.
  * `drizzle-kit generate` turns a change here into the next migration in `drizzle/`.
  */
-import { and, eq, isNull, type SQL, sql } from 'drizzle-orm'
+import { eq, type SQL, sql } from 'drizzle-orm'
 import { index, integer, real, type SQLiteColumn, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const nowIso = (): string => new Date().toISOString()
@@ -16,9 +16,6 @@ const id = () =>
 
 const created_at = () => text('created_at').notNull().$defaultFn(nowIso)
 const updated_at = () => text('updated_at').notNull().$defaultFn(nowIso).$onUpdateFn(nowIso)
-
-/** Rows the first back office soft-deleted carry a value here and stay unseen. */
-const deleted = () => text('deleted')
 
 export const REGISTRATION_STATUSES = ['registered', 'cancelled'] as const
 
@@ -43,7 +40,6 @@ export const events = sqliteTable(
     max_participants: integer('max_participants').notNull().default(8),
     cost_basis: text('cost_basis').notNull().default(''),
     is_published: integer('is_published', { mode: 'boolean' }).notNull().default(false),
-    deleted: deleted(),
     created_at: created_at(),
     updated_at: updated_at(),
   },
@@ -82,7 +78,6 @@ export const registrations = sqliteTable(
     confirmation_sent_at: text('confirmation_sent_at'),
     reminder_sent_at: text('reminder_sent_at'),
     note: text('note').notNull().default(''),
-    deleted: deleted(),
     created_at: created_at(),
     updated_at: updated_at(),
   },
@@ -90,7 +85,7 @@ export const registrations = sqliteTable(
 )
 
 /** A registration that still holds its seat, in SQL (`holdsASeat()` in `features/registrations/registration.ts`); the seat counts of events and people use it too. */
-export const seatHeld = and(isNull(registrations.deleted), eq(registrations.status, 'registered'))
+export const seatHeld = eq(registrations.status, 'registered')
 
 /** Names sort as people read them, not by code point. */
 export const byName = (column: SQLiteColumn): SQL => sql`${column} collate nocase`
@@ -99,12 +94,10 @@ export const testimonials = sqliteTable('testimonials', {
   id: id(),
   quote: text('quote').notNull(),
   author_name: text('author_name').notNull().default(''),
-  email: text('email').notNull().default(''),
   role: text('role').notNull().default(''),
   is_published: integer('is_published', { mode: 'boolean' }).notNull().default(false),
   published_at: text('published_at'),
   sort_order: integer('sort_order').notNull().default(0),
-  deleted: deleted(),
   created_at: created_at(),
   updated_at: updated_at(),
 })

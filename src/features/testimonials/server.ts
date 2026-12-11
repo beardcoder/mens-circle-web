@@ -1,13 +1,11 @@
 /* eslint-disable no-console */
 /** The voices: sent through the public form (waiting for the host) or typed in by the host (public at once). */
 import type { z } from 'astro/zod'
-import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm'
+import { asc, count, desc, eq, sql } from 'drizzle-orm'
 
 import type { TestimonialDTO, voiceFields } from '@features/testimonials/validation'
 import { db } from '@server/db/client'
 import { nowIso, testimonials } from '@server/db/schema'
-
-const visible = isNull(testimonials.deleted)
 
 /**
  * Published voices in curated order, newest first, as the public pages show them; null
@@ -18,7 +16,7 @@ export const readPublishedTestimonials = (): TestimonialDTO[] | null => {
     return db()
       .select({ quote: testimonials.quote, author_name: testimonials.author_name, role: testimonials.role })
       .from(testimonials)
-      .where(and(visible, eq(testimonials.is_published, true)))
+      .where(eq(testimonials.is_published, true))
       .orderBy(asc(testimonials.sort_order), desc(sql`coalesce(${testimonials.published_at}, ${testimonials.created_at})`))
       .limit(200)
       .all()
@@ -31,16 +29,10 @@ export const readPublishedTestimonials = (): TestimonialDTO[] | null => {
 }
 
 /** Every voice for the back office: the waiting ones first, then newest first. */
-export const listTestimonials = () =>
-  db().select().from(testimonials).where(visible).orderBy(asc(testimonials.is_published), desc(testimonials.created_at)).all()
+export const listTestimonials = () => db().select().from(testimonials).orderBy(asc(testimonials.is_published), desc(testimonials.created_at)).all()
 
 /** Voices waiting for the host. */
-export const countWaitingTestimonials = (): number =>
-  db()
-    .select({ n: count() })
-    .from(testimonials)
-    .where(and(visible, eq(testimonials.is_published, false)))
-    .get()?.n ?? 0
+export const countWaitingTestimonials = (): number => db().select({ n: count() }).from(testimonials).where(eq(testimonials.is_published, false)).get()?.n ?? 0
 
 /** A voice as the host's form (`voiceFields`) gives it; the visitor's form is mapped onto it. */
 export type VoiceInput = z.output<typeof voiceFields>

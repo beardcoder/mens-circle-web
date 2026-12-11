@@ -3,7 +3,7 @@
  * The evenings: reads (each with the seats its registrations hold, counted in the same
  * query; admin and public pages share them), the public reads, and the host's writes.
  */
-import { and, asc, desc, eq, getTableColumns, gte, isNull, lt, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, gte, lt, type SQL } from 'drizzle-orm'
 
 import { type EventRecord, eventFromRow, type PublicEvents, toPublicEvent } from '@features/events/event'
 import { eventFormValues, type EventInput } from '@features/events/validation'
@@ -28,9 +28,7 @@ const select = () =>
     .from(events)
 
 const findOne = (where: SQL | undefined): EventRecord | null => {
-  const row = select()
-    .where(and(isNull(events.deleted), where))
-    .get()
+  const row = select().where(where).get()
 
   return row ? eventFromRow(row) : null
 }
@@ -42,7 +40,6 @@ export const listEvents = (filter: EventFilter = {}): EventRecord[] =>
   select()
     .where(
       and(
-        isNull(events.deleted),
         filter.from ? gte(events.event_date, filter.from) : undefined,
         filter.before ? lt(events.event_date, filter.before) : undefined,
         filter.published === undefined ? undefined : eq(events.is_published, filter.published),
@@ -121,7 +118,7 @@ const slugify = (value: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
 
-/** "maennerkreis-2026-11-12", with a counter when that is taken (by any row, deleted ones included). */
+/** "maennerkreis-2026-11-12", with a counter when that is taken. */
 const freeSlug = (title: string, day: string): string => {
   const base = `${slugify(title) || 'termin'}-${day}`
   const taken = (slug: string) => !!db().select({ id: events.id }).from(events).where(eq(events.slug, slug)).get()

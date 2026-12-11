@@ -1,5 +1,5 @@
 /** The people behind the registrations: one row per address, with the evenings they held a seat on. */
-import { and, count, eq, isNull, like, max, ne, notInArray, or, sql } from 'drizzle-orm'
+import { and, count, eq, like, max, ne, notInArray, or, sql } from 'drizzle-orm'
 
 import type { Person } from '@features/participants/validation'
 import { db } from '@server/db/client'
@@ -20,7 +20,7 @@ const select = () =>
     })
     .from(participants)
     .leftJoin(registrations, and(eq(registrations.participant_id, participants.id), seatHeld))
-    .leftJoin(events, and(eq(events.id, registrations.event_id), isNull(events.deleted)))
+    .leftJoin(events, eq(events.id, registrations.event_id))
     .groupBy(participants.id)
 
 /** Everyone, by name; `search` matches name, address or phone. */

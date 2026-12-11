@@ -6,7 +6,7 @@
  * it (by the signed link in every participant mail, or by the host), the reminders and
  * the retention. A mail that fails is logged and never undoes the seat.
  */
-import { and, desc, eq, getTableColumns, inArray, isNull, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, lt, sql } from 'drizzle-orm'
 
 import { type EventRecord, eventFromRow } from '@features/events/event'
 import { findEvent, listEvents } from '@features/events/server'
@@ -20,8 +20,6 @@ import { byName, events, nowIso, participants, registrations, seatHeld } from '@
 import { adminNotification, eventReminder, registrationConfirmation } from '@server/mail'
 import { deliver } from '@server/mailer'
 import { Refusal } from '@server/refusal'
-
-const visible = isNull(registrations.deleted)
 
 const columns = {
   id: registrations.id,
@@ -42,15 +40,12 @@ const columns = {
 
 const select = () => db().select(columns).from(registrations).innerJoin(participants, eq(participants.id, registrations.participant_id))
 
-export const findRegistration = (id: string): RegistrationRecord | null =>
-  select()
-    .where(and(visible, eq(registrations.id, id)))
-    .get() ?? null
+export const findRegistration = (id: string): RegistrationRecord | null => select().where(eq(registrations.id, id)).get() ?? null
 
 /** Everyone on an evening's list: seats first, then by name. */
 export const listRegistrations = (eventId: string): RegistrationRecord[] =>
   select()
-    .where(and(visible, eq(registrations.event_id, eventId)))
+    .where(eq(registrations.event_id, eventId))
     .orderBy(desc(eq(registrations.status, 'registered')), byName(participants.first_name), byName(participants.last_name))
     .all()
 
@@ -67,8 +62,8 @@ export const listRegistrationsOfParticipant = (participantId: string): Array<{ r
     .select({ registration: columns, event: getTableColumns(events) })
     .from(registrations)
     .innerJoin(participants, eq(participants.id, registrations.participant_id))
-    .innerJoin(events, and(eq(events.id, registrations.event_id), isNull(events.deleted)))
-    .where(and(visible, eq(registrations.participant_id, participantId)))
+    .innerJoin(events, eq(events.id, registrations.event_id))
+    .where(eq(registrations.participant_id, participantId))
     .orderBy(desc(events.event_date))
     .all()
     .map(({ registration, event }) => ({ registration, event: eventFromRow(event) }))
@@ -153,13 +148,13 @@ const takeSeat = (event: EventRecord, typed: Person, overbook: boolean): Seat =>
       if (!current) return { ok: false, reason: 'full' }
 
       const existing = tx
-        .select({ id: registrations.id, status: registrations.status, deleted: registrations.deleted })
+        .select({ status: registrations.status })
         .from(registrations)
         .innerJoin(participants, eq(participants.id, registrations.participant_id))
         .where(and(eq(participants.email, person.email), eq(registrations.event_id, event.id)))
         .get()
 
-      if (existing && !existing.deleted && holdsASeat(existing.status)) return { ok: false, reason: 'duplicate' }
+      if (existing && holdsASeat(existing.status)) return { ok: false, reason: 'duplicate' }
 
       if (current.is_full && !overbook) return { ok: false, reason: 'full' }
 
@@ -179,7 +174,6 @@ const takeSeat = (event: EventRecord, typed: Person, overbook: boolean): Seat =>
         cancelled_at: null,
         confirmation_sent_at: null,
         reminder_sent_at: null,
-        deleted: null,
       } as const
       const { id } = tx
         .insert(registrations)
