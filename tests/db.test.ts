@@ -50,6 +50,7 @@ test('rows the first back office only marked deleted go for good, and whoever is
   const { client, database, rest } = databaseAt('0001_retire-legacy-statuses')
 
   client.run(`
+    create index idx_testimonials_public_order on testimonials (is_published, sort_order, created_at desc) where testimonials.deleted is null;
     insert into events (id, title, slug, event_date, deleted, created_at, updated_at) values
       ('e1', 'Männerkreis', 'a', '2099-01-01', null, '2026-01-01', '2026-01-01'),
       ('e2', 'Männerkreis', 'b', '2099-02-01', '2026-01-02', '2026-01-01', '2026-01-01');
