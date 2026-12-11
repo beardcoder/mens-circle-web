@@ -46,12 +46,6 @@ export function loadConfig(source: Env = process.env) {
      * No fallback: without it nobody can sign in.
      */
     ADMIN_PASSWORD: env('ADMIN_PASSWORD', ''),
-    /** SMTP for every mail the site sends (server/mailer.ts); without a host nothing leaves. */
-    SMTP_HOST: env('EMAIL_SMTP_HOST', ''),
-    SMTP_PORT: envInt('EMAIL_SMTP_PORT', 587),
-    SMTP_USER: env('EMAIL_SMTP_USER', ''),
-    SMTP_PASS: env('EMAIL_SMTP_PASS', ''),
-    SMTP_FROM: env('EMAIL_SMTP_FROM', 'Männerkreis Niederbayern <hallo@mens-circle.de>'),
     /** Days after an event until its registrations are deleted (scheduler.ts); at most what /datenschutz names. */
     RETENTION_DAYS: Math.min(DEFAULT_RETENTION_DAYS, Math.max(1, envInt('RETENTION_DAYS', DEFAULT_RETENTION_DAYS))),
     /** `cloudflare` or `none` (default): whose header names the visitor's IP (ratelimit.ts). */
@@ -65,6 +59,8 @@ export function loadConfig(source: Env = process.env) {
     LISTMONK_API_USER: env('LISTMONK_API_USER', ''),
     LISTMONK_API_TOKEN: env('LISTMONK_API_TOKEN', ''),
     LISTMONK_LIST_IDS: parseIntList(env('LISTMONK_LIST_IDS', '')),
+    /** The transactional template every mail of the site goes through (`listmonk-templates/tx-site-mail.html`, server/mailer.ts). */
+    LISTMONK_TX_TEMPLATE_ID: envInt('LISTMONK_TX_TEMPLATE_ID', 0),
   }
 }
 
@@ -73,10 +69,12 @@ export type Config = ReturnType<typeof loadConfig>
 /** The app's configuration, from `process.env`; fields may be reassigned in tests. */
 export const config: Config = loadConfig()
 
-export const smtpConfigured = (): boolean => config.SMTP_HOST.length > 0
+const listmonkApiConfigured = (): boolean => config.LISTMONK_URL.length > 0 && config.LISTMONK_API_USER.length > 0 && config.LISTMONK_API_TOKEN.length > 0
+
+/** The site's mails leave through listmonk's transactional API; without its template nothing is sent. */
+export const mailConfigured = (): boolean => listmonkApiConfigured() && config.LISTMONK_TX_TEMPLATE_ID > 0
 
 /** Cancel links are signed only with a secret of at least 32 characters; without one the mails say "write to us". */
 export const cancelLinksConfigured = (): boolean => config.CANCEL_LINK_SECRET.length >= 32
 
-export const listmonkConfigured = (): boolean =>
-  config.LISTMONK_URL.length > 0 && config.LISTMONK_API_USER.length > 0 && config.LISTMONK_API_TOKEN.length > 0 && config.LISTMONK_LIST_IDS.length > 0
+export const listmonkConfigured = (): boolean => listmonkApiConfigured() && config.LISTMONK_LIST_IDS.length > 0

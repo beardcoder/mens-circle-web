@@ -60,7 +60,7 @@ export default defineConfig({
   adapter: bun({ mode: 'standalone', bodySizeLimit: 1_048_576 }),
   vite: {
     plugins: [tailwindcss()],
-    ssr: { noExternal: process.argv.includes('build') || undefined, external: ['sharp', 'pdfkit', 'nodemailer'] },
+    ssr: { noExternal: process.argv.includes('build') || undefined, external: ['sharp', 'pdfkit'] },
     css: {
       transformer: 'lightningcss',
     },

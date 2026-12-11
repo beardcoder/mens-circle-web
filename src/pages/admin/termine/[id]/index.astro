@@ -1,7 +1,7 @@
 ---
 import { actions } from 'astro:actions'
 
-import { smtpConfigured } from '@server/config'
+import { mailConfigured } from '@server/config'
 import { findEvent } from '@features/events/server'
 import { listMessages } from '@features/messages/server'
 import { holdsASeat } from '@features/registrations/registration'
@@ -154,7 +154,7 @@ const heading = 'font-display text-xl font-extrabold text-fg'
         <h2 id="message-title" class={heading}>
           Nachricht an alle Angemeldeten
         </h2>
-        {!smtpConfigured() && <p class="mt-3 text-base font-bold text-danger">Ohne SMTP-Server geht keine Nachricht raus.</p>}
+        {!mailConfigured() && <p class="mt-3 text-base font-bold text-danger">Ohne listmonk geht keine Nachricht raus.</p>}
         <form method="post" action={actions.message.send} class="mt-4 grid gap-4">
           <input type="hidden" name="event" value={event.id} />
           <Field for="message-subject" label="Betreff">

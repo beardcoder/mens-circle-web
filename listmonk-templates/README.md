@@ -1,14 +1,19 @@
 # Mail templates
 
-listmonk runs outside this repo and keeps only the newsletter now; its campaign template
-is versioned here (`campaign-mens-circle.html`). Edit it here, then paste it into listmonk
+listmonk runs outside this repo and sends every mail: the newsletter and the site's
+own. Its templates are versioned here. Edit them here, then paste them into listmonk
 (Campaigns → Templates).
 
-The participant mails (confirmation, reminder) and the admin's note of a registration
-leave the site itself, over SMTP (`src/server/mailer.ts`): their HTML is in
-`src/lib/server/mail/` (TypeScript functions, one per mail, built from the former
-listmonk templates) and their payload in `src/lib/server/mail/index.ts`. The rules
-below apply to both.
+| File                       | listmonk type | Environment variable      |
+| -------------------------- | ------------- | ------------------------- |
+| `campaign-mens-circle.html` | campaign      |                           |
+| `tx-site-mail.html`         | transactional | `LISTMONK_TX_TEMPLATE_ID` |
+
+The site renders its mails itself (confirmation, reminder, the host's messages, the
+admin's note of a registration): their HTML is in `src/server/mail/` (one function per
+mail). `src/server/mailer.ts` hands each one to `POST /api/tx` in `external` mode, so
+participants never become listmonk subscribers; `tx-site-mail.html` only passes the
+HTML through. This needs listmonk 6.1 or later. The rules below apply to both.
 
 Colours come from `src/lib/shared/brand.ts` (the `--p-*` primitives of `theme.css` by
 name, plus the mail-only footer rule); `tests/brand.test.ts` fails when a template here

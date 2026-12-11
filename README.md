@@ -4,7 +4,7 @@ Website for the Männerkreis. Astro 7 on the Bun runtime with its own back offic
 (`/admin`): events, registrations, people and voices live in one SQLite file
 (drizzle-orm on `bun:sqlite`, reads and writes per type in `src/features/<type>/server.ts`,
 migrations in `drizzle/`), the admin is server-rendered Astro pages whose forms post to
-Astro Actions (`src/actions/`, one file per type), built from the site's own components, and the site sends its mails itself over SMTP (confirmation, reminder, the
+Astro Actions (`src/actions/`, one file per type), built from the site's own components, and the site renders its mails itself and sends them through listmonk (confirmation, reminder, the
 host's messages to an evening). The newsletter list lives in an external listmonk. One
 Bun process serves everything through `@igloczek/astro-bun-adapter` on Bun's native HTTP
 server (`server.ts`); one Docker image, deployed with Coolify.
@@ -13,7 +13,7 @@ server (`server.ts`); one Docker image, deployed with Coolify.
 
 ```bash
 bun install
-cp .env.example .env   # ADMIN_PASSWORD, CANCEL_LINK_SECRET; SMTP and listmonk if you want mails
+cp .env.example .env   # ADMIN_PASSWORD, CANCEL_LINK_SECRET; listmonk if you want mails
 bun run dev            # http://localhost:4321, back office at /admin
 ```
 
@@ -45,9 +45,9 @@ The database is `./data/mens-circle.db` (`DATABASE_PATH`), created on first use.
 | `ADMIN_PASSWORD`                                          | the back office's password, ≥ 12 characters (or a Bun hash) |
 | `DATABASE_PATH`                                           | the SQLite file; `/data/mens-circle.db` in the image        |
 | `CANCEL_LINK_SECRET`                                      | ≥ 32 random characters; signs the cancel links              |
-| `EMAIL_SMTP_HOST`, `_PORT`, `_USER`, `_PASS`, `_FROM`     | SMTP for every mail the site sends                          |
 | `MAIL_ADMIN_ADDRESS`, `MAIL_CONTACT_ADDRESS`              | who hears of registrations; the address mails name          |
-| `LISTMONK_URL`, `LISTMONK_API_USER`, `LISTMONK_API_TOKEN` | listmonk API (URL without `/api`), newsletter only          |
+| `LISTMONK_URL`, `LISTMONK_API_USER`, `LISTMONK_API_TOKEN` | listmonk API (URL without `/api`), newsletter and mails     |
+| `LISTMONK_TX_TEMPLATE_ID`                                 | id of `listmonk-templates/tx-site-mail.html` in listmonk    |
 | `LISTMONK_LIST_IDS`                                       | numeric newsletter list IDs, comma-separated                |
 | `PUBLIC_UMAMI_ID`, `PUBLIC_UMAMI_ENDPOINT`                | analytics at build time; none unless both are set           |
 
@@ -90,9 +90,9 @@ WAL files keep one owner.
 - Route cache: Astro's `memoryCache()` (path-keyed, 64 entries), 5 minutes + 5 minutes
   stale-while-revalidate, purged by every sign-up and every write in the back office
 - Default `Cache-Control` and the CSRF origin check: `src/middleware.ts`, `src/lib/cache-policy.ts`
-- Participant mails: `src/server/mail/`, sent over SMTP (`src/server/mailer.ts`)
+- Participant mails: `src/server/mail/`, sent through listmonk's `/api/tx` (`src/server/mailer.ts`)
 - Design rules: `CLAUDE.md` ("Design")
 - Live seats: `/api/public/events/<slug>` (no address details, no participant data, `no-store` on errors)
 - Legal pages: `src/pages/impressum.astro`, `src/pages/datenschutz.astro` (prerendered)
 - Site settings, navigation: `src/data/site.json`, `src/data/navigation.json`
-- Newsletter: listmonk admin; its campaign template is in `listmonk-templates/`
+- Newsletter: listmonk admin; its templates are in `listmonk-templates/`

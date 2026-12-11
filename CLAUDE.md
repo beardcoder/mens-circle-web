@@ -1,8 +1,8 @@
 # CLAUDE.md
 
 Website and back office for the Männerkreis. Astro 7 (SSR on Bun), Tailwind CSS v4,
-SQLite through drizzle-orm, Astro Actions for every write, newsletter in an external
-listmonk. Code, comments and docs are English; user-facing content is German. Commits
+SQLite through drizzle-orm, Astro Actions for every write, newsletter and mail delivery
+in an external listmonk. Code, comments and docs are English; user-facing content is German. Commits
 follow Conventional Commits (`fix(seo): …`).
 
 ## Commands
@@ -54,7 +54,7 @@ components, layouts, `lib` and pure feature files away from `@server/*`, any
 **Runtime.** One Bun process (`server.ts`, `@igloczek/astro-bun-adapter`, bundled, dev
 dependency). No compression in the app (Coolify proxy and Cloudflare do it). Docker
 image `oven/bun:1.4-slim`, port 8090, SQLite on `/data`, runs as `bun`; it keeps `dist/`,
-`drizzle/`, `src/assets/mail` and the production deps (pdfkit, nodemailer stay
+`drizzle/`, `src/assets/mail` and the production deps (pdfkit stays
 external). `/health` answers 503 when the database does not. Retired URLs redirect in
 `astro.config.mjs`; `trailingSlash: 'never'`. More than one replica is not supported
 (in-process rate limit, scheduler, SQLite).
@@ -108,12 +108,14 @@ SSR pages never use `<Image />`; prerendered ones use it from `astro:assets` dir
 retention once a Berlin day from 03:00 (`RETENTION_DAYS` ≤ `DEFAULT_RETENTION_DAYS`,
 which `/datenschutz` prints; change both together). No `Bun.cron`.
 
-**Email.** SMTP via nodemailer (`EMAIL_SMTP_*`; without a host nothing is sent). One
+**Email.** Rendered here, sent through listmonk's `/api/tx` in `external` mode
+(`server/mailer.ts`, one pass-through template, `LISTMONK_TX_TEMPLATE_ID`; without it nothing
+is sent; participants never become subscribers). One
 function per mail in `server/mail/`, the shared frame in `mail/frame.ts`. A failed mail
 is logged and never fails the sign-up. Participant mails carry the signed cancel link.
 Mail colours come from `lib/brand/palette.ts` (held equal to the CSS primitives by
-`tests/brand.test.ts`); the brand name only from `src/data/site.json`. listmonk keeps
-only the newsletter; its template lives in `listmonk-templates/`.
+`tests/brand.test.ts`); the brand name only from `src/data/site.json`. listmonk's
+templates live in `listmonk-templates/`.
 
 **Generated files.** Favicons, app icons, JSON-LD logo and mail marks come from
 `src/lib/brand/logo.ts` (`brand:logo`); never hand-edit them. `public/images/og-*.png`
