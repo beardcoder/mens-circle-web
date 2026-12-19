@@ -1,7 +1,7 @@
+import type { PropsWithChildren } from '@kitajs/html'
 import site from '@data/site.json'
 import { assets } from '@lib/assets'
 import { formAction } from '@lib/form-action'
-import type { WithChildren } from '@lib/jsx'
 
 import Container from '@components/shared/Container'
 
@@ -12,7 +12,7 @@ import { bootScript, fontScript } from '../scripts/inline'
  * with the sections (from `md`), on phones the same sections as a bar at the thumb,
  * and the note of the last write. Never indexed, never cached, no script of its own.
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   title: string
   current?: 'uebersicht' | 'termine' | 'teilnehmer' | 'stimmen'
   /** The way back, above the title. */
@@ -41,18 +41,18 @@ export default function AdminLayout({ title, current, back, bare = false, note, 
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-        <title>{`${title} – Verwaltung`}</title>
+        <title safe>{`${title} – Verwaltung`}</title>
         <meta name="robots" content="noindex, nofollow" />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content={site.themeColor} />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content={site.themeColorDark} />
         <meta name="color-scheme" content="light dark" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <script set:html={bootScript} />
+        <script>{bootScript}</script>
         {fonts.map((href) => (
           <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="" />
         ))}
         <link rel="stylesheet" href={stylesheet} />
-        <script set:html={fontScript} />
+        <script>{fontScript}</script>
       </head>
       <body>
         <header class="border-b-2 border-line-bold bg-ground">

@@ -1,11 +1,11 @@
 /**
- * `GET /event/<slug>/flyer.pdf`: the evening's A4 flyer (features/events/flyer.ts),
+ * `GET /event/<slug>/flyer.pdf`: the evening's A4 flyer (server/flyer.ts),
  * shown inline. It carries the venue's full address, which the event page shows too.
  */
 import { readFileSync } from 'node:fs'
 
-import { type FlyerFonts, renderFlyer } from '@features/events/flyer'
-import { readPublishedEvent } from '@features/events/server'
+import { readPublishedEvent } from '@server/db/queries'
+import { type FlyerFonts, renderFlyer } from '@server/flyer'
 
 import { endpoint } from '../http/route'
 

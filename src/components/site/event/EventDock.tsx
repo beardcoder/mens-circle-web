@@ -1,4 +1,4 @@
-import type { EventDTO } from '@features/events/event'
+import type { EventDTO } from '@lib/event'
 import { eventDay } from '@lib/time'
 import { accentLastWord } from '@lib/words'
 

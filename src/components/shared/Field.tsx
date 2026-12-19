@@ -1,4 +1,4 @@
-import type { WithChildren } from '@lib/jsx'
+import type { PropsWithChildren } from '@kitajs/html'
 import { fieldError, fieldHint, fieldLabel } from '@lib/ui'
 
 /**
@@ -6,7 +6,7 @@ import { fieldError, fieldHint, fieldLabel } from '@lib/ui'
  * error line that lib/form.ts writes (`<form id>-<name>-error`). The same family
  * on every form.
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   /** The control's id. */
   for: string
   label: string

@@ -8,7 +8,7 @@ import PDFDocument from 'pdfkit'
 
 import site from '@data/site.json'
 import { BRAND, MAIL } from '@lib/brand/palette'
-import type { EventDTO } from '@features/events/event'
+import type { EventDTO } from '@lib/event'
 import {
   atSeat,
   figure,

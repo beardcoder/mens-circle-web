@@ -1,9 +1,8 @@
-import type { RegistrationRecord } from '@features/registrations/registration'
+import type { RegistrationRecord } from '@lib/registration'
 import { phoneLinks } from '@lib/format'
 import { formAction } from '@lib/form-action'
-import { cx } from '@lib/jsx'
 import { formatInstant } from '@lib/time'
-import { button, control, link } from '@lib/ui'
+import { button, control, cx, link } from '@lib/ui'
 
 /**
  * One person on an evening's list: the name as the row, and behind it (a native
@@ -38,10 +37,14 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
       <details class="group/person">
         <summary class="flex min-h-14 list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
           <span class="min-w-0">
-            <span class={cx('block text-md font-bold wrap-anywhere', seated ? 'text-fg' : 'text-fg-muted line-through')}>
+            <span safe class={cx('block text-md font-bold wrap-anywhere', seated ? 'text-fg' : 'text-fg-muted line-through')}>
               {r.first_name} {r.last_name}
             </span>
-            {(state || r.note) && <span class="block text-sm text-fg-muted">{[state, r.note].filter(Boolean).join(' · ')}</span>}
+            {(state || r.note) && (
+              <span safe class="block text-sm text-fg-muted">
+                {[state, r.note].filter(Boolean).join(' · ')}
+              </span>
+            )}
           </span>
           <span
             aria-hidden="true"
@@ -71,12 +74,12 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
           <dl class="grid gap-1 text-base text-fg-soft">
             <div class="wrap-anywhere">
               <dt class="sr-only">E-Mail</dt>
-              <dd>{r.email}</dd>
+              <dd safe>{r.email}</dd>
             </div>
             {r.phone && (
               <div>
                 <dt class="sr-only">Telefon</dt>
-                <dd>{r.phone}</dd>
+                <dd safe>{r.phone}</dd>
               </div>
             )}
             <div>

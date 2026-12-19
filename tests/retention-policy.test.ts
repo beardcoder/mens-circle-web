@@ -12,7 +12,7 @@ const text = (path: string) =>
 test('the privacy policy names the retention the job applies', () => {
   const policy = text('../src/routes/datenschutz.tsx')
 
-  expect(policy).toMatch(/import \{\s*DEFAULT_RETENTION_DAYS as DAYS\s*\} from ['"]@features\/registrations\/registration['"]/)
+  expect(policy).toMatch(/import \{\s*DEFAULT_RETENTION_DAYS as DAYS\s*\} from ['"]@lib\/registration['"]/)
   expect(policy).toContain('{DAYS} Tage nach dem Termin')
   // No hard-coded period that could drift from the constant.
   expect(policy).not.toMatch(/\b\d+ Tage nach dem Termin/)

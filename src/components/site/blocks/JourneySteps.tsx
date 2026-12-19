@@ -1,5 +1,4 @@
-import type { Child } from '@lib/jsx'
-
+import type { Children } from '@kitajs/html'
 import Section from '@components/site/ui/Section'
 
 interface Props {
@@ -7,7 +6,7 @@ interface Props {
   title: string
   subtitle: string
   /** The steps, each a `JourneyStep`. */
-  steps: Child
+  steps: Children
 }
 
 export default function JourneySteps({ anchor, title, subtitle, steps }: Props) {

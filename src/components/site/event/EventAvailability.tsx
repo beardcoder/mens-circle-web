@@ -1,5 +1,5 @@
-import type { PublicEvents } from '@features/events/event'
-import { currentPage } from '@lib/jsx'
+import { currentPage } from '@lib/page'
+import type { PublicEvents } from '@lib/event'
 import { button, label } from '@lib/ui'
 
 /**

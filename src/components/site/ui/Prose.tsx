@@ -1,11 +1,12 @@
-import { cx, raw, type WithChildren } from '@lib/jsx'
+import type { PropsWithChildren } from '@kitajs/html'
+import { cx } from '@lib/ui'
 
 /**
  * Shared typography for inline page content and HTML from the admin: paragraphs, links, lists,
  * subheadings, quotes and tables, on the reading measure. Element styles are
  * descendant variants, for both children and HTML strings.
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   html?: string
   /** `measure` a line of running text (~62 characters); `column` the wider reading column of the legal pages. */
   width?: 'measure' | 'column'
@@ -29,5 +30,5 @@ const PROSE = [
 export default function Prose({ html, width = 'measure', class: className, children }: Props) {
   const classes = cx(WIDTHS[width], PROSE, className)
 
-  return html !== undefined ? <div class={classes} set:html={raw(html)}></div> : <div class={classes}>{children}</div>
+  return <div class={classes}>{html ?? children}</div>
 }

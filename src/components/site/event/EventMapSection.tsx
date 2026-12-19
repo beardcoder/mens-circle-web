@@ -1,7 +1,6 @@
-import type { EventDTO } from '@features/events/event'
+import type { EventDTO } from '@lib/event'
 import { fullAddress } from '@lib/format'
-import { cx } from '@lib/jsx'
-import { link } from '@lib/ui'
+import { cx, link } from '@lib/ui'
 
 import Button from '@components/site/ui/Button'
 import Section from '@components/site/ui/Section'

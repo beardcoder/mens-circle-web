@@ -1,5 +1,5 @@
-import { cx, type WithChildren } from '@lib/jsx'
-
+import type { PropsWithChildren } from '@kitajs/html'
+import { cx } from '@lib/ui'
 import Container from '@components/shared/Container'
 
 /**
@@ -15,7 +15,7 @@ type Ground = 'default' | 'alt' | 'dark'
 type Space = 'default' | 'band' | 'none'
 type Cut = 'up' | 'down'
 
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   id?: string
   ground?: Ground
   /** `default` is a section's space (88 → 144px); `band` the compact space of a band (56 → 80px). */

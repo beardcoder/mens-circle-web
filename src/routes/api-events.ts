@@ -3,9 +3,9 @@
  * seats for the registration form (the page renders the same snapshot first), and
  * `GET /api/public/events/<slug>/ics`, the evening as a calendar file.
  */
-import { toPublicEvent } from '@features/events/event'
-import { buildIcs, calendarEventFrom } from '@features/events/ics'
-import { readPublishedEvent } from '@features/events/server'
+import { toPublicEvent } from '@lib/event'
+import { buildIcs, calendarEventFrom } from '@lib/ics'
+import { readPublishedEvent } from '@server/db/queries'
 
 import { endpoint } from '../http/route'
 

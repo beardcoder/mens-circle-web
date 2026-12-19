@@ -1,5 +1,4 @@
-import { cx } from '@lib/jsx'
-import { rowDisc } from '@lib/ui'
+import { cx, rowDisc } from '@lib/ui'
 
 import Section from '@components/site/ui/Section'
 

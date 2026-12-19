@@ -1,5 +1,4 @@
-import { cx } from '@lib/jsx'
-
+import { cx } from '@lib/ui'
 import { ThemeAuto, ThemeDark, ThemeLight } from '../../icons'
 
 /**

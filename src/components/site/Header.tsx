@@ -1,7 +1,7 @@
+import { currentPage } from '@lib/page'
 import nav from '@data/navigation.json'
 import site from '@data/site.json'
-import { currentPage, cx, raw } from '@lib/jsx'
-import { button } from '@lib/ui'
+import { button, cx } from '@lib/ui'
 
 import Container from '@components/shared/Container'
 import Lockup from '@components/site/brand/Lockup'
@@ -134,7 +134,7 @@ export default function Header({ action, eventTime }: Props) {
       </Container>
 
       <noscript>
-        <style set:html={raw(NOSCRIPT_STYLE)} />
+        <style>{NOSCRIPT_STYLE}</style>
         <nav aria-label="Seitennavigation" class="border-b border-line bg-ground px-gutter py-2 text-fg nav:hidden">
           <ul role="list" class="flex gap-4 overflow-x-auto">
             {links.map((link) => (

@@ -1,6 +1,4 @@
-import type { TestimonialDTO } from '@features/testimonials/validation'
-import { cx } from '@lib/jsx'
-import { link } from '@lib/ui'
+import { cx, link } from '@lib/ui'
 
 import Section from '@components/site/ui/Section'
 
@@ -10,6 +8,13 @@ import Section from '@components/site/ui/Section'
  * is not two thirds empty. While none is published only the
  * link to share one; a failed read says so.
  */
+/** A published voice as the public pages show it. */
+export interface TestimonialDTO {
+  quote: string
+  author: string | null
+  role: string | null
+}
+
 interface Props {
   items: TestimonialDTO[] | null
   anchor: string
@@ -35,12 +40,16 @@ export default function Testimonials({ items, anchor, title, errorText, linkUrl,
               <figure
                 class={cx('border-t-4 border-accent pt-5', single ? 'grid gap-x-grid gap-y-4 lg:grid-cols-12 lg:items-baseline' : 'flex h-full flex-col')}
               >
-                <blockquote class={cx('whitespace-pre-line wrap-anywhere', single ? 'font-display text-quote font-extrabold lg:col-span-9' : 'text-lg')}>
+                <blockquote safe class={cx('whitespace-pre-line wrap-anywhere', single ? 'font-display text-quote font-extrabold lg:col-span-9' : 'text-lg')}>
                   „{item.quote}“
                 </blockquote>
                 <figcaption class={cx('text-base', single ? 'lg:col-span-3' : 'mt-5')}>
-                  <strong>{item.author}</strong>
-                  {item.role && <span class="text-fg-muted">, {item.role}</span>}
+                  <strong safe>{item.author}</strong>
+                  {item.role && (
+                    <span safe class="text-fg-muted">
+                      , {item.role}
+                    </span>
+                  )}
                 </figcaption>
               </figure>
             </li>

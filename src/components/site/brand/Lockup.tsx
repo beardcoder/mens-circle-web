@@ -1,5 +1,5 @@
+import { cx } from '@lib/ui'
 import site from '@data/site.json'
-import { cx } from '@lib/jsx'
 
 /**
  * The word mark: the brand name in Big Shoulders Display 800, nothing beside it

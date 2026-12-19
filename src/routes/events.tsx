@@ -1,8 +1,8 @@
 /** `/event`: every coming evening, the questions around a sign-up and where to read on. */
 import site from '@data/site.json'
-import { readSchedule } from '@features/events/server'
-import { breadcrumbSchema, eventSeriesSchema } from '@features/events/seo'
+import { breadcrumbSchema, eventSeriesSchema } from '@lib/event-seo'
 import { link } from '@lib/ui'
+import { readSchedule } from '@server/db/queries'
 
 import Faq from '@components/site/blocks/Faq'
 import LinkBand from '@components/site/blocks/LinkBand'
@@ -16,7 +16,7 @@ import { page } from '../http/route'
 export default page({
   sitemap: true,
 
-  load(ctx) {
+  view(ctx) {
     const events = readSchedule()
 
     if (events) {
@@ -26,10 +26,7 @@ export default page({
       ctx.headers.set('Cache-Control', 'no-store')
     }
 
-    return { events }
-  },
-
-  view: ({ events }, { site: siteUrl }) => {
+    const siteUrl = ctx.site
     const canonical = new URL('/event', siteUrl).href
 
     return (

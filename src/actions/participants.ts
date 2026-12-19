@@ -1,24 +1,61 @@
-/** People (`participant.*`), for the host. */
-import { deleteParticipant, findParticipant, updateParticipant } from '@features/participants/server'
-import { personFields, toPerson } from '@features/participants/validation'
-import { id } from '@lib/fields'
+/** People (`participant.*`), for the host: one row per address, with the evenings they held a seat on. */
+import { and, eq, ne } from 'drizzle-orm'
+import { z } from 'zod'
+
+import { id, required, text } from '@lib/fields'
+import type { Person } from '@lib/registration'
+import { db } from '@server/db/client'
+import { participants } from '@server/db/schema'
 import { Refusal } from '@server/refusal'
 
 import { byId, gone, host } from './guards'
 
-export const participant = {
-  /** Refused when the address belongs to someone else. */
-  update: host(personFields.extend({ id }), ({ id: personId, ...fields }) => {
-    if (!findParticipant(personId)) throw gone('Diese Person')
+/** A person as the host types them in: seated by hand (`registration.add`) or corrected (`participant.update`). */
+export const personFields = z.object({
+  first_name: required(100, 'Bitte gib den Vornamen an.'),
+  last_name: text(100),
+  email: z
+    .string({ error: 'Bitte prüfe die E-Mail-Adresse.' })
+    .trim()
+    .toLowerCase()
+    .pipe(z.email({ error: 'Bitte prüfe die E-Mail-Adresse.' })),
+  phone: text(50),
+})
 
-    if (!updateParticipant(personId, toPerson(fields))) throw new Refusal('Diese E-Mail-Adresse gehört schon zu einer anderen Person.', 409)
+export const toPerson = (fields: z.output<typeof personFields>): Person => ({
+  firstName: fields.first_name,
+  lastName: fields.last_name,
+  email: fields.email,
+  phone: fields.phone,
+})
+
+export const participant = {
+  /** The host corrects a person's details; refused when the address belongs to someone else. */
+  update: host(personFields.extend({ id }), ({ id: personId, ...fields }) => {
+    const person = toPerson(fields)
+
+    if (!db().select({ id: participants.id }).from(participants).where(eq(participants.id, personId)).get()) throw gone('Diese Person')
+
+    const taken = db()
+      .select({ id: participants.id })
+      .from(participants)
+      .where(and(eq(participants.email, person.email), ne(participants.id, personId)))
+      .get()
+
+    if (taken) throw new Refusal('Diese E-Mail-Adresse gehört schon zu einer anderen Person.', 409)
+
+    db()
+      .update(participants)
+      .set({ first_name: person.firstName, last_name: person.lastName, email: person.email, phone: person.phone })
+      .where(eq(participants.id, personId))
+      .run()
 
     return { to: `/admin/teilnehmer/${personId}`, ok: 'saved' }
   }),
 
-  /** Every detail and every registration of the person, also for coming evenings; nobody is told. */
+  /** Every detail and every registration of the person (the foreign key cascades), also for coming evenings; nobody is told. */
   remove: byId((personId) => {
-    deleteParticipant(personId)
+    db().delete(participants).where(eq(participants.id, personId)).run()
 
     return { to: '/admin/teilnehmer', ok: 'deleted' }
   }),

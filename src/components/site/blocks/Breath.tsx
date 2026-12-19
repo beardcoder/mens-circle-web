@@ -1,5 +1,4 @@
-import type { Child, WithChildren } from '@lib/jsx'
-
+import type { Children, PropsWithChildren } from '@kitajs/html'
 import BreathPacer from '@components/site/brand/BreathPacer'
 import Section from '@components/site/ui/Section'
 
@@ -9,13 +8,13 @@ import Section from '@components/site/ui/Section'
  * text (children) and the points (prop `points`, one `<li>` each), the pacer
  * beside them, and one participant's words about it (prop `quote`, `byline`).
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   anchor: string
   title: string
   note: string
   byline: string
-  points?: Child
-  quote?: Child
+  points?: Children
+  quote?: Children
 }
 
 const curve = '0,90 80,10 200,90 280,10 400,90 480,10 600,90 680,10 800,90 880,10 1000,90'

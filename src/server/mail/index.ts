@@ -4,8 +4,8 @@
  * the same in a few lines.
  */
 import site from '@data/site.json'
-import type { EventRecord } from '@features/events/event'
-import type { Person } from '@features/participants/validation'
+import type { EventRecord } from '@lib/event'
+import type { Person } from '@lib/registration'
 import { fullAddress } from '@lib/format'
 import { formatDateLong, formatDateShort, formatTimeRange } from '@lib/time'
 import { config } from '@server/config'

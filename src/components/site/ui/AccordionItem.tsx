@@ -1,4 +1,4 @@
-import type { WithChildren } from '@lib/jsx'
+import type { PropsWithChildren } from '@kitajs/html'
 
 /**
  * One FAQ item: a native `<details>`, so keyboard and screen readers work as
@@ -6,7 +6,7 @@ import type { WithChildren } from '@lib/jsx'
  * `::details-content` where `interpolate-size` exists (global.css, "FAQ"); elsewhere,
  * and under reduced motion, it toggles at once.
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   question: string
 }
 

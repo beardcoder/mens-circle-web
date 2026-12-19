@@ -1,4 +1,4 @@
-import { DEFAULT_RETENTION_DAYS } from '@features/registrations/registration'
+import { DEFAULT_RETENTION_DAYS } from '@lib/registration'
 import { parseTrustedProxy } from '@server/ratelimit'
 
 type Env = Record<string, string | undefined>
@@ -51,7 +51,7 @@ export function loadConfig(source: Env = process.env) {
     /** `cloudflare` or `none` (default): whose header names the visitor's IP (ratelimit.ts). */
     TRUSTED_PROXY: parseTrustedProxy(env('TRUSTED_PROXY', 'none')),
     /**
-     * Signs the cancel links in participant mails (`cancelUrlFor` in features/registrations/server.ts). No fallback, never
+     * Signs the cancel links in participant mails (`server/cancel-link.ts`). No fallback, never
      * a literal default: this repo is public, so a literal here is a published secret.
      */
     CANCEL_LINK_SECRET: env('CANCEL_LINK_SECRET', ''),

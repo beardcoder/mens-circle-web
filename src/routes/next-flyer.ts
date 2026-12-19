@@ -1,5 +1,5 @@
 /** `GET /flyer.pdf`: the flyer of the next evening, by redirect; 404 while none is planned. */
-import { readSchedule } from '@features/events/server'
+import { readSchedule } from '@server/db/queries'
 
 import { endpoint, redirect } from '../http/route'
 

@@ -1,12 +1,12 @@
+import type { PropsWithChildren } from '@kitajs/html'
 import site from '@data/site.json'
-import type { WithChildren } from '@lib/jsx'
 import { link } from '@lib/ui'
 
 import Section from '@components/site/ui/Section'
 
 type SectionProps = Parameters<typeof Section>[0]
 
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   anchor: string
   title: string
   ground?: SectionProps['ground']

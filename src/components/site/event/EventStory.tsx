@@ -1,5 +1,5 @@
 import site from '@data/site.json'
-import type { EventRecord } from '@features/events/event'
+import type { EventRecord } from '@lib/event'
 import { textToHtml } from '@lib/text'
 import { link } from '@lib/ui'
 

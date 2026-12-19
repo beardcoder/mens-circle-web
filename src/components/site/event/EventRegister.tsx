@@ -1,8 +1,7 @@
-import type { PublicEvent } from '@features/events/event'
-import { freeSeatLabel } from '@features/events/seats'
+import type { PublicEvent } from '@lib/event'
+import { freeSeatLabel } from '@lib/seats'
 import { formAction } from '@lib/form-action'
-import { cx } from '@lib/jsx'
-import { button, control } from '@lib/ui'
+import { button, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
 import SeatBar from '@components/shared/SeatBar'

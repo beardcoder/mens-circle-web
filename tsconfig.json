@@ -8,7 +8,7 @@
     "types": ["bun"],
     // Views are JSX rendered to HTML strings on the server (src/lib/jsx).
     "jsx": "react-jsx",
-    "jsxImportSource": "@lib/jsx",
+    "jsxImportSource": "@kitajs/html",
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -22,7 +22,6 @@
     "baseUrl": ".",
     "paths": {
       "@lib/*": ["src/lib/*"],
-      "@features/*": ["src/features/*"],
       "@server/*": ["src/server/*"],
       "@components/*": ["src/components/*"],
       "@layouts/*": ["src/layouts/*"],

@@ -1,25 +1,42 @@
 /** `/admin/teilnehmer/:id`: one person: how to reach him, his evenings, his details, and deleting him. */
-import { findParticipant } from '@features/participants/server'
-import { holdsASeat } from '@features/registrations/registration'
-import { listRegistrationsOfParticipant } from '@features/registrations/server'
+import { desc, eq, getTableColumns } from 'drizzle-orm'
+
+import { type EventRecord, eventFromRow } from '@lib/event'
 import { phoneLinks } from '@lib/format'
 import { formAction } from '@lib/form-action'
-import { cx } from '@lib/jsx'
+import { holdsASeat, type RegistrationRecord } from '@lib/registration'
 import { formatDateLong } from '@lib/time'
-import { button, control } from '@lib/ui'
+import { button, control, cx } from '@lib/ui'
 import { backOfficeNote, formState } from '@server/back-office'
+import { db } from '@server/db/client'
+import { registrationColumns } from '@server/db/queries'
+import { events, participants, registrations } from '@server/db/schema'
 
 import Field from '@components/shared/Field'
 import AdminLayout from '@layouts/AdminLayout'
 
 import { page, redirect } from '../../http/route'
 
+const findParticipant = (id: string) => db().select().from(participants).where(eq(participants.id, id)).get() ?? null
+
+/** A person's registrations with their evenings, newest evening first (seat counts are not read here). */
+const listRegistrationsOfParticipant = (participantId: string): Array<{ registration: RegistrationRecord; event: EventRecord }> =>
+  db()
+    .select({ registration: registrationColumns, event: getTableColumns(events) })
+    .from(registrations)
+    .innerJoin(participants, eq(participants.id, registrations.participant_id))
+    .innerJoin(events, eq(events.id, registrations.event_id))
+    .where(eq(registrations.participant_id, participantId))
+    .orderBy(desc(events.event_date))
+    .all()
+    .map(({ registration, event }) => ({ registration, event: eventFromRow(event) }))
+
 const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 text-base font-bold text-fg hover:bg-fg hover:text-surface'
 
 export default page({
   actions: ['participant.update', 'participant.remove', 'session.signOut'],
 
-  load(ctx) {
+  view(ctx) {
     const person = findParticipant(ctx.params.id ?? '')
 
     if (!person) return redirect('/admin/teilnehmer')
@@ -32,19 +49,11 @@ export default page({
       email: person.email,
       phone: person.phone,
     }))
+    const { values } = form
     const errors: Record<string, string> = refused?.status === 409 ? { email: refused.error } : form.errors
+    const evenings = listRegistrationsOfParticipant(person.id)
+    const phone = phoneLinks(person.phone)
 
-    return {
-      note: backOfficeNote(ctx),
-      person,
-      values: form.values,
-      errors,
-      evenings: listRegistrationsOfParticipant(person.id),
-      phone: phoneLinks(person.phone),
-    }
-  },
-
-  view: ({ note, person, values, errors, evenings, phone }) => {
     const input = (name: string) => ({
       id: `person-${name}`,
       name,
@@ -59,9 +68,9 @@ export default page({
         title={`${person.first_name} ${person.last_name}`}
         current="teilnehmer"
         back={{ href: '/admin/teilnehmer', label: 'Teilnehmer' }}
-        note={note}
+        note={backOfficeNote(ctx)}
       >
-        <h1 class="text-sub wrap-anywhere text-fg">
+        <h1 safe class="text-sub wrap-anywhere text-fg">
           {person.first_name} {person.last_name}
         </h1>
         <div class="mt-4 flex flex-wrap gap-2">
@@ -90,7 +99,7 @@ export default page({
                 <li class="border-b border-line-strong">
                   <a href={`/admin/termine/${event.id}`} class="grid min-h-14 content-center py-3">
                     <span class="text-md font-bold text-fg">{formatDateLong(event.event_date)}</span>
-                    <span class="text-sm text-fg-muted">
+                    <span safe class="text-sm text-fg-muted">
                       {[event.title, holdsASeat(registration.status) ? 'angemeldet' : 'abgesagt', registration.note].filter(Boolean).join(' · ')}
                     </span>
                   </a>

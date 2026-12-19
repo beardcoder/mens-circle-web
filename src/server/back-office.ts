@@ -3,7 +3,7 @@
  * write (`?ok=`) or a refused action (`backOfficeNote`, shown by `AdminLayout`), and a
  * refused form read back into its fields (`formState`). Who may reach it is checked by
  * the server's door (`http/app.ts`, `signedIn`) and by `host()` in `actions/guards.ts`;
- * the form rules themselves are in `features/<type>/validation.ts`.
+ * the form rules themselves sit in each action (`src/actions/<type>.ts`).
  */
 import type { ActionName } from '../actions'
 import type { Posted, RequestContext } from '../http/route'

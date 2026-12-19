@@ -1,5 +1,4 @@
-import type { WithChildren } from '@lib/jsx'
-
+import type { PropsWithChildren } from '@kitajs/html'
 import Section from '@components/site/ui/Section'
 
 /**
@@ -7,7 +6,7 @@ import Section from '@components/site/ui/Section'
  * one row per thing, struck with an ember stroke, the reason beside it. The rows
  * step in and out from the left edge (`NotRequiredItem`), the land's broken edge.
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   anchor: string
   title: string
 }

@@ -1,5 +1,5 @@
 /** `/warum-ich-den-maennerkreis-leite`: the host in his own words, why he started the circle and how he leads it. */
-import { breadcrumbSchema } from '@features/events/seo'
+import { breadcrumbSchema } from '@lib/event-seo'
 import { assetUrl } from '@lib/assets'
 import { canonicalUrl } from '@lib/canonical'
 
@@ -20,8 +20,9 @@ const modifiedTime = '2026-12-03'
 export default page({
   sitemap: true,
 
-  view: (_, { url, site: siteUrl }) => {
-    const canonical = canonicalUrl(siteUrl, url.pathname)
+  view(ctx) {
+    const siteUrl = ctx.site
+    const canonical = canonicalUrl(siteUrl, ctx.url.pathname)
 
     // Pre-sized files with a written `srcset` (no build-time image pipeline).
     const photo = (width: number): string => assetUrl(`images/markus-sommer-${width}.avif`)

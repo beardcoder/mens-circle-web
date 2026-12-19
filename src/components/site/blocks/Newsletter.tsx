@@ -1,5 +1,4 @@
-import { cx } from '@lib/jsx'
-import { link } from '@lib/ui'
+import { cx, link } from '@lib/ui'
 
 import Container from '@components/shared/Container'
 import FireCircle from '@components/site/brand/FireCircle'

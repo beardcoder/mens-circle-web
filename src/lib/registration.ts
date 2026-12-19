@@ -2,10 +2,17 @@
  * A registration as the back office shows it and when it holds a seat, when a reminder
  * is due, and how long the data stays. Pure, so components and prerendered pages may share it.
  */
-import type { Person } from '@features/participants/validation'
 import { addDays, berlinClock, eventDay, parseClockTime } from '@lib/time'
 
 export type RegistrationStatus = 'registered' | 'cancelled'
+
+/** A person as the forms, the seat and the mails take them. */
+export interface Person {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+}
 
 /** Whether a registration still holds its seat (`seatHeld` in `server/db/schema.ts` in SQL). */
 export const holdsASeat = (status: string): boolean => status === 'registered'

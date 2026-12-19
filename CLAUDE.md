@@ -1,9 +1,9 @@
 # CLAUDE.md
 
 Website and back office for the Männerkreis. Bun only: `Bun.serve` with a small kernel of
-its own (`src/http`), views in JSX rendered to HTML strings on the server (own runtime,
-escapes by default), Tailwind CSS v4, SQLite through drizzle-orm, every write a form
-action, newsletter and mail delivery in an external listmonk. Code, comments and docs are
+its own (`src/http`), views in JSX rendered to HTML strings on the server
+(`@kitajs/html`), Tailwind CSS v4, SQLite through drizzle-orm, every write a form action,
+newsletter and mail delivery in an external listmonk. Code, comments and docs are
 English; user-facing content is German. Commits follow Conventional Commits (`fix(seo): …`).
 
 ## Commands
@@ -34,27 +34,29 @@ src/app.ts              the route table, retired URLs, the site (assets, CSP, an
 src/http/               the kernel: app (preflight, admin door, page/endpoint dispatch, form posts),
                         route (page(), endpoint()), cache (public route cache), security (CSP,
                         headers, origin check), static (public/ + dist/assets), forms, cookies
-src/routes/             one module per URL: load (reads, the view model) + view (JSX) + actions,
-                        or an endpoint. No queries, no rules
-src/actions/            every write, one file per type, merged in index.ts; guards.ts: host() / visitor()
-src/features/<type>/    validation.ts (Zod, pure), pure views/types, server.ts (drizzle reads + writes)
-src/server/             db (client, schema), auth (password, sessions), back-office (?ok notes, form state),
-                        config, mailer + mail/, ratelimit, refusal, scheduler
+src/routes/             one module per URL: view(ctx) reads (drizzle) and renders, plus the actions
+                        its forms may post; or an endpoint
+src/actions/            every write: one file per type with its Zod schema and the drizzle writes,
+                        merged in index.ts; guards.ts: host() / visitor()
+src/server/             db (client, schema, queries: the reads several routes share), auth, back-office
+                        (?ok notes, form state), cancel-link, config, flyer, mailer + mail/, ratelimit,
+                        refusal, scheduler (reminders, retention)
 src/components/         site/, admin/, shared/: JSX components, render props only; `*.client.ts` beside
                         a component is its browser code, bundled by src/client/site.ts
 src/layouts/            SiteLayout, AdminLayout
-src/lib/                pure code for everyone (jsx runtime, time, format, text, html, fields, ui recipes, brand)
+src/lib/                pure code for everyone (event, registration, seats, ics, event-seo, time, format,
+                        text, html, fields, ui recipes + cx, brand) and the page context (page.ts)
 src/icons/              SVG files, imported as text, wrapped as components in icons/index.ts
 scripts/build.ts        the asset build (Tailwind + Lightning CSS, Bun.build, hashed copies)
 ```
 
-Features: `events` (+ `flyer.ts`, pdfkit), `registrations`, `participants`,
-`testimonials`, `messages`, `newsletter`. Name functions for what they do (`findEvent`,
-`registerForEvent`, `setEventPublished`). ESLint (`no-restricted-imports`) keeps
-components, layouts, `lib`, client code and pure feature files away from `@server/*`,
-`src/http`, `src/actions`, any `features/*/server`, `flyer`, drizzle and Node/Bun modules
-(type imports pass). Aliases: `@server`, `@features`, `@lib`, `@components`, `@layouts`,
-`@data`.
+Types of record: events, registrations, participants, testimonials, messages, newsletter.
+A read lives in the page that shows it; only reads several pages, actions or the scheduler
+share go into `server/db/queries.ts`. A write lives in its action. Name functions for what
+they do (`findEvent`, `readSchedule`, `takeSeat`). ESLint (`no-restricted-imports`) keeps
+components, layouts, `lib` and client code away from `@server/*`, `src/http`,
+`src/actions`, drizzle and Node/Bun modules (type imports pass): pages read and pass
+props. Aliases: `@server`, `@lib`, `@components`, `@layouts`, `@data`.
 
 ## Rules
 
@@ -67,16 +69,20 @@ redirect in `src/app.ts` (301); a trailing slash redirects to the path without o
 More than one replica is not supported (in-process rate limit, scheduler, SQLite,
 route cache).
 
-**Views.** JSX compiles against `src/lib/jsx` (`jsxImportSource`); a view returns an
-`Html` string, synchronously. Text and attribute values are escaped; markup goes in
-only as an element, through `raw()` or `set:html`, and never with a visitor's text.
-`currentPage()` gives the URL being rendered. JSX drops the line break between text
-and an element: write `{' '}` where a space must stay. Classes with `cx()`.
+**Views.** JSX compiles against `@kitajs/html` (`jsxImportSource`) to a string, or a
+promise of one when a child awaits. Children are not escaped (the content is curated,
+markup and JSON-LD go straight in); attribute values are. Text a visitor typed that is
+shown as element content (participant names, addresses, notes, voices, a refused
+form's textarea) carries Kita's `safe` attribute. `currentPage()` (`lib/page.ts`,
+AsyncLocalStorage) gives the URL being rendered, also after an `await`. `true` renders
+an attribute bare and `false` drops it, so an `aria-*` that must read "false" is the
+string. JSX drops the line break between text and an element: write `{' '}` where a
+space must stay. Classes with `cx()` (`lib/ui.ts`).
 
-**Routes.** A page module is `page({ load, view, actions, sitemap })`: `load(ctx)` reads
-(params, query, cookies) and returns the view model or a `Response` (redirect, 404, a
-503 on a failed read); `view(data, { url, site, form })` renders it; `actions` lists the
-writes a form on this page may post. Only listed actions run, and only on a POST to the
+**Routes.** A page module is `page({ view, actions, sitemap })`: `view(ctx)` reads what
+the page shows (params, query, cookies, the database) and returns its JSX, or a
+`Response` (redirect, 404); a failed read sets `ctx.status = 503` and `no-store`.
+`actions` lists the writes a form on this page may post. Only listed actions run, and only on a POST to the
 page (`?_action=<type>.<name>`, `lib/form-action.ts`); the answer is a 303 redirect or
 the page rendered again with `form` (`Posted`: what was typed, the refusal or the
 message), or JSON when the form was sent by script (`Accept: application/json`). An
@@ -92,11 +98,11 @@ plus `HH:MM`; every label, comparison, `.ics` and JSON-LD time comes from `lib/t
 never `getUTC*`. Slugs are set once on creation. Event descriptions are plain text
 (`lib/text.ts`).
 
-**Actions.** Validation only in the Zod schema (`features/<type>/validation.ts`, read
-from the form by `http/forms.ts`), then one feature function. `host()` (`requireHost`
+**Actions.** Validation only in the action's Zod schema (read from the form by
+`http/forms.ts`), then the write in the action itself. `host()` (`requireHost`
 in `actions/guards.ts`): only from a form on a page under `/admin`, with a session;
-redirects with `?ok=<code>` (`server/back-office.ts`; the page's `load` reads the note
-with `backOfficeNote`, `AdminLayout` shows it) and purges the public route cache.
+redirects with `?ok=<code>` (`server/back-office.ts`; the page reads the note with
+`backOfficeNote`, `AdminLayout` shows it) and purges the public route cache.
 `visitor()`: per-IP rate limit (IP from `CF-Connecting-IP` with
 `TRUSTED_PROXY=cloudflare`, else the peer, never `X-Forwarded-For`), honeypot `website`
 answered with a fake success, German messages, never an internal error; a `Refusal` is
@@ -123,7 +129,7 @@ Logs never carry an address.
 **Rendering and caching.** Every page is rendered on request; nothing hydrates. Home,
 `/event`, event pages and the other public pages sit in the route cache (`http/cache.ts`:
 path-keyed, 64 entries, five minutes plus five of stale-while-revalidate, `X-Cache`) only
-when `load` set `ctx.publicCache` after complete reads; every write purges it. A failed
+when the view set `ctx.publicCache` after complete reads; every write purges it. A failed
 read is a 503 with `no-store`; an empty schedule shows "in Planung".
 `lib/cache-policy.ts` sets the default `Cache-Control` (`/admin`, `/anmeldung`
 `private, no-store`, else `public, max-age=0, must-revalidate`); an answer to a POST is

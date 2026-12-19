@@ -1,5 +1,5 @@
 import site from '@data/site.json'
-import type { PublicEvents } from '@features/events/event'
+import type { PublicEvents } from '@lib/event'
 import { link } from '@lib/ui'
 
 import EventSummary from '@components/shared/EventSummary'

@@ -14,6 +14,6 @@ preloads them. The mail
 templates load copies from `src/assets/mail/` (`big-shoulders-display.woff2`,
 `public-sans.woff2`).
 
-The flyer PDF (`features/events/flyer.ts`) embeds static TrueType cuts of the same faces
+The flyer PDF (`src/server/flyer.ts`) embeds static TrueType cuts of the same faces
 from `src/assets/pdf-fonts/`: `display-800.ttf` (Big Shoulders Display 800),
 `text-400.ttf` and `text-700.ttf` (Public Sans 400 and 700).

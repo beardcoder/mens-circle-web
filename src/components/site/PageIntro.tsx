@@ -1,4 +1,4 @@
-import { type Child, raw, type WithChildren } from '@lib/jsx'
+import type { Children, PropsWithChildren } from '@kitajs/html'
 import { splitText } from '@lib/words'
 
 import Container from '@components/shared/Container'
@@ -8,12 +8,12 @@ import Container from '@components/shared/Container'
  * and any actions (children). A long word in the title hyphenates rather than
  * overflows. It arrives once on load (global.css, "The opening").
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   eyebrow?: string
   title: string
   id?: string
   titleId?: string
-  lead?: Child
+  lead?: Children
 }
 
 export default function PageIntro({ eyebrow, title, id, titleId, lead, children }: Props) {
@@ -32,7 +32,9 @@ export default function PageIntro({ eyebrow, title, id, titleId, lead, children 
             {eyebrow}
           </p>
         )}
-        <h1 id={titleId} data-enter="words" class="max-w-[14ch] text-page wrap-anywhere hyphens-auto" set:html={raw(words.html)} />
+        <h1 id={titleId} data-enter="words" class="max-w-[14ch] text-page wrap-anywhere hyphens-auto">
+          {words.html}
+        </h1>
         {lead !== undefined && (
           <div data-enter style="--enter-delay: 0.08s" class="mt-8 max-w-[52ch] text-lg">
             {lead}

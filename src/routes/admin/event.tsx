@@ -1,17 +1,18 @@
 /** `/admin/termine/:id`: one evening for the host: its seats, its list, someone seated by hand and a message to everyone on it. */
-import type { EventRecord } from '@features/events/event'
-import { findEvent } from '@features/events/server'
-import { freeSeatLabel } from '@features/events/seats'
-import { listMessages } from '@features/messages/server'
-import { holdsASeat, type RegistrationRecord } from '@features/registrations/registration'
-import { listRegistrations } from '@features/registrations/server'
+import { desc, eq } from 'drizzle-orm'
+
+import type { EventRecord } from '@lib/event'
 import { fullAddress } from '@lib/format'
 import { formAction } from '@lib/form-action'
-import { cx } from '@lib/jsx'
+import { holdsASeat, type RegistrationRecord } from '@lib/registration'
+import { freeSeatLabel } from '@lib/seats'
 import { formatDateLong, formatInstant, formatTimeRange } from '@lib/time'
-import { button, checkbox, control, link } from '@lib/ui'
+import { button, checkbox, control, cx, link } from '@lib/ui'
 import { backOfficeNote } from '@server/back-office'
 import { mailConfigured } from '@server/config'
+import { db } from '@server/db/client'
+import { findEvent, listRegistrations } from '@server/db/queries'
+import { eventMessages } from '@server/db/schema'
 
 import RegistrationRow from '@components/admin/RegistrationRow'
 import Field from '@components/shared/Field'
@@ -19,6 +20,10 @@ import SeatBar from '@components/shared/SeatBar'
 import AdminLayout from '@layouts/AdminLayout'
 
 import { page, redirect } from '../../http/route'
+
+/** The messages sent to the evening's list, newest first. */
+const listMessages = (eventId: string) =>
+  db().select().from(eventMessages).where(eq(eventMessages.event_id, eventId)).orderBy(desc(eventMessages.sent_at)).all()
 
 const quiet = cx(link, 'inline-flex min-h-11 items-center text-base font-bold')
 const heading = 'font-display text-xl font-extrabold text-fg'
@@ -161,82 +166,76 @@ export default page({
     'session.signOut',
   ],
 
-  load(ctx) {
+  view(ctx) {
     const event = findEvent(ctx.params.id ?? '')
 
     if (!event) return redirect('/admin/termine')
 
     const registrations = listRegistrations(event.id)
+    const seated = registrations.filter((registration) => holdsASeat(registration.status))
+    const others = registrations.filter((registration) => !holdsASeat(registration.status))
+    const messages = listMessages(event.id)
     const over = event.seats_taken - event.max_participants
+    const state = !event.is_published ? 'Entwurf, öffentlich nicht zu sehen' : event.is_past ? 'Hat stattgefunden' : 'Öffentlich'
+    const details = [
+      formatTimeRange(event.start_time, event.end_time),
+      event.title,
+      event.location,
+      fullAddress({ street: event.street, postalCode: event.postal_code, city: event.city }),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    const seatText =
+      over > 0
+        ? `${event.seats_taken} angemeldet, ${over} über der Grenze von ${event.max_participants}`
+        : `${event.seats_taken} von ${event.max_participants} belegt · ${freeSeatLabel(event.available_spots)}`
 
-    return {
-      note: backOfficeNote(ctx),
-      event,
-      seated: registrations.filter((registration) => holdsASeat(registration.status)),
-      others: registrations.filter((registration) => !holdsASeat(registration.status)),
-      messages: listMessages(event.id),
-      mailReady: mailConfigured(),
-      state: !event.is_published ? 'Entwurf, öffentlich nicht zu sehen' : event.is_past ? 'Hat stattgefunden' : 'Öffentlich',
-      details: [
-        formatTimeRange(event.start_time, event.end_time),
-        event.title,
-        event.location,
-        fullAddress({ street: event.street, postalCode: event.postal_code, city: event.city }),
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      seatText:
-        over > 0
-          ? `${event.seats_taken} angemeldet, ${over} über der Grenze von ${event.max_participants}`
-          : `${event.seats_taken} von ${event.max_participants} belegt · ${freeSeatLabel(event.available_spots)}`,
-    }
+    return (
+      <AdminLayout title={formatDateLong(event.event_date)} current="termine" back={{ href: '/admin/termine', label: 'Termine' }} note={backOfficeNote(ctx)}>
+        <div class="grid gap-group lg:grid-cols-12 lg:gap-x-grid">
+          <div class="min-w-0 lg:col-span-7">
+            <p class="text-base font-semibold text-fg-muted">{state}</p>
+            <h1 class="mt-2 text-sub text-fg">{formatDateLong(event.event_date)}</h1>
+            <p class="mt-3 text-md text-fg-soft">{details}</p>
+
+            <SeatBar class="mt-6" seats={{ total: event.max_participants, free: event.available_spots }} text={seatText} />
+
+            <div class="mt-6 flex flex-wrap gap-3">
+              <a href={`/admin/termine/${event.id}/bearbeiten`} class={cx(button({ size: 'sm' }), 'max-sm:flex-1')}>
+                Bearbeiten
+              </a>
+              <form method="post" action={formAction(event.is_published ? 'event.unpublish' : 'event.publish')} class="max-sm:flex-1">
+                <input type="hidden" name="id" value={event.id} />
+                <button type="submit" class={button({ variant: 'secondary', size: 'sm', block: true })}>
+                  {event.is_published ? 'Zurückziehen' : 'Veröffentlichen'}
+                </button>
+              </form>
+            </div>
+            <div class="mt-2 flex flex-wrap gap-x-5">
+              {event.is_published && (
+                <>
+                  <a href={`/event/${event.slug}`} class={quiet}>
+                    Öffentliche Seite
+                  </a>
+                  <a href={`/event/${event.slug}/flyer.pdf`} class={quiet}>
+                    Flyer
+                  </a>
+                </>
+              )}
+              <a href={`/admin/termine/neu?von=${event.id}`} class={quiet}>
+                Als neuen Termin kopieren
+              </a>
+            </div>
+
+            <People event={event} seated={seated} others={others} />
+          </div>
+
+          <div class="grid min-w-0 content-start gap-group lg:col-span-5">
+            <AddPerson event={event} />
+            <Message event={event} seats={seated.length} messages={messages} mailReady={mailConfigured()} />
+          </div>
+        </div>
+      </AdminLayout>
+    )
   },
-
-  view: ({ note, event, seated, others, messages, mailReady, state, details, seatText }) => (
-    <AdminLayout title={formatDateLong(event.event_date)} current="termine" back={{ href: '/admin/termine', label: 'Termine' }} note={note}>
-      <div class="grid gap-group lg:grid-cols-12 lg:gap-x-grid">
-        <div class="min-w-0 lg:col-span-7">
-          <p class="text-base font-semibold text-fg-muted">{state}</p>
-          <h1 class="mt-2 text-sub text-fg">{formatDateLong(event.event_date)}</h1>
-          <p class="mt-3 text-md text-fg-soft">{details}</p>
-
-          <SeatBar class="mt-6" seats={{ total: event.max_participants, free: event.available_spots }} text={seatText} />
-
-          <div class="mt-6 flex flex-wrap gap-3">
-            <a href={`/admin/termine/${event.id}/bearbeiten`} class={cx(button({ size: 'sm' }), 'max-sm:flex-1')}>
-              Bearbeiten
-            </a>
-            <form method="post" action={formAction(event.is_published ? 'event.unpublish' : 'event.publish')} class="max-sm:flex-1">
-              <input type="hidden" name="id" value={event.id} />
-              <button type="submit" class={button({ variant: 'secondary', size: 'sm', block: true })}>
-                {event.is_published ? 'Zurückziehen' : 'Veröffentlichen'}
-              </button>
-            </form>
-          </div>
-          <div class="mt-2 flex flex-wrap gap-x-5">
-            {event.is_published && (
-              <>
-                <a href={`/event/${event.slug}`} class={quiet}>
-                  Öffentliche Seite
-                </a>
-                <a href={`/event/${event.slug}/flyer.pdf`} class={quiet}>
-                  Flyer
-                </a>
-              </>
-            )}
-            <a href={`/admin/termine/neu?von=${event.id}`} class={quiet}>
-              Als neuen Termin kopieren
-            </a>
-          </div>
-
-          <People event={event} seated={seated} others={others} />
-        </div>
-
-        <div class="grid min-w-0 content-start gap-group lg:col-span-5">
-          <AddPerson event={event} />
-          <Message event={event} seats={seated.length} messages={messages} mailReady={mailReady} />
-        </div>
-      </div>
-    </AdminLayout>
-  ),
 })

@@ -72,3 +72,19 @@ export const rowDisc =
 
 /** A short label over data or a group: sentence case in the secondary text colour. */
 export const label = 'font-sans text-base text-fg-muted'
+
+type ClassValue = string | false | null | undefined | readonly ClassValue[]
+
+/** A class list without the empty parts and without repeats. */
+export const cx = (...parts: ClassValue[]): string => {
+  const tokens = new Set<string>()
+
+  const add = (part: ClassValue): void => {
+    if (Array.isArray(part)) part.forEach(add)
+    else if (typeof part === 'string') for (const token of part.split(/\s+/)) if (token) tokens.add(token)
+  }
+
+  parts.forEach(add)
+
+  return [...tokens].join(' ')
+}

@@ -3,8 +3,8 @@
  * (`/sitemap-0.xml`, the pages `src/app.ts` marks `sitemap: true`) and the events'
  * (`/sitemap-events.xml`, read at request time).
  */
-import { listEvents } from '@features/events/server'
 import { escapeHtml } from '@lib/html'
+import { listEvents } from '@server/db/queries'
 
 import { endpoint } from '../http/route'
 

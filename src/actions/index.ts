@@ -1,6 +1,6 @@
 /**
- * Every write, by type, named `<type>.<name>`. An action validates in its schema
- * (`features/<type>/validation.ts`), calls the feature's function and answers;
+ * Every write, by type, named `<type>.<name>`. An action validates the form in its Zod
+ * schema, writes (drizzle, mail, listmonk) and answers;
  * `guards.ts` says who may call what (visitor: the public forms; host: the back
  * office). A page lists the actions its forms post (`page({ actions })`); a form names
  * one with `formAction()` (`?_action=<type>.<name>`).

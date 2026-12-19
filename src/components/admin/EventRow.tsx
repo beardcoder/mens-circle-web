@@ -1,4 +1,4 @@
-import type { EventRecord } from '@features/events/event'
+import type { EventRecord } from '@lib/event'
 import { formatDateLong, formatTimeRange } from '@lib/time'
 import { rowDisc } from '@lib/ui'
 

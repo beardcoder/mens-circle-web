@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { seatFill, seatSlots } from '../src/features/events/seats'
+import { seatFill, seatSlots } from '../src/lib/seats'
 import { accentLastWord } from '../src/lib/words'
 
 // The bar repeats the seats line in a shape; it must never show more room than exists.

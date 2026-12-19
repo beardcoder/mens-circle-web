@@ -1,6 +1,6 @@
+import { currentPage } from '@lib/page'
 import site from '@data/site.json'
 import { canonicalUrl } from '@lib/canonical'
-import { currentPage, raw } from '@lib/jsx'
 
 /** The page's head: title, description, canonical URL, social cards, robots, icons, analytics and the JSON-LD. */
 interface Props {
@@ -238,7 +238,7 @@ export default function SeoHead({
 
       {/* Structured data; `<` escaped so no text can close the script element. */}
       {allSchemas.map((schema) => (
-        <script type="application/ld+json" set:html={raw(JSON.stringify(schema).replace(/</g, '\\u003c'))} />
+        <script type="application/ld+json">{JSON.stringify(schema).replace(/</g, '\\u003c')}</script>
       ))}
     </>
   )

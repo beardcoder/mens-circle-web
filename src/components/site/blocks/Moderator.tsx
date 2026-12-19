@@ -1,5 +1,5 @@
+import type { PropsWithChildren } from '@kitajs/html'
 import { assetUrl } from '@lib/assets'
-import type { WithChildren } from '@lib/jsx'
 import { button } from '@lib/ui'
 
 import Section from '@components/site/ui/Section'
@@ -9,7 +9,7 @@ import Section from '@components/site/ui/Section'
  * the window's left edge, beside it who he is and why he leads the evenings.
  * Pre-sized files with a written `srcset`.
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   anchor: string
   title: string
 }

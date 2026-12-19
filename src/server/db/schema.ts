@@ -1,7 +1,8 @@
 /**
  * The site's tables, as drizzle reads and writes them. Keys are the column names, so
- * a row reads as the records in `features/*` (`event_date`, `first_name`). Ids are
- * UUID text, timestamps ISO-8601 UTC, an event's day "YYYY-MM-DD" in Berlin.
+ * a row reads as the records in `lib/event.ts` and `lib/registration.ts` (`event_date`,
+ * `first_name`). Ids are UUID text, timestamps ISO-8601 UTC, an event's day
+ * "YYYY-MM-DD" in Berlin.
  * `drizzle-kit generate` turns a change here into the next migration in `drizzle/`.
  */
 import { eq, type SQL, sql } from 'drizzle-orm'
@@ -84,7 +85,7 @@ export const registrations = sqliteTable(
   (t) => [uniqueIndex('idx_registrations_participant_event').on(t.participant_id, t.event_id), index('idx_registrations_event').on(t.event_id)],
 )
 
-/** A registration that still holds its seat, in SQL (`holdsASeat()` in `features/registrations/registration.ts`); the seat counts of events and people use it too. */
+/** A registration that still holds its seat, in SQL (`holdsASeat()` in `lib/registration.ts`); the seat counts of events and people use it too. */
 export const seatHeld = eq(registrations.status, 'registered')
 
 /** Names sort as people read them, not by code point. */

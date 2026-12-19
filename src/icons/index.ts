@@ -2,7 +2,7 @@
  * The icons as components: each SVG file's markup, with the attributes a view passes
  * (`class`, `aria-hidden`) after its own. `xmlns` is left out, as inline SVG needs none.
  */
-import { Html } from '@lib/jsx'
+import { attributesToString } from '@kitajs/html'
 
 import arrow from './arrow.svg' with { type: 'text' }
 import calendar from './calendar.svg' with { type: 'text' }
@@ -19,26 +19,17 @@ import themeLight from './theme-light.svg' with { type: 'text' }
 
 export interface IconProps {
   class?: string
-  'aria-hidden'?: 'true' | boolean
+  'aria-hidden'?: 'true'
   [attribute: string]: string | boolean | undefined
 }
 
-export type Icon = (props: IconProps) => Html
-
-const escapeAttribute = (value: string): string => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+export type Icon = (props: IconProps) => string
 
 const icon = (markup: string): Icon => {
   const [, attributes = '', inner = ''] = /<svg([^>]*)>([\s\S]*)<\/svg>/.exec(markup.trim()) ?? []
   const own = attributes.replace(/\s+xmlns="[^"]*"/, '').trim()
 
-  return (props) => {
-    const extra = Object.entries(props)
-      .filter(([, value]) => value !== undefined && value !== false)
-      .map(([name, value]) => (value === true ? ` ${name}="true"` : ` ${name}="${escapeAttribute(String(value))}"`))
-      .join('')
-
-    return new Html(`<svg ${own}${extra}>${inner.trim()}</svg>`)
-  }
+  return (props) => `<svg ${own}${attributesToString(props)}>${inner.trim()}</svg>`
 }
 
 export const Arrow = icon(arrow)

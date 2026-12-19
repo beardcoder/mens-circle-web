@@ -1,5 +1,5 @@
+import { cx } from '@lib/ui'
 import { atSeat, circleOf, figure, figureLit, flames, freeSeat, ground, horizon, logs, moonPath, skyStars, stars, stones, tones } from '@lib/fire-scene'
-import { cx } from '@lib/jsx'
 
 /**
  * The fire circle: a wide evening plain with a fire in the middle and men sitting

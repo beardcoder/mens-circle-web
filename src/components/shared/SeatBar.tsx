@@ -5,8 +5,8 @@
  * After a registration the next free slot fills (`data-seat='taking'`,
  * EventRegister.client.ts; global.css).
  */
-import { seatSlots } from '@features/events/seats'
-import { cx } from '@lib/jsx'
+import { cx } from '@lib/ui'
+import { seatSlots } from '@lib/seats'
 
 interface Props {
   seats: { total: number; free: number } | null

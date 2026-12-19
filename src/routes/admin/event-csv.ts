@@ -1,7 +1,6 @@
 /** `/admin/termine/:id/teilnehmer.csv`: the evening's list as a CSV file (semicolons and a BOM, as Excel in German reads it). */
-import { findEvent } from '@features/events/server'
-import { holdsASeat } from '@features/registrations/registration'
-import { listRegistrations } from '@features/registrations/server'
+import { holdsASeat } from '@lib/registration'
+import { findEvent, listRegistrations } from '@server/db/queries'
 
 import { endpoint } from '../../http/route'
 

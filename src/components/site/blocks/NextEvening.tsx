@@ -1,4 +1,4 @@
-import type { PublicEvents } from '@features/events/event'
+import type { PublicEvents } from '@lib/event'
 import { button } from '@lib/ui'
 
 import Container from '@components/shared/Container'

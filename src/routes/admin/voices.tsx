@@ -1,15 +1,20 @@
 /** `/admin/stimmen`: the voices waiting for release and the published ones; edit, delete, or type one in. */
-import { listTestimonials } from '@features/testimonials/server'
+import { asc, desc } from 'drizzle-orm'
+
 import { formAction } from '@lib/form-action'
-import { cx } from '@lib/jsx'
 import { formatInstant } from '@lib/time'
-import { button, control } from '@lib/ui'
+import { button, control, cx } from '@lib/ui'
 import { backOfficeNote } from '@server/back-office'
+import { db } from '@server/db/client'
+import { testimonials } from '@server/db/schema'
 
 import Field from '@components/shared/Field'
 import AdminLayout from '@layouts/AdminLayout'
 
 import { page } from '../../http/route'
+
+/** Every voice: the waiting ones first, then newest first. */
+const listTestimonials = () => db().select().from(testimonials).orderBy(asc(testimonials.is_published), desc(testimonials.created_at)).all()
 
 type Voice = ReturnType<typeof listTestimonials>[number]
 
@@ -17,8 +22,10 @@ type Voice = ReturnType<typeof listTestimonials>[number]
 function VoiceRow({ voice }: { voice: Voice }) {
   return (
     <li class="grid gap-3 border-b border-line-strong py-5">
-      <blockquote class="max-w-measure text-md whitespace-pre-line text-fg">{voice.quote}</blockquote>
-      <p class="text-sm text-fg-muted">
+      <blockquote safe class="max-w-measure text-md whitespace-pre-line text-fg">
+        {voice.quote}
+      </blockquote>
+      <p safe class="text-sm text-fg-muted">
         {[voice.author_name || 'Ohne Namen', voice.role, `eingegangen ${formatInstant(voice.created_at)}`].filter(Boolean).join(' · ')}
       </p>
       <div class="flex flex-wrap items-start gap-x-5 gap-y-2">
@@ -35,7 +42,7 @@ function VoiceRow({ voice }: { voice: Voice }) {
           <form method="post" action={formAction('testimonial.update')} class="mt-3 grid max-w-form gap-4">
             <input type="hidden" name="id" value={voice.id} />
             <Field for={`quote-${voice.id}`} label="Text">
-              <textarea id={`quote-${voice.id}`} name="quote" required minlength="10" maxlength="1000" rows="6" class={control('sm', 'multiline')}>
+              <textarea safe id={`quote-${voice.id}`} name="quote" required minlength="10" maxlength="1000" rows="6" class={control('sm', 'multiline')}>
                 {voice.quote}
               </textarea>
             </Field>
@@ -63,56 +70,52 @@ function VoiceRow({ voice }: { voice: Voice }) {
 export default page({
   actions: ['testimonial.create', 'testimonial.update', 'testimonial.publish', 'testimonial.unpublish', 'testimonial.remove', 'session.signOut'],
 
-  load(ctx) {
+  view(ctx) {
     const voices = listTestimonials()
     const waiting = voices.filter((voice) => !voice.is_published)
     const published = voices.filter((voice) => voice.is_published)
+    const groups = [
+      { title: `Warten auf Freigabe (${waiting.length})`, voices: waiting, empty: 'Nichts wartet.' },
+      { title: `Auf der Website (${published.length})`, voices: published, empty: 'Noch keine Stimme ist öffentlich.' },
+    ]
 
-    return {
-      note: backOfficeNote(ctx),
-      groups: [
-        { title: `Warten auf Freigabe (${waiting.length})`, voices: waiting, empty: 'Nichts wartet.' },
-        { title: `Auf der Website (${published.length})`, voices: published, empty: 'Noch keine Stimme ist öffentlich.' },
-      ],
-    }
+    return (
+      <AdminLayout title="Stimmen" current="stimmen" note={backOfficeNote(ctx)}>
+        <h1 class="text-sub text-fg">Stimmen</h1>
+        <p class="mt-3 max-w-measure text-base text-fg-muted">
+          Was Männer über ihren Abend geschrieben haben. Öffentlich wird ein Text erst mit deiner Freigabe.
+        </p>
+
+        {groups.map((group) => (
+          <section class="mt-group">
+            <h2 class="border-b-2 border-line-bold pb-2 font-display text-xl font-extrabold text-fg">{group.title}</h2>
+            {group.voices.length === 0 && <p class="pt-4 text-md text-fg-soft">{group.empty}</p>}
+            <ul role="list">
+              {group.voices.map((voice) => (
+                <VoiceRow voice={voice} />
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        <details class="mt-group max-w-form border-t-2 border-line-bold pt-4">
+          <summary class="min-h-11 font-display text-xl font-extrabold text-fg">Stimme selbst eintragen</summary>
+          <form method="post" action={formAction('testimonial.create')} class="mt-3 grid gap-4">
+            <Field for="new-quote" label="Text" hint="Wörtlich, so wie er gesagt oder geschrieben wurde. Wird gleich veröffentlicht.">
+              <textarea id="new-quote" name="quote" required minlength="10" maxlength="1000" rows="6" class={control('sm', 'multiline')}></textarea>
+            </Field>
+            <Field for="new-name" label="Name" optional>
+              <input id="new-name" name="name" type="text" maxlength="100" class={control('sm')} />
+            </Field>
+            <Field for="new-role" label="Zusatz" optional>
+              <input id="new-role" name="role" type="text" maxlength="100" class={control('sm')} />
+            </Field>
+            <button type="submit" class={cx(button({ size: 'sm' }), 'w-fit')}>
+              Eintragen
+            </button>
+          </form>
+        </details>
+      </AdminLayout>
+    )
   },
-
-  view: ({ note, groups }) => (
-    <AdminLayout title="Stimmen" current="stimmen" note={note}>
-      <h1 class="text-sub text-fg">Stimmen</h1>
-      <p class="mt-3 max-w-measure text-base text-fg-muted">
-        Was Männer über ihren Abend geschrieben haben. Öffentlich wird ein Text erst mit deiner Freigabe.
-      </p>
-
-      {groups.map((group) => (
-        <section class="mt-group">
-          <h2 class="border-b-2 border-line-bold pb-2 font-display text-xl font-extrabold text-fg">{group.title}</h2>
-          {group.voices.length === 0 && <p class="pt-4 text-md text-fg-soft">{group.empty}</p>}
-          <ul role="list">
-            {group.voices.map((voice) => (
-              <VoiceRow voice={voice} />
-            ))}
-          </ul>
-        </section>
-      ))}
-
-      <details class="mt-group max-w-form border-t-2 border-line-bold pt-4">
-        <summary class="min-h-11 font-display text-xl font-extrabold text-fg">Stimme selbst eintragen</summary>
-        <form method="post" action={formAction('testimonial.create')} class="mt-3 grid gap-4">
-          <Field for="new-quote" label="Text" hint="Wörtlich, so wie er gesagt oder geschrieben wurde. Wird gleich veröffentlicht.">
-            <textarea id="new-quote" name="quote" required minlength="10" maxlength="1000" rows="6" class={control('sm', 'multiline')}></textarea>
-          </Field>
-          <Field for="new-name" label="Name" optional>
-            <input id="new-name" name="name" type="text" maxlength="100" class={control('sm')} />
-          </Field>
-          <Field for="new-role" label="Zusatz" optional>
-            <input id="new-role" name="role" type="text" maxlength="100" class={control('sm')} />
-          </Field>
-          <button type="submit" class={cx(button({ size: 'sm' }), 'w-fit')}>
-            Eintragen
-          </button>
-        </form>
-      </details>
-    </AdminLayout>
-  ),
 })

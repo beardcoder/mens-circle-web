@@ -1,5 +1,5 @@
-import { type Child, cx, type WithChildren } from '@lib/jsx'
-import { button, link } from '@lib/ui'
+import type { Children, PropsWithChildren } from '@kitajs/html'
+import { button, cx, link } from '@lib/ui'
 
 import Container from '@components/shared/Container'
 import BreathPacer from '@components/site/brand/BreathPacer'
@@ -12,8 +12,8 @@ import FireCircle from '@components/site/brand/FireCircle'
  * the fire. Title prop `title` (lines parted by `<br>`), lead as children.
  * It arrives once on load (global.css, "The opening").
  */
-interface Props extends WithChildren {
-  title: Child
+interface Props extends PropsWithChildren {
+  title: Children
   primary: { href: string; label: string }
   secondary: { href: string; label: string }
   breathLink: string

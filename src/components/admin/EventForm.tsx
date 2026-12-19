@@ -1,5 +1,4 @@
-import { cx } from '@lib/jsx'
-import { button, checkbox, control } from '@lib/ui'
+import { button, checkbox, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
 

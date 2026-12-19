@@ -1,8 +1,8 @@
 /** `/event/<slug>`: one evening, its invitation, the sign-up beside the conversation, and the meeting place. */
-import { type EventRecord, splitFee, toPublicEvent } from '@features/events/event'
-import { readPublishedEvent } from '@features/events/server'
-import { breadcrumbSchema, buildEventMeta, buildEventSchema } from '@features/events/seo'
+import { type EventRecord, splitFee, toPublicEvent } from '@lib/event'
+import { breadcrumbSchema, buildEventMeta, buildEventSchema } from '@lib/event-seo'
 import { eventDay, formatDateShort, formatTimeRange } from '@lib/time'
+import { readPublishedEvent } from '@server/db/queries'
 
 import LinkBand from '@components/site/blocks/LinkBand'
 import EventIntro from '@components/site/event/EventIntro'
@@ -11,14 +11,20 @@ import EventRegister from '@components/site/event/EventRegister'
 import EventStory from '@components/site/event/EventStory'
 import SiteLayout from '@layouts/SiteLayout'
 
-import { page, redirect } from '../http/route'
+import { page, type Posted, redirect } from '../http/route'
 
 const hasPlace = (event: EventRecord): boolean => !!(event.location || event.street || event.city || (event.latitude !== null && event.longitude !== null))
+
+/** The registration's answer for the form and, after a refusal, what was typed. */
+const answerOf = (posted: Posted | undefined) => ({
+  result: posted ? (posted.ok ? { message: posted.message } : { error: posted.error, fields: posted.fields }) : null,
+  values: posted && !posted.ok ? posted.values : {},
+})
 
 export default page({
   actions: ['registration.register'],
 
-  load(ctx) {
+  view(ctx) {
     // One page per event, read on a route-cache miss, so a new or edited event is live at once.
     const { status, event } = readPublishedEvent(ctx.params.slug)
 
@@ -40,12 +46,9 @@ export default page({
       ctx.publicCache = true
     }
 
-    const result = posted ? (posted.ok ? { message: posted.message } : { error: posted.error, fields: posted.fields }) : null
+    const { result, values } = answerOf(posted)
+    const siteUrl = ctx.site
 
-    return { event, result, values: posted && !posted.ok ? posted.values : {} }
-  },
-
-  view: ({ event, result, values }, { site: siteUrl }) => {
     // This is the page people forward, so the preview answers "when, where, still a
     // seat?" without anyone opening the link.
     const meta = buildEventMeta(event, siteUrl)

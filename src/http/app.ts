@@ -2,12 +2,12 @@
  * The site as one `fetch` handler (server.ts runs it on Bun.serve; tests call it
  * directly). In order: the build's and public files, the canonical path (no trailing
  * slash) and retired URLs, the origin check on every write, the back office's door,
- * then the route: an endpoint answers itself; a page loads and renders on GET, and on
+ * then the route: an endpoint answers itself; a page renders on GET, and on
  * POST runs the action its form names (`?_action=`) first. Public answers may come
  * from the route cache; every response leaves with the security headers.
  */
 import { cacheControlForRoute } from '@lib/cache-policy'
-import { type PageContext, renderView } from '@lib/jsx'
+import { type PageContext, withPage } from '@lib/page'
 
 import { Cookies } from './cookies'
 import { InputError, typedValues } from './forms'
@@ -104,16 +104,11 @@ export const createApp = (options: AppOptions) => {
     publicCache: false,
   })
 
-  /** A page's GET: its view model, then its view; or the `Response` its load answered. */
+  /** A page: its view reads and renders, or answers with a `Response` of its own. */
   const render = async (page: Page, ctx: RequestContext): Promise<Response> => {
-    const data = await page.load(ctx)
+    const out = await withPage({ url: ctx.url, site: ctx.site, analytics: options.analytics }, () => page.view(ctx))
 
-    if (data instanceof Response) return data
-
-    return html(
-      renderView({ url: ctx.url, site: ctx.site, analytics: options.analytics }, () => page.view(data, { url: ctx.url, site: ctx.site, form: ctx.form })),
-      ctx,
-    )
+    return out instanceof Response ? out : html(out, ctx)
   }
 
   /** Runs the action the form names; a redirect, JSON for a form sent by script, or the page rendered with the answer. */

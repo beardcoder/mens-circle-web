@@ -1,5 +1,5 @@
 /** `/datenschutz`: what the site and the circle do with personal data. */
-import { DEFAULT_RETENTION_DAYS as DAYS } from '@features/registrations/registration'
+import { DEFAULT_RETENTION_DAYS as DAYS } from '@lib/registration'
 
 import Container from '@components/shared/Container'
 import PageIntro from '@components/site/PageIntro'

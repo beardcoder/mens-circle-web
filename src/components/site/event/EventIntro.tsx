@@ -1,5 +1,6 @@
-import { type EventDTO, eventView } from '@features/events/event'
-import { cx, type WithChildren } from '@lib/jsx'
+import type { PropsWithChildren } from '@kitajs/html'
+import { cx } from '@lib/ui'
+import { type EventDTO, eventView } from '@lib/event'
 import { formatTimeRange } from '@lib/time'
 import { accentLastWord } from '@lib/words'
 
@@ -13,7 +14,7 @@ import Button from '@components/site/ui/Button'
 import { Arrow } from '../../../icons'
 
 /** The opening of an event page; the registration comes in as children. */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   event: EventDTO
 }
 

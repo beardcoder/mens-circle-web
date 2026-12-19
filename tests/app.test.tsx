@@ -5,6 +5,7 @@ import { type Action, createApp } from '../src/http/app'
 import { purgePublicCache } from '../src/http/cache'
 import { parseForm } from '../src/http/forms'
 import { endpoint, page, redirect } from '../src/http/route'
+import { currentPage } from '../src/lib/page'
 
 class Refused extends Error {
   constructor(
@@ -33,16 +34,15 @@ const actions: Record<string, Action> = {
 const app = createApp({
   routes: {
     '/': page({
-      load: (ctx) => {
+      view: async (ctx) => {
         reads++
         ctx.publicCache = true
 
-        return { reads }
+        return <p>read {await Promise.resolve(reads)}</p>
       },
-      view: ({ reads }) => <p>read {reads}</p>,
     }),
     '/stimme': page({
-      view: (_, { form }) => (
+      view: ({ form }) => (
         <form method="post">
           <input name="quote" value={form?.values.quote} />
           {form && !form.ok && <p role="alert">{form.fields.quote ?? form.error}</p>}
@@ -51,8 +51,15 @@ const app = createApp({
       ),
       actions: ['testimonial.submit'],
     }),
-    '/event/:slug': page({ load: ({ params }) => (params.slug === 'alt' ? redirect('/event/neu') : params), view: ({ slug }) => <h1>{slug}</h1> }),
+    '/event/:slug': page({ view: ({ params }) => (params.slug === 'alt' ? redirect('/event/neu') : <h1>{params.slug}</h1>) }),
     '/health': endpoint({ GET: () => new Response('ok') }),
+    '/wo': page({
+      view: async () => {
+        await Bun.sleep(5)
+
+        return <p>{currentPage().url.pathname}</p>
+      },
+    }),
     '/admin': page({ view: () => <p>Übersicht</p>, actions: ['event.publish'] }),
     '/admin/login': page({ view: () => <p>Anmelden</p> }),
   },
@@ -91,6 +98,14 @@ test('a page renders its view model, with the security headers and the default c
   expect((await get('/health')).status).toBe(200)
 })
 
+test('a view knows its page across awaits, also when renders overlap', async () => {
+  const [a, b] = await Promise.all([get('/wo?x=1'), get('/wo?x=2')])
+
+  expect(await a.text()).toBe('<!DOCTYPE html><p>/wo</p>')
+  expect(await b.text()).toBe('<!DOCTYPE html><p>/wo</p>')
+  expect(() => currentPage()).toThrow()
+})
+
 test('unknown paths, trailing slashes and retired URLs', async () => {
   const missing = await get('/gibt-es-nicht')
 
@@ -124,7 +139,7 @@ test('a posted form: the page renders the answer, refused or not, never cached',
 
   expect(refused.status).toBe(400)
   expect(refused.headers.get('cache-control')).toBe('private, no-store')
-  expect(await refused.text()).toBe('<!DOCTYPE html><form method="post"><input name="quote" value="<b"><p role="alert">Zu kurz.</p></form>')
+  expect(await refused.text()).toBe('<!DOCTYPE html><form method="post"><input name="quote" value="<b"/><p role="alert">Zu kurz.</p></form>')
 
   const conflict = await post('/stimme?_action=testimonial.submit', { quote: 'nein' })
 

@@ -1,8 +1,8 @@
-import { cx, type WithChildren } from '@lib/jsx'
-import { button, type ButtonSize, type ButtonVariant } from '@lib/ui'
+import type { PropsWithChildren } from '@kitajs/html'
+import { button, type ButtonSize, type ButtonVariant, cx } from '@lib/ui'
 
 /** A link styled as a button when it has an `href`, a real `<button>` otherwise. */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   href?: string
   variant?: ButtonVariant
   size?: ButtonSize

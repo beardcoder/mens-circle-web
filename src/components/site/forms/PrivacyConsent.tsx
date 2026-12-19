@@ -1,8 +1,8 @@
-import type { WithChildren } from '@lib/jsx'
+import type { PropsWithChildren } from '@kitajs/html'
 import { checkbox, fieldError, link } from '@lib/ui'
 
 /** The required consent box of a public form: the link to the privacy policy, what is agreed to (children), and its error line. */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   /** The error line's id, `<form id>-privacy-error`, where lib/form.ts writes. */
   errorId: string
   /** A message the server already knows (a form posted without JavaScript). */

@@ -1,5 +1,4 @@
-import type { Child, WithChildren } from '@lib/jsx'
-
+import type { Children, PropsWithChildren } from '@kitajs/html'
 import Section from '@components/site/ui/Section'
 
 /**
@@ -8,11 +7,11 @@ import Section from '@components/site/ui/Section'
  * letters spell CHAOS), and under them the host's own terms (prop `terms`, each a
  * `Term`).
  */
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   anchor: string
   title: string
   intro: string
-  terms?: Child
+  terms?: Children
 }
 
 export default function Agreements({ anchor, title, intro, terms, children }: Props) {

@@ -1,6 +1,6 @@
-import type { WithChildren } from '@lib/jsx'
+import type { PropsWithChildren } from '@kitajs/html'
 
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   title: string
   /** How far the title steps in from the left, in percent of its column (less on phones, more on wide
    *  windows). Only the title steps: the reasons keep one column, so they read as one list. */

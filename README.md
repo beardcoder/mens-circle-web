@@ -2,10 +2,10 @@
 
 Website for the Männerkreis, on Bun alone, with its own back office (`/admin`): events,
 registrations, people and voices live in one SQLite file (drizzle-orm on `bun:sqlite`,
-reads and writes per type in `src/features/<type>/server.ts`, migrations in `drizzle/`).
-Every URL is a route module in `src/routes/` (`load` reads, `view` renders JSX to HTML on
-the server, `actions` names the writes its forms may post; `src/actions/`, one file per
-type). The admin is built from the site's own components, and the site renders its mails
+migrations in `drizzle/`). Every URL is a route module in `src/routes/`: its `view` reads
+from the database and renders JSX to HTML on the server (`@kitajs/html`), and `actions`
+names the writes its forms may post. Every write is an action in `src/actions/`, one file
+per type, with its form's rules. The admin is built from the site's own components, and the site renders its mails
 itself and sends them through listmonk (confirmation, reminder, the host's messages to an
 evening). The newsletter list lives in an external listmonk. One Bun process serves
 everything on `Bun.serve` (`server.ts`, the kernel in `src/http/`); one Docker image,
@@ -88,7 +88,7 @@ WAL files keep one owner.
 - Page content and section order: directly in `src/routes/*.tsx`
 - Section markup: `src/components/site/blocks/`; content arrives as explicit props and children at its page location
 - Home, `/event` and event pages: server-rendered dates, seats and approved voices from the database
-  (`src/features/events/server.ts`); no content hydration
+  (`src/server/db/queries.ts`); no content hydration
 - Route cache: `src/http/cache.ts` (path-keyed, 64 entries), 5 minutes + 5 minutes
   stale-while-revalidate, purged by every sign-up and every write in the back office
 - Default `Cache-Control` and the CSRF origin check: `src/http/app.ts`, `src/http/security.ts`, `src/lib/cache-policy.ts`

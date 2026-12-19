@@ -1,6 +1,6 @@
-import type { EventDTO } from '@features/events/event'
-import { calendarEventFrom, googleCalendarUrl } from '@features/events/ics'
-import { currentPage } from '@lib/jsx'
+import { currentPage } from '@lib/page'
+import type { EventDTO } from '@lib/event'
+import { calendarEventFrom, googleCalendarUrl } from '@lib/ics'
 
 import Button from '@components/site/ui/Button'
 
@@ -29,7 +29,7 @@ export default function CalendarButton({ event }: Props) {
       {/* The popover is the card: centred in the top layer. */}
       <div
         id="calendar-modal"
-        popover=""
+        popover
         aria-labelledby="calendar-modal-title"
         class="fixed inset-0 m-auto max-h-[calc(100dvh-3rem)] w-[min(380px,calc(100vw-2.5rem))] border-2 border-line-bold bg-surface p-0 text-fg scale-[0.97] opacity-0 transition-[opacity,scale,overlay,display] transition-discrete duration-200 ease-out backdrop:bg-transparent backdrop:transition-[background-color,overlay,display] backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-overlay starting:open:scale-[0.97] starting:open:opacity-0 starting:open:backdrop:bg-transparent motion-reduce:scale-100 motion-reduce:starting:open:scale-100"
       >

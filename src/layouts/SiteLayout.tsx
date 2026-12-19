@@ -1,5 +1,5 @@
+import type { PropsWithChildren } from '@kitajs/html'
 import { assets } from '@lib/assets'
-import type { WithChildren } from '@lib/jsx'
 
 import BackToTop from '@components/site/BackToTop'
 import Footer from '@components/site/Footer'
@@ -10,7 +10,7 @@ import { bootScript, fontScript, speculationRules } from '../scripts/inline'
 
 /** The frame of every public page: the head (SeoHead, the inline scripts, fonts, stylesheet and the site's script), header, main and footer. */
 type Props = SeoProps &
-  WithChildren & {
+  PropsWithChildren & {
     headerEventTime?: HeaderProps['eventTime']
     headerAction?: HeaderProps['action']
   }
@@ -24,14 +24,14 @@ export default function SiteLayout({ headerAction, headerEventTime, children, ..
         <meta charset="UTF-8" />
         {/* Viewport and title first, then the scripts that must run before the first paint. */}
         <SeoHead {...seo} />
-        <script set:html={bootScript} />
+        <script>{bootScript}</script>
         {/* Both faces are in the first viewport. */}
         {fonts.map((href) => (
           <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="" />
         ))}
         <link rel="stylesheet" href={stylesheet} />
-        <script set:html={fontScript} />
-        <script type="speculationrules" set:html={speculationRules} />
+        <script>{fontScript}</script>
+        <script type="speculationrules">{speculationRules}</script>
         <script type="module" src={script} />
       </head>
       <body>

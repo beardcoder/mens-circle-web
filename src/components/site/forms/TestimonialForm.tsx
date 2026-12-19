@@ -1,6 +1,5 @@
 import { formAction } from '@lib/form-action'
-import { cx } from '@lib/jsx'
-import { control } from '@lib/ui'
+import { control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
 import FormStatus from '@components/site/forms/FormStatus'
@@ -52,6 +51,7 @@ export default function TestimonialForm({ result = null, values = {}, class: cla
 
       <Field for="quote" label="Deine Erfahrung" errorId="testimonial-quote-error" error={errors.quote}>
         <textarea
+          safe
           id="quote"
           name="quote"
           rows="6"

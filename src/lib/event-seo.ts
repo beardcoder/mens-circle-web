@@ -1,6 +1,6 @@
 /** Share and search metadata for one event, and the pages' JSON-LD (embedded via SeoHead: the series, one meeting, breadcrumbs). */
 import site from '@data/site.json'
-import { type EventDTO, eventPlace } from '@features/events/event'
+import { type EventDTO, eventPlace } from '@lib/event'
 import { eventDay, formatDateLong, formatDayMonthYear, formatTimeRange, zonedTime } from '@lib/time'
 
 /** Chat previews show more than a SERP's ~160 chars, so budget for the preview. */

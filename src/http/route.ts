@@ -1,11 +1,10 @@
 /**
- * The two kinds of route. A **page** is one URL's controller: `load` reads what the
- * page shows (its view model, or a `Response` such as a redirect), `view` renders it,
- * and `actions` names the writes a form on this page may post (`?_action=<name>`,
- * `src/actions`). An **endpoint** answers with its own `Response` (files, JSON, XML).
+ * The two kinds of route. A **page** is one URL: its `view` reads what it shows (the
+ * database, the query, the posted form) and renders it, or answers with a `Response`
+ * (a redirect, a 404); `actions` names the writes a form on this page may post
+ * (`?_action=<name>`, `src/actions`). An **endpoint** answers with its own `Response`
+ * (files, JSON, XML).
  */
-import type { Child } from '@lib/jsx'
-
 import type { ActionName } from '../actions'
 
 import type { Cookies } from './cookies'
@@ -24,7 +23,7 @@ export interface RequestContext {
   clientAddress: string | undefined
   /** The site's public origin (`APP_URL`). */
   site: URL
-  /** The response a page sends, as its `load` sets it. */
+  /** The response a page sends, as its `view` sets it. */
   status: number
   headers: Headers
   /** The answer to a form posted to this page, if any. */
@@ -33,17 +32,9 @@ export interface RequestContext {
   publicCache: boolean
 }
 
-/** What a page's view is given besides its view model. */
-export interface ViewContext {
-  url: URL
-  site: URL
-  form?: Posted
-}
-
-export interface Page<Data = unknown> {
+export interface Page {
   kind: 'page'
-  load(ctx: RequestContext): Data | Response | Promise<Data | Response>
-  view(data: Data, ctx: ViewContext): Child
+  view(ctx: RequestContext): JSX.Element | Response | Promise<string | Response>
   /** The writes (`src/actions`) a form on this page may post. */
   actions: readonly ActionName[]
   /** Listed in the sitemap. */
@@ -61,14 +52,8 @@ export interface Endpoint {
 
 export type Route = Page | Endpoint
 
-export const page = <Data>(definition: {
-  load?: (ctx: RequestContext) => Data | Response | Promise<Data | Response>
-  view: (data: Data, ctx: ViewContext) => Child
-  actions?: readonly ActionName[]
-  sitemap?: boolean
-}): Page<Data> => ({
+export const page = (definition: { view: Page['view']; actions?: readonly ActionName[]; sitemap?: boolean }): Page => ({
   kind: 'page',
-  load: definition.load ?? (() => undefined as Data),
   view: definition.view,
   actions: definition.actions ?? [],
   sitemap: definition.sitemap ?? false,

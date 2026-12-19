@@ -1,4 +1,4 @@
-import { cx } from '@lib/jsx'
+import { cx } from '@lib/ui'
 
 /**
  * The breath pacer: a hexagon that widens for about four seconds and releases for

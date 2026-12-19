@@ -1,6 +1,6 @@
-import type { WithChildren } from '@lib/jsx'
+import type { PropsWithChildren } from '@kitajs/html'
 
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   title: string
   number: number
 }

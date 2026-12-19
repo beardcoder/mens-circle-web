@@ -1,8 +1,9 @@
-import { type Child, cx, type WithChildren } from '@lib/jsx'
+import { cx } from '@lib/ui'
+import type { Children, PropsWithChildren } from '@kitajs/html'
 
-interface Props extends WithChildren {
+interface Props extends PropsWithChildren {
   label: string
-  value: Child
+  value: Children
   /** `column`: one of a row of facts across the window, under a thick rule. `row`: one line of a list, the label in front. */
   layout?: 'column' | 'row'
   /** Shown from `lg` only: where a narrow page already says the fact elsewhere. */

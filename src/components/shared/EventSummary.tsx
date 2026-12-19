@@ -1,6 +1,5 @@
-import type { SummaryView } from '@features/events/event'
-import { cx } from '@lib/jsx'
-import { button, label } from '@lib/ui'
+import type { SummaryView } from '@lib/event'
+import { button, cx, label } from '@lib/ui'
 
 import SeatBar from '@components/shared/SeatBar'
 

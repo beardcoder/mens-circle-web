@@ -1,5 +1,5 @@
 /** Behaviour of EventRegister.tsx; runs on every page (src/client/site.ts). */
-import { freeSeatLabel, seatSlots } from '@features/events/seats'
+import { freeSeatLabel, seatSlots } from '@lib/seats'
 import { enhanceForms } from '@lib/form'
 
 enhanceForms('register')

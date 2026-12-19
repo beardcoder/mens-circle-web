@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
 import { config } from '../src/server/config'
-import { cancelUrlFor } from '../src/features/registrations/server'
+import { cancelUrlFor } from '../src/server/cancel-link'
 import { createSandbox } from './sandbox'
 
 const sandbox = await createSandbox('pages')

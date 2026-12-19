@@ -1,6 +1,5 @@
 import { formAction } from '@lib/form-action'
-import { cx } from '@lib/jsx'
-import { control, fieldError, fieldLabel } from '@lib/ui'
+import { control, cx, fieldError, fieldLabel } from '@lib/ui'
 
 import FormStatus from '@components/site/forms/FormStatus'
 import Honeypot from '@components/site/forms/Honeypot'

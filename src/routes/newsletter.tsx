@@ -17,23 +17,19 @@ import { page, redirect } from '../http/route'
 export default page({
   actions: ['newsletter.subscribe'],
 
-  load(ctx) {
+  view(ctx) {
     const posted = ctx.form?.action === 'newsletter.subscribe' ? ctx.form : undefined
 
     if (!posted) return redirect('/event#benachrichtigung')
 
     // A refused address names what is wrong with it; anything else says it in its own words.
-    return posted.ok
-      ? { ok: true as const, title: 'Fast geschafft', lead: posted.message }
-      : { ok: false as const, title: 'Das hat nicht geklappt', lead: posted.fields.email ?? Object.values(posted.fields)[0] ?? posted.error }
-  },
-
-  view: ({ ok, title, lead }) => {
+    const title = posted.ok ? 'Fast geschafft' : 'Das hat nicht geklappt'
+    const lead = posted.ok ? posted.message : (posted.fields.email ?? Object.values(posted.fields)[0] ?? posted.error)
     const intro = { eyebrow: 'Neue Termine per E-Mail', title, titleId: 'newsletter-title', lead }
 
     return (
       <SiteLayout title={`${title} – ${site.siteName}`} robots="noindex, nofollow">
-        {ok ? (
+        {posted.ok ? (
           <>
             <PageIntro {...intro}>
               <Button href="/event" variant="secondary" size="lg" class="max-sm:w-full">

@@ -1,7 +1,7 @@
 /**
  * The inline scripts of every <head> (SiteLayout, AdminLayout). The page CSP admits
  * inline scripts by hash only; `http/security.ts` hashes these exact strings, so render
- * them with `set:html` and nothing else. Each is a function here, so it is linted and
+ * them as the script's content and nothing else. Each is a function here, so it is linted and
  * type-checked like any other code, and inlined as its source.
  */
 import rules from './speculation-rules.json'
