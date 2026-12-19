@@ -2,7 +2,7 @@
 
 # Bun pinned to a minor version: a rebuild gets patches, never a new minor by surprise.
 # Raise it on purpose (and in CI's setup-bun) together.
-ARG BUN_IMAGE=oven/bun:1.4-slim
+ARG BUN_IMAGE=oven/bun:1.5-slim
 
 # The browser's files: the stylesheet, the site's script, fonts and images (dist/assets).
 FROM ${BUN_IMAGE} AS build

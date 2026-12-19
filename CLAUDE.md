@@ -60,7 +60,7 @@ components, layouts, `lib`, client code and pure feature files away from `@serve
 
 **Runtime.** One Bun process (`server.ts`); no framework, no bundled server. No
 compression in the app (Coolify proxy and Cloudflare do it). Docker image
-`oven/bun:1.4-slim`, port 8090, SQLite on `/data`, runs as `bun`; it keeps `server.ts`,
+`oven/bun:1.5-slim`, port 8090, SQLite on `/data`, runs as `bun`; it keeps `server.ts`,
 `src/`, `public/`, `dist/assets`, `drizzle/` and the production deps, and runs the
 sources as they are. `/health` answers 503 when the database does not. Retired URLs
 redirect in `src/app.ts` (301); a trailing slash redirects to the path without one.
