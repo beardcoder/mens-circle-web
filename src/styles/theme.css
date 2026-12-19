@@ -59,7 +59,7 @@
   /* A refusal, always with words and a mark: the ember, deepened. */
   --color-danger: light-dark(color-mix(in srgb, var(--p-accent) 60%, var(--p-ink)), color-mix(in srgb, var(--p-accent) 50%, var(--p-paper)));
 
-  /* Fonts — loaded by the Astro Fonts API (astro.config.mjs). */
+  /* Fonts: fonts.css (@font-face, metric fallbacks), preloaded by SiteLayout. */
   --font-sans: var(--font-public-sans);
   --font-display: var(--font-big-shoulders); /* Big Shoulders Display, variable: 800 for titles, 900 for the opening */
 
@@ -260,7 +260,7 @@
     color-scheme: dark;
   }
 
-  /* The page holds still behind the open phone menu (Header.astro sets the flag once
+  /* The page holds still behind the open phone menu (Header.client.ts sets the flag once
      on open and close, never while the page moves; no `:has()` on the root). */
   :root[data-menu-open] {
     overflow: hidden;

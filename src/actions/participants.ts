@@ -1,26 +1,19 @@
-/** People (`actions.participant.*`), for the host. */
-import { ActionError, defineAction } from 'astro:actions'
-
+/** People (`participant.*`), for the host. */
 import { deleteParticipant, findParticipant, updateParticipant } from '@features/participants/server'
 import { personFields, toPerson } from '@features/participants/validation'
 import { id } from '@lib/fields'
+import { Refusal } from '@server/refusal'
 
 import { byId, gone, host } from './guards'
 
 export const participant = {
   /** Refused when the address belongs to someone else. */
-  update: defineAction({
-    accept: 'form',
-    input: personFields.extend({ id }),
-    handler: host(({ id: personId, ...fields }) => {
-      if (!findParticipant(personId)) throw gone('Diese Person')
+  update: host(personFields.extend({ id }), ({ id: personId, ...fields }) => {
+    if (!findParticipant(personId)) throw gone('Diese Person')
 
-      if (!updateParticipant(personId, toPerson(fields))) {
-        throw new ActionError({ code: 'CONFLICT', message: 'Diese E-Mail-Adresse gehört schon zu einer anderen Person.' })
-      }
+    if (!updateParticipant(personId, toPerson(fields))) throw new Refusal('Diese E-Mail-Adresse gehört schon zu einer anderen Person.', 409)
 
-      return { to: `/admin/teilnehmer/${personId}`, ok: 'saved' }
-    }),
+    return { to: `/admin/teilnehmer/${personId}`, ok: 'saved' }
   }),
 
   /** Every detail and every registration of the person, also for coming evenings; nobody is told. */

@@ -1,10 +1,12 @@
 /**
- * Registrations (`actions.registration.*`): the visitor's sign-up and cancel link,
- * and the host's work on an evening's list. The rules live in `features/registrations`.
+ * Registrations (`registration.*`): the visitor's sign-up and cancel link, and the
+ * host's work on an evening's list. The rules live in `features/registrations`.
  */
-import { ActionError, defineAction } from 'astro:actions'
-import { z } from 'astro/zod'
+import { z } from 'zod'
 
+import type { Action } from '../http/app'
+import { purgePublicCache } from '../http/cache'
+import { parseForm } from '../http/forms'
 import { personFields, toPerson } from '@features/participants/validation'
 import type { RegistrationRecord } from '@features/registrations/registration'
 import {
@@ -21,7 +23,7 @@ import {
 } from '@features/registrations/server'
 import { signUpFields } from '@features/registrations/validation'
 import { id } from '@lib/fields'
-import { purgePublicCache } from '@server/public-cache'
+import { Refusal } from '@server/refusal'
 
 import { eventOf, toEvening } from './events'
 import { byId, gone, host, rateLimited, ref, visitor } from './guards'
@@ -36,7 +38,7 @@ const registrationOf = (registrationId: string): RegistrationRecord => {
 }
 
 /** A host action on one registration that only names it; back to its evening with the note `ok`. */
-const onRegistration = (write: (registrationId: string) => void, ok: string) =>
+const onRegistration = (write: (registrationId: string) => void, ok: string): Action =>
   byId((registrationId) => {
     const { event_id } = registrationOf(registrationId)
 
@@ -45,51 +47,45 @@ const onRegistration = (write: (registrationId: string) => void, ok: string) =>
     return toEvening(event_id, ok)
   })
 
+const cancelFields = z.object({ token: z.string().nullish() })
+
 export const registration = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
 
   /** The sign-up on an evening's page; refused when full, twice or past. Works without JavaScript. */
-  register: defineAction({
-    accept: 'form',
+  register: visitor({
     input: signUpFields,
-    handler: visitor({
-      key: 'event-register',
-      maxPerHour: 5,
-      changesPublicPages: true,
-      fakeSuccess: (input) => confirmationMessage(input.first_name),
-      run: (input) =>
-        registerForEvent(input.event_id, { firstName: input.first_name, lastName: input.last_name, email: input.email, phone: input.phone_number ?? '' }),
-    }),
+    key: 'event-register',
+    maxPerHour: 5,
+    changesPublicPages: true,
+    fakeSuccess: (input) => confirmationMessage(input.first_name),
+    run: (input) =>
+      registerForEvent(input.event_id, { firstName: input.first_name, lastName: input.last_name, email: input.email, phone: input.phone_number ?? '' }),
   }),
 
-  /** The button on `/anmeldung/absagen`: the signed token from the mail frees the seat once. */
-  cancelByLink: defineAction({
-    accept: 'form',
-    input: z.object({ token: z.string().nullish() }),
-    handler: async ({ token }, context) => {
-      rateLimited('cancel', 10, context)
+  /** The button on `/anmeldung/absagen`: the signed token from the mail frees the seat once; answers `cancelled`, `already` or `invalid`. */
+  cancelByLink: {
+    async run(form, ctx) {
+      const { token } = parseForm(form, cancelFields)
+
+      rateLimited('cancel', 10, ctx)
 
       const result = await cancelByLink(token ?? '')
 
-      if (result === 'cancelled') await purgePublicCache(context)
+      if (result === 'cancelled') purgePublicCache()
 
-      return result
+      return { message: result }
     },
-  }),
+  } satisfies Action,
 
   /* ── The host ────────────────────────────────────────────────────────────── */
 
   /** Seats someone by hand, also on a full evening; `notify` sends the confirmation. */
-  add: defineAction({
-    accept: 'form',
-    input: personFields.extend({ event: id, notify: z.boolean().default(false) }),
-    handler: host(async ({ event: eventId, notify, ...fields }) => {
-      if ((await seatByHand(eventOf(eventId), toPerson(fields), notify)) === 'duplicate') {
-        throw new ActionError({ code: 'CONFLICT', message: 'Diese Adresse ist für den Abend schon angemeldet.' })
-      }
+  add: host(personFields.extend({ event: id, notify: z.boolean().default(false) }), async ({ event: eventId, notify, ...fields }) => {
+    if ((await seatByHand(eventOf(eventId), toPerson(fields), notify)) === 'duplicate')
+      throw new Refusal('Diese Adresse ist für den Abend schon angemeldet.', 409)
 
-      return toEvening(eventId, 'seated')
-    }),
+    return toEvening(eventId, 'seated')
   }),
 
   /** Frees the seat; the row stays (cancelled). */
@@ -98,16 +94,12 @@ export const registration = {
   restore: onRegistration(restoreRegistration, 'restored'),
 
   /** The host's private note on a registration. */
-  note: defineAction({
-    accept: 'form',
-    input: ref.extend({ note: z.string().trim().max(1000).nullish() }),
-    handler: host(({ id: registrationId, note }) => {
-      const { event_id } = registrationOf(registrationId)
+  note: host(ref.extend({ note: z.string().trim().max(1000).nullish() }), ({ id: registrationId, note }) => {
+    const { event_id } = registrationOf(registrationId)
 
-      noteRegistration(registrationId, note ?? '')
+    noteRegistration(registrationId, note ?? '')
 
-      return toEvening(event_id, 'saved')
-    }),
+    return toEvening(event_id, 'saved')
   }),
 
   /** Sends the confirmation again (and stamps it). */
@@ -115,7 +107,7 @@ export const registration = {
     const found = registrationOf(registrationId)
 
     if (!(await sendConfirmation(eventOf(found.event_id), found))) {
-      throw new ActionError({ code: 'BAD_GATEWAY', message: 'Die E-Mail konnte nicht gesendet werden. Sieh im Protokoll des Servers nach.' })
+      throw new Refusal('Die E-Mail konnte nicht gesendet werden. Sieh im Protokoll des Servers nach.', 502)
     }
 
     return toEvening(found.event_id, 'resent')

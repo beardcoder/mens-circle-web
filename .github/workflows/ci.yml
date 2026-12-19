@@ -36,7 +36,7 @@ jobs:
       - name: Format check (Prettier)
         run: bun run format:check
 
-      - name: Type check
+      - name: Type check (tsc)
         run: bun run check
 
       - name: Test
@@ -45,8 +45,8 @@ jobs:
       - name: Build
         run: bun run build
 
-      # The only checks against the built server: headers, CSP hashes, the cache,
-      # the registration without JavaScript, health.
+      # The checks against the running server: headers, CSP hashes, the cache, the
+      # registration without JavaScript, the back office, health.
       - name: Production pages
         run: bun --no-env-file scripts/check-public-pages.ts
 

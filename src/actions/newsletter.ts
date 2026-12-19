@@ -1,6 +1,4 @@
-/** The dates by mail (`actions.newsletter.*`), for the visitor; the list lives in listmonk (double opt-in there). */
-import { defineAction } from 'astro:actions'
-
+/** The dates by mail (`newsletter.*`), for the visitor; the list lives in listmonk (double opt-in there). */
 import { subscribeFields } from '@features/newsletter/validation'
 import { subscribeToNewsletter } from '@features/newsletter/server'
 import { Refusal } from '@server/refusal'
@@ -10,20 +8,17 @@ import { visitor } from './guards'
 const SUBSCRIBED = 'Schau in dein Postfach und klicke auf den Bestätigungslink. Dann bekommst du die neuen Termine per E-Mail.'
 
 export const newsletter = {
-  subscribe: defineAction({
-    accept: 'form',
+  subscribe: visitor({
     input: subscribeFields,
-    handler: visitor({
-      key: 'newsletter',
-      maxPerHour: 5,
-      fakeSuccess: () => SUBSCRIBED,
-      run: async ({ email }) => {
-        // An address already on the list reads the same: the form never tells who subscribed.
-        if ((await subscribeToNewsletter(email)) === 'error')
-          throw new Refusal('Ich konnte deine Adresse gerade nicht in den Verteiler aufnehmen. Versuch es später noch einmal.', 502)
+    key: 'newsletter',
+    maxPerHour: 5,
+    fakeSuccess: () => SUBSCRIBED,
+    run: async ({ email }) => {
+      // An address already on the list reads the same: the form never tells who subscribed.
+      if ((await subscribeToNewsletter(email)) === 'error')
+        throw new Refusal('Ich konnte deine Adresse gerade nicht in den Verteiler aufnehmen. Versuch es später noch einmal.', 502)
 
-        return SUBSCRIBED
-      },
-    }),
+      return SUBSCRIBED
+    },
   }),
 }

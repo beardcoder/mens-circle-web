@@ -1,9 +1,8 @@
 /* eslint-disable no-console */
 /**
  * The site's clock, in process: every quarter hour the reminder pass, and once a
- * Berlin day (from 03:00) the deletion of old registrations. Started by the
- * middleware on the first request the server renders (the health probe sees to that
- * within seconds); a second start is a no-op. More than one replica would send
+ * Berlin day (from 03:00) the deletion of old registrations. Started by server.ts
+ * once it listens; a second start is a no-op. More than one replica would send
  * reminders twice, one more reason for a single process.
  */
 import { eq } from 'drizzle-orm'

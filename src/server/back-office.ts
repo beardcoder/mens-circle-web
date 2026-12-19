@@ -1,11 +1,18 @@
 /**
  * What the back office's pages share: where it starts, the note above a page after a
- * write (`?ok=`) or a refused action (set by the middleware as `locals.note`, shown by
- * `AdminLayout`), and a refused form read back into its fields. Who may reach it is
- * checked by the middleware (`signedIn`) and by `host()` in `actions/guards.ts`; the
- * form rules themselves are in `features/<type>/validation.ts`.
+ * write (`?ok=`) or a refused action (`backOfficeNote`, shown by `AdminLayout`), and a
+ * refused form read back into its fields (`formState`). Who may reach it is checked by
+ * the server's door (`http/app.ts`, `signedIn`) and by `host()` in `actions/guards.ts`;
+ * the form rules themselves are in `features/<type>/validation.ts`.
  */
-import { isInputError } from 'astro:actions'
+import type { ActionName } from '../actions'
+import type { Posted, RequestContext } from '../http/route'
+
+/** The line above a back-office page. */
+export interface Note {
+  text: string
+  tone: 'success' | 'error'
+}
 
 const BACK_OFFICE = /^\/admin(?:\/|$)/
 
@@ -31,7 +38,7 @@ const NOTES: Record<string, string> = {
 export const CHECK_FIELDS = 'Bitte prüfe die markierten Angaben.'
 
 /** The note a redirect asked for (`?ok=<code>`, `sent-<n>` for a message), if any. */
-export const noteFor = (code: string): App.Locals['note'] => {
+export const noteFor = (code: string): Note | undefined => {
   const sent = /^sent-(\d+)$/.exec(code)
 
   if (sent) {
@@ -44,24 +51,21 @@ export const noteFor = (code: string): App.Locals['note'] => {
   return NOTES[code] ? { text: NOTES[code], tone: 'success' } : undefined
 }
 
-/** The first message per field of a refused action's input (`error.fields`). */
-export const firstErrors = (fields: Record<string, string[] | undefined>): Record<string, string> =>
-  Object.fromEntries(Object.entries(fields).flatMap(([name, messages]) => (messages?.[0] ? [[name, messages[0]]] : [])))
+/** The note above the page: a refused action's message, else the one its `?ok=` names. */
+export const backOfficeNote = ({ form, url }: Pick<RequestContext, 'form' | 'url'>): Note | undefined => {
+  if (form && !form.ok) return { text: Object.keys(form.fields).length ? CHECK_FIELDS : form.error, tone: 'error' }
 
-/** A form as typed, to fill it in again. */
-export const typedValues = (form: FormData): Record<string, string> =>
-  Object.fromEntries([...form.entries()].flatMap(([name, value]) => (typeof value === 'string' ? [[name, value]] : [])))
+  return noteFor(url.searchParams.get('ok') ?? '')
+}
 
 /**
- * A back-office form after its action: on a refusal (the only way a POST renders a
- * page; a write that went through redirects) the values as typed and the first
- * message per field, else `stored` and no errors.
+ * A back-office form after its action: on a refusal of this action (the only way a
+ * POST renders a page; a write that went through redirects) the values as typed and the
+ * first message per field, else `stored` and no errors.
  */
-export const formState = async (
-  request: Request,
-  refused: Error | undefined,
+export const formState = (
+  form: Posted | undefined,
+  action: ActionName,
   stored: () => Record<string, string>,
-): Promise<{ values: Record<string, string>; errors: Record<string, string> }> => ({
-  values: refused ? typedValues(await request.formData()) : stored(),
-  errors: isInputError(refused) ? firstErrors(refused.fields) : {},
-})
+): { values: Record<string, string>; errors: Record<string, string> } =>
+  form && !form.ok && form.action === action ? { values: form.values, errors: form.fields } : { values: stored(), errors: {} }

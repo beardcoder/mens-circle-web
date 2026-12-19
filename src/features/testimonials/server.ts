@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 /** The voices: sent through the public form (waiting for the host) or typed in by the host (public at once). */
-import type { z } from 'astro/zod'
+import type { z } from 'zod'
 import { asc, count, desc, eq, sql } from 'drizzle-orm'
 
 import type { TestimonialDTO, voiceFields } from '@features/testimonials/validation'

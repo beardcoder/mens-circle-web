@@ -1,16 +1,17 @@
 # CLAUDE.md
 
-Website and back office for the Männerkreis. Astro 7 (SSR on Bun), Tailwind CSS v4,
-SQLite through drizzle-orm, Astro Actions for every write, newsletter and mail delivery
-in an external listmonk. Code, comments and docs are English; user-facing content is German. Commits
-follow Conventional Commits (`fix(seo): …`).
+Website and back office for the Männerkreis. Bun only: `Bun.serve` with a small kernel of
+its own (`src/http`), views in JSX rendered to HTML strings on the server (own runtime,
+escapes by default), Tailwind CSS v4, SQLite through drizzle-orm, every write a form
+action, newsletter and mail delivery in an external listmonk. Code, comments and docs are
+English; user-facing content is German. Commits follow Conventional Commits (`fix(seo): …`).
 
 ## Commands
 
 ```bash
-bun run dev            # under an agent it daemonizes; bunx astro dev status|logs|stop
-bun run build          # Astro on Bun, like the server
-bun run check          # astro check
+bun run dev            # assets (readable, rebuilt on change) + server on :4321 with --watch
+bun run build          # dist/assets: hashed CSS, client JS, fonts, images, manifest.json
+bun run check          # tsc --noEmit
 bun run lint           # eslint (complexity ≤ 12, max-depth ≤ 4, blank lines, import order)
 bun run lint:fix       # eslint --fix, then prettier
 bun run format:check   # what CI runs
@@ -22,42 +23,64 @@ bun run db:generate    # after editing src/server/db/schema.ts
 ```
 
 Verify with `check` + `lint` + `format:check` + `test`; CI also runs the build,
-`test:pages` and `test:browser`. TypeScript stays on 6.x (`astro check` and
-typescript-eslint refuse 7). Dependabot auto-merges minor/patch bumps except Astro and
-its adapter.
+`test:pages` and `test:browser`. TypeScript stays on 6.x (typescript-eslint refuses 7).
+Dependabot auto-merges minor/patch bumps.
 
 ## Structure
 
 ```
-server.ts               Bun.serve() around the adapter's handler: security headers, Cache-Control fallback, shutdown
-src/middleware.ts       origin check on writes, /admin session gate, scheduler start, lib/cache-policy.ts
-src/pages/              routes: read params, call a feature, render or redirect. No queries, no rules
+server.ts               Bun.serve() around the app (src/app.ts), scheduler start, graceful shutdown
+src/app.ts              the route table, retired URLs, the site (assets, CSP, analytics)
+src/http/               the kernel: app (preflight, admin door, page/endpoint dispatch, form posts),
+                        route (page(), endpoint()), cache (public route cache), security (CSP,
+                        headers, origin check), static (public/ + dist/assets), forms, cookies
+src/routes/             one module per URL: load (reads, the view model) + view (JSX) + actions,
+                        or an endpoint. No queries, no rules
 src/actions/            every write, one file per type, merged in index.ts; guards.ts: host() / visitor()
 src/features/<type>/    validation.ts (Zod, pure), pure views/types, server.ts (drizzle reads + writes)
 src/server/             db (client, schema), auth (password, sessions), back-office (?ok notes, form state),
-                        config, mailer + mail/, ratelimit, refusal, scheduler, public-cache
-src/components/         site/, admin/, shared/: render props only
+                        config, mailer + mail/, ratelimit, refusal, scheduler
+src/components/         site/, admin/, shared/: JSX components, render props only; `*.client.ts` beside
+                        a component is its browser code, bundled by src/client/site.ts
 src/layouts/            SiteLayout, AdminLayout
-src/lib/                pure code for everyone (time, format, text, html, fields, ui recipes, brand)
-src/icons/              SVG files, imported as Astro SVG components
+src/lib/                pure code for everyone (jsx runtime, time, format, text, html, fields, ui recipes, brand)
+src/icons/              SVG files, imported as text, wrapped as components in icons/index.ts
+scripts/build.ts        the asset build (Tailwind + Lightning CSS, Bun.build, hashed copies)
 ```
 
 Features: `events` (+ `flyer.ts`, pdfkit), `registrations`, `participants`,
 `testimonials`, `messages`, `newsletter`. Name functions for what they do (`findEvent`,
 `registerForEvent`, `setEventPublished`). ESLint (`no-restricted-imports`) keeps
-components, layouts, `lib` and pure feature files away from `@server/*`, any
-`features/*/server`, `flyer`, drizzle and Node/Bun modules. Aliases: `@server`,
-`@features`, `@lib`, `@components`, `@layouts`, `@data`.
+components, layouts, `lib`, client code and pure feature files away from `@server/*`,
+`src/http`, `src/actions`, any `features/*/server`, `flyer`, drizzle and Node/Bun modules
+(type imports pass). Aliases: `@server`, `@features`, `@lib`, `@components`, `@layouts`,
+`@data`.
 
 ## Rules
 
-**Runtime.** One Bun process (`server.ts`, `@igloczek/astro-bun-adapter`, bundled, dev
-dependency). No compression in the app (Coolify proxy and Cloudflare do it). Docker
-image `oven/bun:1.4-slim`, port 8090, SQLite on `/data`, runs as `bun`; it keeps `dist/`,
-`drizzle/`, `src/assets/mail` and the production deps (pdfkit stays
-external). `/health` answers 503 when the database does not. Retired URLs redirect in
-`astro.config.mjs`; `trailingSlash: 'never'`. More than one replica is not supported
-(in-process rate limit, scheduler, SQLite).
+**Runtime.** One Bun process (`server.ts`); no framework, no bundled server. No
+compression in the app (Coolify proxy and Cloudflare do it). Docker image
+`oven/bun:1.4-slim`, port 8090, SQLite on `/data`, runs as `bun`; it keeps `server.ts`,
+`src/`, `public/`, `dist/assets`, `drizzle/` and the production deps, and runs the
+sources as they are. `/health` answers 503 when the database does not. Retired URLs
+redirect in `src/app.ts` (301); a trailing slash redirects to the path without one.
+More than one replica is not supported (in-process rate limit, scheduler, SQLite,
+route cache).
+
+**Views.** JSX compiles against `src/lib/jsx` (`jsxImportSource`); a view returns an
+`Html` string, synchronously. Text and attribute values are escaped; markup goes in
+only as an element, through `raw()` or `set:html`, and never with a visitor's text.
+`currentPage()` gives the URL being rendered. JSX drops the line break between text
+and an element: write `{' '}` where a space must stay. Classes with `cx()`.
+
+**Routes.** A page module is `page({ load, view, actions, sitemap })`: `load(ctx)` reads
+(params, query, cookies) and returns the view model or a `Response` (redirect, 404, a
+503 on a failed read); `view(data, { url, site, form })` renders it; `actions` lists the
+writes a form on this page may post. Only listed actions run, and only on a POST to the
+page (`?_action=<type>.<name>`, `lib/form-action.ts`); the answer is a 303 redirect or
+the page rendered again with `form` (`Posted`: what was typed, the refusal or the
+message), or JSON when the form was sent by script (`Accept: application/json`). An
+endpoint (`endpoint({ GET })`) answers files, JSON or XML itself.
 
 **Data.** `DATABASE_PATH` (default `./data/mens-circle.db`), opened on first use with
 WAL and foreign keys; opening applies `drizzle/`. A schema change is: edit `schema.ts`,
@@ -69,41 +92,52 @@ plus `HH:MM`; every label, comparison, `.ics` and JSON-LD time comes from `lib/t
 never `getUTC*`. Slugs are set once on creation. Event descriptions are plain text
 (`lib/text.ts`).
 
-**Actions.** Validation only in the Zod schema (`features/<type>/validation.ts`), then
-one feature function. `host()` (`requireHost` in `actions/guards.ts`): only from a form
-on a page under `/admin`, with a session; redirects with `?ok=<code>`
-(`server/back-office.ts`; the middleware puts the note in `locals.note`, `AdminLayout`
-shows it) and purges the public route cache. `visitor()`: per-IP rate limit (IP from
-`CF-Connecting-IP` with `TRUSTED_PROXY=cloudflare`, else the peer, never
-`X-Forwarded-For`), honeypot `website` answered with a fake success, German messages,
-never an internal error; a `Refusal` is worded for the visitor. Public forms run through
-`lib/form.ts`; the registration also works without JS (the event page answers the POST,
-`private, no-store`).
+**Actions.** Validation only in the Zod schema (`features/<type>/validation.ts`, read
+from the form by `http/forms.ts`), then one feature function. `host()` (`requireHost`
+in `actions/guards.ts`): only from a form on a page under `/admin`, with a session;
+redirects with `?ok=<code>` (`server/back-office.ts`; the page's `load` reads the note
+with `backOfficeNote`, `AdminLayout` shows it) and purges the public route cache.
+`visitor()`: per-IP rate limit (IP from `CF-Connecting-IP` with
+`TRUSTED_PROXY=cloudflare`, else the peer, never `X-Forwarded-For`), honeypot `website`
+answered with a fake success, German messages, never an internal error; a `Refusal` is
+worded for the visitor. Public forms post to their page and work without JS;
+`lib/form.ts` sends them by `fetch` when JS runs.
 
 **Back office.** `/admin`, German, server-rendered, no client script; every write is a
-plain `<form method="post" action={actions.<type>.<name>}>`. Destructive actions sit
+plain `<form method="post" action={formAction('<type>.<name>')}>`. Destructive actions sit
 behind `<details>`. Phones first. A new evening is prefilled from the latest
 (`suggestEvent`) or copied (`?von=<id>`) and starts as a draft.
 
 **Security.** `ADMIN_PASSWORD` (≥ 12, plain or `Bun.password` hash) and
 `CANCEL_LINK_SECRET` (≥ 32) have no fallback; never add one. Sessions: random token in
 an `HttpOnly`, `SameSite=Lax` cookie on `/admin`, 30 days, only its hash stored. The
-middleware refuses every write whose `Origin` is neither the public origin nor the host;
-never remove it. CSP: Astro hashes rendered scripts; an `is:inline` script must come
-from `src/scripts/inline.ts`; `server.ts` adds `frame-ancestors`, `object-src`,
-`base-uri`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. New third-party hosts go
-into the config's directives. JSON-LD escapes `<`. Logs never carry an address.
+kernel (`http/security.ts`, `crossSiteWrite`) refuses every write whose `Origin` is
+neither the public origin nor the host; never remove it. The admin door answers a page
+without a session with the sign-in, a write with 401. CSP (`http/security.ts`):
+`script-src` lists the sha256 of every inline script, which all come from
+`src/scripts/inline.ts`; never `'unsafe-inline'` for scripts. Every response carries
+`frame-ancestors`, `object-src`, `base-uri`, `nosniff`, `Referrer-Policy`,
+`Permissions-Policy`. New third-party hosts go into the CSP there. JSON-LD escapes `<`.
+Logs never carry an address.
 
-**Rendering and caching.** Home, `/event` and event pages are SSR with no hydration and
-sit in Astro's route cache (`memoryCache`, path-keyed, 64 entries; `PUBLIC_CACHE`: five
-minutes plus five of stale-while-revalidate) only after complete reads; every write
-purges it. A failed read is a 503 with `no-store`; an empty schedule shows "in Planung".
-`lib/cache-policy.ts` sets the default `Cache-Control` (`/admin`, `/anmeldung`, actions
-`private, no-store`, else `public, max-age=0, must-revalidate`). No `s-maxage`.
-`404.astro`, legal pages, the personal page and the testimonial form are prerendered.
-SSR pages never use `<Image />`; prerendered ones use it from `astro:assets` directly.
+**Rendering and caching.** Every page is rendered on request; nothing hydrates. Home,
+`/event`, event pages and the other public pages sit in the route cache (`http/cache.ts`:
+path-keyed, 64 entries, five minutes plus five of stale-while-revalidate, `X-Cache`) only
+when `load` set `ctx.publicCache` after complete reads; every write purges it. A failed
+read is a 503 with `no-store`; an empty schedule shows "in Planung".
+`lib/cache-policy.ts` sets the default `Cache-Control` (`/admin`, `/anmeldung`
+`private, no-store`, else `public, max-age=0, must-revalidate`); an answer to a POST is
+`private, no-store`. No `s-maxage`. Images are prepared files in `src/assets/images`
+(sized and encoded beforehand), copied with a hashed name by the build (`assetUrl()`);
+nothing is transformed on request.
 
-**Scheduler.** Plain timers started by the middleware: reminders every 15 min
+**Assets.** `scripts/build.ts` writes `dist/assets`: the stylesheet (Tailwind v4
+scanning `src`, then Lightning CSS lowering for the targets there, `light-dark()`
+included), `src/client/site.ts` bundled by `Bun.build`, fonts and images, all with a hash
+in the name (`immutable`), and `manifest.json`, which the server reads at start
+(`lib/assets.ts`). `public/` is served as it is, revalidated by ETag.
+
+**Scheduler.** Plain timers started by `server.ts`: reminders every 15 min
 (18:00–22:00 the evening before, else from 10:00 on the day, once per registration),
 retention once a Berlin day from 03:00 (`RETENTION_DAYS` ≤ `DEFAULT_RETENTION_DAYS`,
 which `/datenschutz` prints; change both together). No `Bun.cron`.
@@ -149,7 +183,7 @@ are plain files: replace by hand and bump `?v=`.
   (`section`, `band`, `group`, `grid`, `gutter`). `Section ground` alternates
   `default` / `alt` / `dark`; `cut="up" | "down"` gives the diagonal edge.
 - Type: Big Shoulders Display (titles) and Public Sans, local, preloaded,
-  `font-display: optional`. Upper case only in the home statement. Dates: weekday on one
+  `font-display: optional`, metric-matched fallbacks (`src/styles/fonts.css`). Upper case only in the home statement. Dates: weekday on one
   line, the date whole on the next; bind words that must not part with `⁠`.
 - Shapes: no radius anywhere, no shadow, no cards or boxes: rows between thick rules.
   Buttons `cut`, photos `cut-lg`. Fields square, 2px `line-bold`, 3px `danger` when refused.
@@ -169,13 +203,15 @@ are plain files: replace by hand and bump `?v=`.
 
 ## Conventions
 
-- Page content and section order live in `src/pages/*.astro`; sections in
-  `components/site/blocks/` get content as props and slots. No content collections.
+- Page content and section order live in `src/routes/*.tsx`; sections in
+  `components/site/blocks/` get content as props and `children` (a named part is a prop
+  of type `Child`). No content collections.
 - Brand name from `site.siteName`, canonical URLs from `lib/canonical.ts`, JSON-LD ids
   (`#organization`, `#markus`, `#website`, `#series`) defined once.
 - Prefetch: one Speculation Rules block in `SiteLayout`, never `/admin` or `/api`.
 - Search: every public page indexed and in the sitemap; `/admin`, the cancel page and the
   404 stay out. An event outside Straubing names its place in the `<title>` (≤ 60 chars).
-- Component scripts live in their component (`<script>`), no global client entry.
+- Browser code lives beside its component (`Header.client.ts`), finds its markup by
+  `data-*`, and is imported once by `src/client/site.ts`, the one client bundle.
 - ESLint layout: blank line after declarations, around blocks, before `return`; imports
-  grouped (side effects, `node:`/`bun:`, `astro:` + packages, aliases, relative).
+  grouped (side effects, `node:`/`bun:`, packages, aliases, relative).

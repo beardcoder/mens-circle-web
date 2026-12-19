@@ -61,6 +61,10 @@ export function loadConfig(source: Env = process.env) {
     LISTMONK_LIST_IDS: parseIntList(env('LISTMONK_LIST_IDS', '')),
     /** The transactional template every mail of the site goes through (`listmonk-templates/tx-site-mail.html`, server/mailer.ts). */
     LISTMONK_TX_TEMPLATE_ID: envInt('LISTMONK_TX_TEMPLATE_ID', 0),
+    /** Umami, self-hosted: on only when both are set, and only in production (`analytics()`). */
+    UMAMI_ID: env('PUBLIC_UMAMI_ID', ''),
+    UMAMI_ENDPOINT: env('PUBLIC_UMAMI_ENDPOINT', ''),
+    PRODUCTION: env('NODE_ENV', '') === 'production',
   }
 }
 
@@ -78,3 +82,9 @@ export const mailConfigured = (): boolean => listmonkApiConfigured() && config.L
 export const cancelLinksConfigured = (): boolean => config.CANCEL_LINK_SECRET.length >= 32
 
 export const listmonkConfigured = (): boolean => listmonkApiConfigured() && config.LISTMONK_LIST_IDS.length > 0
+
+/** Umami's origin and site id when analytics is on: both values set, in production (a fork or staging run without them sends nothing anywhere). */
+export const analytics = (): { origin: string; websiteId: string } | null =>
+  config.PRODUCTION && config.UMAMI_ID && URL.canParse(config.UMAMI_ENDPOINT)
+    ? { origin: new URL(config.UMAMI_ENDPOINT).origin, websiteId: config.UMAMI_ID }
+    : null

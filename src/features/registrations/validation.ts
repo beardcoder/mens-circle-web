@@ -1,5 +1,5 @@
 /** The public sign-up for an evening (`registration.register`). */
-import { z } from 'astro/zod'
+import { z } from 'zod'
 
 import { privacy, required, visitorEmail, website } from '@lib/fields'
 

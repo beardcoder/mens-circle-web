@@ -3,10 +3,14 @@ import { expect, test } from 'bun:test'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-test('the privacy policy names the retention the job applies', () => {
-  const policy = read('../src/pages/datenschutz.astro')
+/** A view's text as JSX renders it: a line break inside text is one space. */
+const text = (path: string) =>
+  read(path)
     .replace(/\{\s*['"] ['"]\s*\}/g, ' ')
     .replace(/\s+/g, ' ')
+
+test('the privacy policy names the retention the job applies', () => {
+  const policy = text('../src/routes/datenschutz.tsx')
 
   expect(policy).toMatch(/import \{\s*DEFAULT_RETENTION_DAYS as DAYS\s*\} from ['"]@features\/registrations\/registration['"]/)
   expect(policy).toContain('{DAYS} Tage nach dem Termin')
@@ -21,9 +25,9 @@ test('RETENTION_DAYS can shorten the period but never extend it beyond the polic
 })
 
 test('the newsletter promise and the policy say the same', () => {
-  const policy = read('../src/pages/datenschutz.astro')
+  const policy = text('../src/routes/datenschutz.tsx')
 
   expect(policy).toContain('Über den Verteiler verschicke ich nur Termin-Informationen.')
   expect(policy).not.toContain('passende Impulse')
-  expect(read('../src/pages/index.astro')).toContain('Der Verteiler ist nur für Termine da.')
+  expect(text('../src/routes/home.tsx')).toContain('Der Verteiler ist nur für Termine da.')
 })

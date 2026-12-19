@@ -1,5 +1,5 @@
 /**
- * Geometry of the fire circle (FireCircle.astro): a wide evening plain, a fire in
+ * Geometry of the fire circle (FireCircle.tsx): a wide evening plain, a fire in
  * the middle, men sitting cross-legged around it, the place at the front left free
  * for the visitor. Coordinates in a 1440 × 520 box, straight edges only. The
  * colours of the land are the drawing's own palette (moss, lichen, stone); the

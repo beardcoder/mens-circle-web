@@ -1,10 +1,9 @@
-/** Voices (`actions.testimonial.*`): sent by a visitor, published by the host. */
-import { defineAction } from 'astro:actions'
-
+/** Voices (`testimonial.*`): sent by a visitor, published by the host. */
 import { addTestimonial, deleteTestimonial, setTestimonialPublished, submitTestimonial, updateTestimonial } from '@features/testimonials/server'
 import { submissionFields, voiceFields } from '@features/testimonials/validation'
 import { id } from '@lib/fields'
 
+import type { Action } from '../http/app'
 import { byId, type Done, host, visitor } from './guards'
 
 const SUBMITTED = 'Danke, dein Text ist angekommen. Ich lese ihn, bevor er auf der Website erscheint.'
@@ -12,7 +11,7 @@ const SUBMITTED = 'Danke, dein Text ist angekommen. Ich lese ihn, bevor er auf d
 const toVoices = (ok: string): Done => ({ to: '/admin/stimmen', ok })
 
 /** A host action on one voice that only names it; back to the voices with the note `ok`. */
-const onVoice = (write: (voiceId: string) => void, ok: string) =>
+const onVoice = (write: (voiceId: string) => void, ok: string): Action =>
   byId((voiceId) => {
     write(voiceId)
 
@@ -23,42 +22,31 @@ export const testimonial = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
 
   /** Stored unpublished: the voice appears once the host publishes it. */
-  submit: defineAction({
-    accept: 'form',
+  submit: visitor({
     input: submissionFields,
-    handler: visitor({
-      key: 'testimonial',
-      maxPerHour: 3,
-      fakeSuccess: () => SUBMITTED,
-      run: async (input) => {
-        submitTestimonial({ quote: input.quote, name: input.author_name, role: input.role })
+    key: 'testimonial',
+    maxPerHour: 3,
+    fakeSuccess: () => SUBMITTED,
+    run: async (input) => {
+      submitTestimonial({ quote: input.quote, name: input.author_name, role: input.role })
 
-        return SUBMITTED
-      },
-    }),
+      return SUBMITTED
+    },
   }),
 
   /* ── The host ────────────────────────────────────────────────────────────── */
 
   /** Typed in by the host: public at once. */
-  create: defineAction({
-    accept: 'form',
-    input: voiceFields,
-    handler: host((fields) => {
-      addTestimonial(fields)
+  create: host(voiceFields, (fields) => {
+    addTestimonial(fields)
 
-      return toVoices('saved')
-    }),
+    return toVoices('saved')
   }),
 
-  update: defineAction({
-    accept: 'form',
-    input: voiceFields.extend({ id }),
-    handler: host(({ id: voiceId, ...fields }) => {
-      updateTestimonial(voiceId, fields)
+  update: host(voiceFields.extend({ id }), ({ id: voiceId, ...fields }) => {
+    updateTestimonial(voiceId, fields)
 
-      return toVoices('saved')
-    }),
+    return toVoices('saved')
   }),
 
   publish: onVoice((voiceId) => setTestimonialPublished(voiceId, true), 'published-voice'),

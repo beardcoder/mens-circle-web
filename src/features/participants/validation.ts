@@ -1,5 +1,5 @@
 /** A person as the host types him in: seated by hand (`registration.add`) or corrected (`participant.update`). */
-import { z } from 'astro/zod'
+import { z } from 'zod'
 
 import { required, text } from '@lib/fields'
 

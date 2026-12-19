@@ -55,12 +55,3 @@ export const clientIp = (request: Request, clientAddress: string | undefined, tr
 
   return clientAddress || 'unknown'
 }
-
-/** Astro's `clientAddress` throws when the adapter cannot tell; that is not an error here. */
-export const peerAddress = (context: { clientAddress: string }): string | undefined => {
-  try {
-    return context.clientAddress
-  } catch {
-    return undefined
-  }
-}

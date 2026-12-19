@@ -66,10 +66,9 @@ async function readPage(origin: string, path: string, status = 200): Promise<str
 
   assert.equal(response.status, status, `${path}: expected ${status}`)
 
-  if (status === 503) assert.equal(response.headers.has('X-Astro-Cache'), false)
+  if (status === 503) assert.equal(response.headers.has('X-Cache'), false)
 
   assert.match(response.headers.get('cache-control') ?? '', status === 503 ? /no-store/ : /must-revalidate/)
-  assert(!html.includes('<astro-island'), `${path}: public content must not hydrate`)
   assert(!html.includes('as="fetch"'), `${path}: no client data preload`)
   assert(!html.includes('PRIVATE'), `${path}: unpublished data must stay private`)
   assert.match(html, /rel="stylesheet"/, 'Shared CSS should be cacheable')
@@ -91,10 +90,7 @@ function checkHeaders(path: string, headers: Headers): string {
   return csp
 }
 
-/**
- * The page CSP: a <meta> on prerendered pages, a header on rendered ones, whose
- * script-src holds the hash of every inline script and never 'unsafe-inline'.
- */
+/** The page CSP, a header whose script-src holds the hash of every inline script and never 'unsafe-inline'. */
 async function checkSecurity(origin: string, path: string): Promise<void> {
   const response = await fetch(`${origin}${path}`, { redirect: 'manual' })
   const html = await response.text()
@@ -102,8 +98,7 @@ async function checkSecurity(origin: string, path: string): Promise<void> {
 
   if (!html.includes('<html')) return
 
-  const meta = /<meta http-equiv="content-security-policy" content="([^"]*)"/.exec(html)?.[1]
-  const policy = meta ?? csp.split(/,\s*(?=default-src)/).find((p) => /script-src/.test(p) && /sha256/.test(p))
+  const policy = csp
 
   assert(policy, `${path}: page CSP`)
   assert.match(policy, /default-src 'self'/)
@@ -162,8 +157,8 @@ async function checkAdmin(origin: string): Promise<void> {
     fetch(`${origin}${path}${path.includes('?') ? '&' : '?'}_action=${action}`, formPost(origin, body, cookie))
 
   assert.equal((await act('/admin/termine/open', 'event.unpublish', { id: 'open' })).status, 401, 'no write without a session')
-  assert.equal((await act('/admin/login', 'event.unpublish', { id: 'open' })).status, 401, 'nor from the sign-in page')
-  assert.equal((await fetch(`${origin}/_actions/event.unpublish`, formPost(origin, { id: 'open' }))).status, 404, 'never over /_actions')
+  assert.equal((await act('/admin/login', 'event.unpublish', { id: 'open' })).status, 404, 'nor from a page that does not offer it')
+  assert.equal((await fetch(`${origin}/_actions/event.unpublish`, formPost(origin, { id: 'open' }))).status, 404, 'never over an endpoint of its own')
   assert.equal((await act('/event', 'event.unpublish', { id: 'open' })).status, 404, 'nor from a public page')
   assert.equal((await act('/admin/login', 'session.signIn', { password: 'wrong-password' })).status, 401)
 
@@ -183,7 +178,7 @@ async function checkAdmin(origin: string): Promise<void> {
 
   assert.equal(overview.status, 200)
   assert.equal(overview.headers.get('cache-control'), 'private, no-store')
-  assert.equal(overview.headers.has('X-Astro-Cache'), false, 'the back office never enters the route cache')
+  assert.equal(overview.headers.has('X-Cache'), false, 'the back office never enters the route cache')
   assert.match(overviewHtml, /noindex/)
   assert.match(overviewHtml, /Nächster Abend/)
   assert.match(overviewHtml, /PRIVATE EVENT|1\. März 2099/, 'drafts are listed for the host')
@@ -264,7 +259,7 @@ async function checkAssets(origin: string, home: string): Promise<void> {
   await asset.arrayBuffer()
   const etag = asset.headers.get('etag')
 
-  assert(etag, 'Node static server should provide ETags')
+  assert(etag, 'static files carry an ETag')
   assert.equal((await fetch(new URL(css, origin), { headers: { 'If-None-Match': etag } })).status, 304)
 }
 
@@ -313,7 +308,7 @@ try {
     ] as const) {
       const response = await fetch(url, init)
 
-      assert.equal(response.headers.get('X-Astro-Cache'), expected, url)
+      assert.equal(response.headers.get('X-Cache'), expected, url)
       await response.text()
     }
 
@@ -322,7 +317,7 @@ try {
     assert.equal(
       hot.headers.get('content-length'),
       String((await hot.arrayBuffer()).byteLength),
-      'A repeated hit is served as bytes, not as a stream (server.ts)',
+      'A repeated hit is served as bytes, not as a stream (http/cache.ts)',
     )
     const home = await readPage(origin, '/')
     const overview = await readPage(origin, '/event')
@@ -375,9 +370,9 @@ try {
     const json = await fetch(`${origin}/api/public/events/testabend`)
 
     assert.equal(json.status, 200)
-    assert.equal(json.headers.get('X-Astro-Cache'), 'MISS')
+    assert.equal(json.headers.get('X-Cache'), 'MISS')
     assert.equal((await json.json()).availableSpots, 7, 'the seat taken without JavaScript')
-    assert.equal((await fetch(`${origin}/api/public/events/testabend`)).headers.get('X-Astro-Cache'), 'HIT')
+    assert.equal((await fetch(`${origin}/api/public/events/testabend`)).headers.get('X-Cache'), 'HIT')
     const missing = await fetch(`${origin}/api/public/events/private`)
 
     assert.equal(missing.status, 404)
@@ -408,12 +403,10 @@ try {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://evil.example', 'Sec-Fetch-Site': 'cross-site' },
     }
 
-    assert.equal((await fetch(`${origin}/_actions/registration.register`, crossSite)).status, 403)
-    assert.equal(
-      (await fetch(`${origin}/_actions/registration.register`, formPost(origin, {}))).status,
-      400,
-      'Same-site Action POST must reach input validation',
-    )
+    const register = `${origin}/event/testabend?_action=registration.register`
+
+    assert.equal((await fetch(register, crossSite)).status, 403)
+    assert.equal((await fetch(register, formPost(origin, {}))).status, 400, 'a same-site post must reach input validation')
     const redirect = await fetch(`${origin}/events`, { redirect: 'manual' })
 
     assert([301, 302, 308].includes(redirect.status))

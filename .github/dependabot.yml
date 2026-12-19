@@ -11,18 +11,17 @@ updates:
     labels:
       - 'dependencies'
     groups:
-      # Astro and its adapter come in their own PR: never auto-merged.
-      framework:
+      # Tailwind's compiler, scanner and CSS package move together.
+      tailwind:
         patterns:
-          - 'astro'
-          - '@astrojs/*'
-          - '@igloczek/astro-bun-adapter'
+          - 'tailwindcss'
+          - '@tailwindcss/*'
       minor-and-patch:
         update-types:
           - 'minor'
           - 'patch'
     ignore:
-      # TS 7 breaks astro check and typescript-eslint.
+      # TS 7 breaks typescript-eslint.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
 

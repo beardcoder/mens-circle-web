@@ -1,6 +1,4 @@
-/** Evenings (`actions.event.*`), all for the host. The rules live in `features/events`. */
-import { defineAction } from 'astro:actions'
-
+/** Evenings (`event.*`), all for the host. The rules live in `features/events`. */
 import type { EventRecord } from '@features/events/event'
 import { createEvent, deleteEvent, findEvent, setEventPublished, updateEvent } from '@features/events/server'
 import { eventFields, toEventInput } from '@features/events/validation'
@@ -22,20 +20,12 @@ export const toEvening = (eventId: string, ok: string): Done => ({ to: `/admin/t
 
 export const event = {
   /** A new evening, a draft unless ticked public; its slug is set here once. */
-  create: defineAction({
-    accept: 'form',
-    input: eventFields,
-    handler: host((fields) => toEvening(createEvent(toEventInput(fields)), 'created')),
-  }),
+  create: host(eventFields, (fields) => toEvening(createEvent(toEventInput(fields)), 'created')),
 
-  update: defineAction({
-    accept: 'form',
-    input: eventFields.extend({ id }),
-    handler: host(({ id: eventId, ...fields }) => {
-      updateEvent(eventOf(eventId).id, toEventInput(fields))
+  update: host(eventFields.extend({ id }), ({ id: eventId, ...fields }) => {
+    updateEvent(eventOf(eventId).id, toEventInput(fields))
 
-      return toEvening(eventId, 'saved')
-    }),
+    return toEvening(eventId, 'saved')
   }),
 
   publish: byId((eventId) => {

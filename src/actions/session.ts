@@ -1,37 +1,40 @@
-/** Signing in and out of the back office (`actions.session.*`); the sessions live in `server/auth.ts`. */
-import { ActionError, defineAction } from 'astro:actions'
-import { z } from 'astro/zod'
+/** Signing in and out of the back office (`session.*`); the sessions live in `server/auth.ts`. */
+import { z } from 'zod'
 
+import type { Action } from '../http/app'
+import { parseForm } from '../http/forms'
 import { passwordMatches, safeTarget, signIn, signOut } from '@server/auth'
 import { LOGIN_PATH } from '@server/back-office'
+import { Refusal } from '@server/refusal'
 
-import { type Done, rateLimited, requireBackOfficeForm } from './guards'
+import { rateLimited, requireBackOffice, toDone } from './guards'
+
+const passwordField = z.object({ password: z.string().nullish() })
 
 export const session = {
   /** Rate-limited per IP; `?weiter=` is where the sign-in was asked for. */
-  signIn: defineAction({
-    accept: 'form',
-    input: z.object({ password: z.string().nullish() }),
-    handler: async ({ password }, context): Promise<Done> => {
-      requireBackOfficeForm(context)
+  signIn: {
+    async run(form, ctx) {
+      requireBackOffice(ctx)
 
-      rateLimited('admin-login', 10, context, 900, 'Zu viele Versuche. Warte eine Viertelstunde.')
+      const { password } = parseForm(form, passwordField)
 
-      if (!(await passwordMatches(password ?? ''))) throw new ActionError({ code: 'UNAUTHORIZED', message: 'Das Passwort stimmt nicht.' })
+      rateLimited('admin-login', 10, ctx, 900, 'Zu viele Versuche. Warte eine Viertelstunde.')
 
-      signIn(context.cookies, context.url.protocol === 'https:')
+      if (!(await passwordMatches(password ?? ''))) throw new Refusal('Das Passwort stimmt nicht.', 401)
 
-      return { to: safeTarget(context.url.searchParams.get('weiter')), ok: '' }
+      signIn(ctx.cookies, ctx.url.protocol === 'https:' || ctx.site.protocol === 'https:')
+
+      return toDone({ to: safeTarget(ctx.url.searchParams.get('weiter')), ok: '' })
     },
-  }),
+  } satisfies Action,
 
-  signOut: defineAction({
-    accept: 'form',
-    handler: (_input, context): Done => {
-      requireBackOfficeForm(context)
-      signOut(context.cookies)
+  signOut: {
+    async run(_form, ctx) {
+      requireBackOffice(ctx)
+      signOut(ctx.cookies)
 
-      return { to: LOGIN_PATH, ok: '' }
+      return toDone({ to: LOGIN_PATH, ok: '' })
     },
-  }),
+  } satisfies Action,
 }

@@ -1,23 +1,29 @@
 /**
- * Who may call an action, and how it answers. Two kinds:
+ * Who may call an action, and how it answers. Every action is posted as a plain form
+ * to the page that shows it (`?_action=<type>.<name>`), and only where that page lists
+ * it (`page({ actions })`). Two kinds:
  *
- * - `host()`: the back office. Only as a plain form on a page under `/admin` (never
- *   over `/_actions`), only with a session; answers `Done` (where to go next, the
- *   note there), and every write empties the public route cache. The middleware
- *   runs these and redirects (POST, redirect, GET).
+ * - `host()`: the back office. Only on a page under `/admin`, only with a session;
+ *   answers where to go next with its note (POST, redirect, GET), and every write
+ *   empties the public route cache.
  * - `visitor()`: the public forms. Rate-limited per IP, a filled honeypot gets a
  *   fake success, a `Refusal` reaches the visitor in its own words, and no internal
  *   error is ever shown.
+ *
+ * A refused input is an `InputError` (the first message per field), any other refusal
+ * a `Refusal` with its status; the page renders again with the answer.
  */
-import { type ActionAPIContext, ActionError, defineAction } from 'astro:actions'
-import { z } from 'astro/zod'
+import { z, type ZodObject } from 'zod'
 
+import type { Action } from '../http/app'
+import { purgePublicCache } from '../http/cache'
+import { parseForm } from '../http/forms'
+import type { RequestContext } from '../http/route'
 import { id } from '@lib/fields'
 import { signedIn } from '@server/auth'
 import { inBackOffice } from '@server/back-office'
 import { config } from '@server/config'
-import { purgePublicCache } from '@server/public-cache'
-import { clientIp, peerAddress, rateLimit } from '@server/ratelimit'
+import { clientIp, rateLimit } from '@server/ratelimit'
 import { Refusal } from '@server/refusal'
 
 /** What a back-office action answers. */
@@ -29,84 +35,88 @@ export interface Done {
 
 /* ── The back office ──────────────────────────────────────────────────────── */
 
-/** A back-office action runs only as a form posted from a page under `/admin` (never over `/_actions`): elsewhere it does not exist. */
-export const requireBackOfficeForm = (context: ActionAPIContext): void => {
-  if (!inBackOffice(context.url.pathname)) throw new ActionError({ code: 'NOT_FOUND' })
+/** A back-office action runs only on a page under `/admin`: elsewhere it does not exist. */
+export const requireBackOffice = (ctx: RequestContext): void => {
+  if (!inBackOffice(ctx.url.pathname)) throw new Refusal('Not found', 404)
 }
 
 /** The host's actions: from the back office, and only with a session. Hiding a button is never the check. */
-const requireHost = (context: ActionAPIContext): void => {
-  requireBackOfficeForm(context)
+const requireHost = (ctx: RequestContext): void => {
+  requireBackOffice(ctx)
 
-  if (!signedIn(context.cookies)) throw new ActionError({ code: 'UNAUTHORIZED', message: 'Bitte melde dich an.' })
+  if (!signedIn(ctx.cookies)) throw new Refusal('Bitte melde dich an.', 401)
 }
 
+/** Where a back-office write sends the browser: the page it names, with its note. */
+export const toDone = ({ to, ok }: Done): { to: string } => ({ to: ok ? `${to}?ok=${ok}` : to })
+
 /** Only for the signed-in host, from the back office; every write empties the public route cache. */
-export const host =
-  <I>(run: (input: I, context: ActionAPIContext) => Done | Promise<Done>) =>
-  async (input: I, context: ActionAPIContext): Promise<Done> => {
-    requireHost(context)
+export const host = <S extends ZodObject>(input: S, run: (input: z.output<S>, ctx: RequestContext) => Done | Promise<Done>): Action => ({
+  async run(form, ctx) {
+    requireHost(ctx)
 
-    const done = await run(input, context)
+    const done = await run(parseForm(form, input), ctx)
 
-    await purgePublicCache(context)
+    purgePublicCache()
 
-    return done
-  }
+    return toDone(done)
+  },
+})
 
 /** The input of a form that only names its row. */
 export const ref = z.object({ id })
 
 /** A host action whose form only names its row (`id`). */
-export const byId = (run: (rowId: string) => Done | Promise<Done>) => defineAction({ accept: 'form', input: ref, handler: host(({ id: rowId }) => run(rowId)) })
+export const byId = (run: (rowId: string) => Done | Promise<Done>): Action => host(ref, ({ id: rowId }) => run(rowId))
 
 /** A row that is gone by the time the form arrives. */
-export const gone = (what: string): ActionError => new ActionError({ code: 'NOT_FOUND', message: `${what} gibt es nicht mehr.` })
+export const gone = (what: string): Refusal => new Refusal(`${what} gibt es nicht mehr.`, 404)
 
 /* ── The public forms ─────────────────────────────────────────────────────── */
 
 const TOO_MANY = 'Zu viele Anfragen. Versuch es in einer Stunde noch einmal.'
 
-/** Throws once this address has sent `max` requests of this kind within the window (an hour unless given). */
-export const rateLimited = (key: string, max: number, context: ActionAPIContext, windowSeconds = 3600, message = TOO_MANY): void => {
-  if (!rateLimit(key, clientIp(context.request, peerAddress(context), config.TRUSTED_PROXY), max, windowSeconds)) {
-    throw new ActionError({ code: 'TOO_MANY_REQUESTS', message })
-  }
+/** Refuses once this address has sent `max` requests of this kind within the window (an hour unless given). */
+export const rateLimited = (key: string, max: number, ctx: RequestContext, windowSeconds = 3600, message = TOO_MANY): void => {
+  if (!rateLimit(key, clientIp(ctx.request, ctx.clientAddress, config.TRUSTED_PROXY), max, windowSeconds)) throw new Refusal(message, 429)
 }
 
-interface VisitorForm<T> {
+interface VisitorForm<S extends ZodObject> {
+  input: S
   /** The rate limit's bucket. */
   key: string
   maxPerHour: number
   /** Returns the message for the visitor, or throws a `Refusal` worded for him. */
-  run: (input: T) => Promise<string>
+  run: (input: z.output<S>) => Promise<string>
   /** What a filled honeypot reads. */
-  fakeSuccess: (input: T) => string
+  fakeSuccess: (input: z.output<S>) => string
   /** After an accepted submission that changes what the public pages show. */
   changesPublicPages?: boolean
 }
 
 /** A public form. */
-export const visitor =
-  <T>(form: VisitorForm<T>) =>
-  async (input: T & { website?: string | null }, context: ActionAPIContext): Promise<{ message: string }> => {
-    if (input.website?.trim()) return { message: form.fakeSuccess(input) }
+export const visitor = <S extends ZodObject>(form: VisitorForm<S>): Action => ({
+  async run(posted, ctx) {
+    const input = parseForm(posted, form.input)
 
-    rateLimited(form.key, form.maxPerHour, context)
+    if ((input as { website?: string | null }).website?.trim()) return { message: form.fakeSuccess(input) }
+
+    rateLimited(form.key, form.maxPerHour, ctx)
 
     let message: string
 
     try {
       message = await form.run(input)
     } catch (err) {
-      if (err instanceof Refusal) throw new ActionError({ code: ActionError.statusToCode(err.status), message: err.message })
+      if (err instanceof Refusal) throw err
 
       // eslint-disable-next-line no-console
       console.error(`[actions] ${form.key} failed`, String(err))
-      throw new ActionError({ code: 'INTERNAL_SERVER_ERROR', message: 'Das Formular konnte nicht verarbeitet werden. Versuch es später noch einmal.' })
+      throw new Refusal('Das Formular konnte nicht verarbeitet werden. Versuch es später noch einmal.', 500)
     }
 
-    if (form.changesPublicPages) await purgePublicCache(context)
+    if (form.changesPublicPages) purgePublicCache()
 
     return { message }
-  }
+  },
+})

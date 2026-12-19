@@ -1,5 +1,5 @@
 /**
- * The icon: the breath pacer's hexagon (BreathPacer.astro) as an ember ring, point
+ * The icon: the breath pacer's hexagon (BreathPacer.tsx) as an ember ring, point
  * up, with a small solid hexagon at its centre. Every logo, favicon and touch icon is drawn here, in pixels of
  * the file it becomes, so its edges fall where the pixels are:
  *

@@ -2,17 +2,15 @@ import js from '@eslint/js'
 import stylistic from '@stylistic/eslint-plugin'
 import { defineConfig } from 'eslint/config'
 import eslintConfigPrettier from 'eslint-config-prettier'
-import astro from 'eslint-plugin-astro'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
   {
-    ignores: ['dist/**', '.astro/**', 'public/**', '**/*.min.js', '.remember/**', '.agents/**', '.claude/**', '.claude-flow/**', '.swarm/**'],
+    ignores: ['dist/**', 'public/**', '**/*.min.js', '.remember/**', '.agents/**', '.claude/**', '.claude-flow/**', '.swarm/**'],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
-  ...astro.configs.recommended,
   {
     files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
     languageOptions: {
@@ -28,17 +26,31 @@ export default defineConfig([
     },
   },
   {
-    // UI and pure code never reach the database or the server lib: pages load data and pass it as props.
-    files: ['src/components/**', 'src/layouts/**', 'src/lib/**', 'src/scripts/**', 'src/features/*/*.ts'],
+    // Views, browser code and pure code never reach the database or the server lib: routes load data and pass it as props.
+    files: ['src/components/**', 'src/layouts/**', 'src/lib/**', 'src/scripts/**', 'src/client/**', 'src/icons/**', 'src/features/*/*.ts'],
     ignores: ['src/features/*/server.ts', 'src/features/events/flyer.ts'],
     rules: {
-      'no-restricted-imports': [
+      '@typescript-eslint/no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['@server/*', '**/server', '**/server/**', '@features/events/flyer', 'pdfkit', 'drizzle-orm', 'drizzle-orm/*', 'bun:*', 'node:*'],
-              message: 'Server code stays in src/server and src/features/*/server.ts; pass the data in as props or keep pure code beside it.',
+              group: [
+                '@server/*',
+                '**/server',
+                '**/server/**',
+                '**/actions',
+                '**/http/*',
+                '@features/events/flyer',
+                'pdfkit',
+                'drizzle-orm',
+                'drizzle-orm/*',
+                'bun:*',
+                'node:*',
+              ],
+              message:
+                'Server code stays in src/server, src/http, src/actions and src/features/*/server.ts; pass the data in as props or keep pure code beside it.',
+              allowTypeImports: true,
             },
           ],
         },
@@ -50,7 +62,7 @@ export default defineConfig([
     files: ['scripts/**', 'server.ts'],
     rules: { 'no-console': 'off' },
   },
-  { ...stylistic.configs.recommended, ignores: ['**/*.astro'] },
+  stylistic.configs.recommended,
   eslintConfigPrettier,
   // Prettier owns the layout. eslint-config-prettier does not know this newer stylistic rule
   // yet, and it wants the opposite of Prettier's trailing commas in wrapped argument lists.

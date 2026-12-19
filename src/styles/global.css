@@ -2,12 +2,13 @@
  * Public site entry: Tailwind plus the shared design system (theme.css).
  */
 @import 'tailwindcss' source('..');
+@import './fonts.css';
 @import './theme.css';
 
 /* Classes come from src/ only (`source('..')`): words in docs, mail templates or
    tests never become utilities. Server-only code holds no markup. */
-@source not '../pages/api';
 @source not '../actions';
+@source not '../http';
 
 /* Printing a page of the site: black on white, A4 margins. */
 @media print {
@@ -72,10 +73,10 @@
 
 /* ── Fire, breath and land ────────────────────────────────────────────────── */
 
-/* The fire circle (FireCircle.astro): sparks rise from the fire, three shards of
+/* The fire circle (FireCircle.tsx): sparks rise from the fire, three shards of
    smoke drift up, the flames flicker, each layer at its own pace. The breath pacer
-   (BreathPacer.astro): a hexagon that widens for four seconds and releases for six,
-   the word "Ein" or "Aus" in its centre. The breath curve (Breath.astro) rises for
+   (BreathPacer.tsx): a hexagon that widens for four seconds and releases for six,
+   the word "Ein" or "Aus" in its centre. The breath curve (Breath.tsx) rises for
    four parts, falls for six, and an ember segment travels along it. Transforms and
    opacity only; at rest under reduced motion and in print. */
 [data-spark] {

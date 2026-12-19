@@ -1,11 +1,11 @@
 /**
- * The cache policy of rendered responses, applied by src/middleware.ts unless a route
- * sets its own. Static files keep the server's (server.ts): hashed assets immutable, the
- * rest revalidated by ETag.
+ * The cache policy of rendered responses, applied by http/app.ts unless a route sets
+ * its own. Static files keep their own (http/static.ts): hashed assets immutable, the
+ * rest revalidated by ETag. An answer to a form post is always `private, no-store`.
  */
 
-/** The back office, the signed cancel links, actions and server islands: never stored anywhere. */
-const PRIVATE = /^\/(?:admin|anmeldung|_actions|_server-islands)(?:\/|$)/
+/** The back office and the signed cancel links: never stored anywhere. */
+const PRIVATE = /^\/(?:admin|anmeldung)(?:\/|$)/
 
 /** Public HTML and JSON may be stored, but are revalidated before reuse. */
 const REVALIDATE = 'public, max-age=0, must-revalidate'

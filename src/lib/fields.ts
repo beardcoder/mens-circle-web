@@ -1,5 +1,5 @@
 /** Field rules every form shares. Empty form fields reach the schemas as `null` or missing. */
-import { z } from 'astro/zod'
+import { z } from 'zod'
 
 /** The row a form acts on (a hidden field). */
 export const id = z.string({ error: 'Es fehlt, worum es geht.' }).min(1)

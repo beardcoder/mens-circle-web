@@ -5,14 +5,7 @@ import { cacheControlForRoute } from '../src/lib/cache-policy'
 // Pure string assertions: no server, no database, no build output.
 
 test('nothing that carries live or signed-in state may be stored', () => {
-  for (const pathname of [
-    '/admin',
-    '/admin/login',
-    '/admin/termine/abc/teilnehmer.csv',
-    '/_server-islands/Testimonials',
-    '/_actions/registration.register',
-    '/anmeldung/absagen',
-  ]) {
+  for (const pathname of ['/admin', '/admin/login', '/admin/termine/abc/teilnehmer.csv', '/anmeldung/absagen']) {
     expect(cacheControlForRoute(pathname)).toBe('private, no-store')
   }
 })

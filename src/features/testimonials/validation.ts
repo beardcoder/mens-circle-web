@@ -1,5 +1,5 @@
 /** Voices: sent by a visitor (`testimonial.submit`), typed in or corrected by the host. */
-import { z } from 'astro/zod'
+import { z } from 'zod'
 
 import { privacy, required, text, website } from '@lib/fields'
 

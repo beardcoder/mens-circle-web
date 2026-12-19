@@ -2,7 +2,7 @@
  * An evening as the host types it (`event.create`, `event.update`): the form's rules
  * and the stored event as the form shows it.
  */
-import { z } from 'astro/zod'
+import { z } from 'zod'
 
 import type { EventRecord } from '@features/events/event'
 import { required, text } from '@lib/fields'

@@ -1,0 +1,50 @@
+/*
+ * The two faces, local and variable, preloaded by the layouts (lib/assets.ts). The
+ * build links each `url('/assets/fonts/…')` to its hashed file. `optional`: a face
+ * that is not there for the first frame stays away for this page, and the metric
+ * fallback (Arial adjusted to the face) keeps the layout where it would be.
+ */
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('/assets/fonts/big-shoulders-display.woff2') format('woff2');
+  font-display: optional;
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Big Shoulders Display fallback';
+  src: local('Arial');
+  font-display: swap;
+  font-weight: 100 900;
+  font-style: normal;
+  size-adjust: 53.9479%;
+  ascent-override: 182.3983%;
+  descent-override: 39.4826%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Public Sans';
+  src: url('/assets/fonts/public-sans.woff2') format('woff2');
+  font-display: optional;
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Public Sans fallback';
+  src: local('Arial');
+  font-display: swap;
+  font-weight: 100 900;
+  font-style: normal;
+  size-adjust: 102.1757%;
+  ascent-override: 92.9771%;
+  descent-override: 22.0209%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --font-big-shoulders: 'Big Shoulders Display', 'Big Shoulders Display fallback', 'Arial Narrow', sans-serif;
+  --font-public-sans: 'Public Sans', 'Public Sans fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

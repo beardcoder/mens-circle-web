@@ -8,7 +8,9 @@ Both are variable fonts (axis `wght`, 100–900, latin) under the SIL Open Font 
 - `public-sans.woff2`: Public Sans
   (© USWDS, <https://github.com/uswds/public-sans>), the running text.
 
-The Astro Fonts API serves them (`astro.config.mjs`, local provider). The mail
+The build copies them to `/assets/` under hashed names (`scripts/build.ts`);
+`src/styles/fonts.css` declares them with metric-matched fallbacks and `SiteLayout`
+preloads them. The mail
 templates load copies from `src/assets/mail/` (`big-shoulders-display.woff2`,
 `public-sans.woff2`).
 

@@ -1,8 +1,22 @@
 {
-  "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "src", "scripts", "tests", "server.ts", "astro.config.mjs", "eslint.config.ts"],
+  "include": ["src", "scripts", "tests", "server.ts", "eslint.config.ts", "drizzle.config.ts"],
   "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["bun"],
+    // Views are JSX rendered to HTML strings on the server (src/lib/jsx).
+    "jsx": "react-jsx",
+    "jsxImportSource": "@lib/jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
     // Bun resolves the paths only against an explicit baseUrl, which TypeScript 6 deprecates.
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",

@@ -1,75 +1,21 @@
 /**
- * The production server: Bun.serve() around the handler that
- * @igloczek/astro-bun-adapter builds (`dist/server/entry.mjs`, standalone mode with
- * its autostart off). It serves like the adapter's own server (hashed `/assets/`
- * immutable, ETag/304, ranges, dotfiles and traversal refused) and adds a cache header:
- * a file without a Cache-Control of its own (prerendered pages, robots.txt,
- * sitemaps) gets `public, max-age=0`, so browsers and Cloudflare revalidate it, as
- * they did under the Node adapter. Rendered pages bring theirs (lib/cache-policy.ts).
- * Every response also gets the security headers below.
+ * The production server: the site (src/app.ts) on Bun.serve. One process: the route
+ * cache, the rate limit and the scheduler live in it, so more than one replica is not
+ * supported. No compression here (the proxy and Cloudflare do it).
  */
-interface Context {
-  clientAddress?: string
-  serverPort?: number
-}
+import { createSite } from './src/app'
+import { staticFiles } from './src/http/static'
+import { startScheduler } from './src/server/scheduler'
 
-interface Entry {
-  handler: (request: Request, context: Context) => Promise<Response>
-  options: { bodySizeLimit?: number; idleTimeout?: number; shutdownTimeout?: number }
-}
-
-process.env.ASTRO_BUN_AUTOSTART = 'disabled'
-
-const entry = new URL('./dist/server/entry.mjs', import.meta.url).href
-const { handler, options } = (await import(entry)) as Entry
-
-const REVALIDATE = 'public, max-age=0'
-
-/**
- * Headers every response gets unless it set its own. The page CSP (script and style
- * hashes, allowed hosts) comes from Astro (astro.config.mjs): a header on rendered
- * pages, a <meta> on prerendered ones; the back office renders under
- * the same policy. A <meta> cannot forbid framing, so that part travels here as a second
- * policy; a browser enforces both.
- */
-const BASE_CSP = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
-
-const securityHeaders: Record<string, string> = {
-  'x-content-type-options': 'nosniff',
-  'x-frame-options': 'DENY',
-  'referrer-policy': 'strict-origin-when-cross-origin',
-  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
-}
-
-const finish = (response: Response): Response => {
-  const headers = new Headers(response.headers)
-
-  // A second CSP header is a second policy: the browser enforces both, so Astro's
-  // own (rendered pages) keeps its hashes and gains these restrictions.
-  headers.append('content-security-policy', BASE_CSP)
-
-  for (const [name, value] of Object.entries(securityHeaders)) {
-    if (!headers.has(name)) headers.set(name, value)
-  }
-
-  // A file without a Cache-Control of its own is revalidated (see the top).
-  if (!headers.has('cache-control') && [200, 206, 304].includes(response.status)) {
-    headers.set('cache-control', REVALIDATE)
-  }
-
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
-}
-
+const site = createSite(staticFiles(import.meta.dir, { development: process.env.NODE_ENV === 'development' }))
 const hostname = process.env.HOST ?? 'localhost'
 
 const server = Bun.serve({
   hostname,
   port: Number(process.env.PORT ?? 4321),
-  ...(options.idleTimeout !== undefined && { idleTimeout: options.idleTimeout }),
-  ...(options.bodySizeLimit !== undefined && { maxRequestBodySize: options.bodySizeLimit }),
-  async fetch(request, bun) {
-    return finish(await handler(request, { clientAddress: bun.requestIP(request)?.address, serverPort: bun.port }))
-  },
+  // A form posts at most a few kilobytes.
+  maxRequestBodySize: 1_048_576,
+  fetch: (request, bun) => site.fetch(request, bun.requestIP(request)?.address),
   error(error) {
     console.error(error)
 
@@ -79,15 +25,17 @@ const server = Bun.serve({
 
 console.info(`Server listening on http://${hostname}:${server.port}`)
 
-// Finish in-flight requests on SIGTERM (Coolify) or SIGINT, then exit; give up after
-// the adapter's shutdown timeout.
+// The reminders and the deletion of old registrations (scheduler.ts).
+startScheduler()
+
+// Finish in-flight requests on SIGTERM (Coolify) or SIGINT, then exit; give up after a minute.
 let stopping = false
 
 const shutdown = (): void => {
   if (stopping) return
 
   stopping = true
-  setTimeout(() => process.exit(1), (options.shutdownTimeout ?? 60) * 1000).unref()
+  setTimeout(() => process.exit(1), 60_000).unref()
   void server.stop().then(() => process.exit(0))
 }
 

@@ -1,47 +1,45 @@
 /**
  * Client side of the public forms (newsletter, testimonial, registration). Each is a
- * server-rendered form that posts to its action without JavaScript; this sends it in
- * place instead. Every answer stays at the form: a field's message under the field,
- * the form's own result under its button (`<form id>-status`). Entries survive an
- * error. `data-on-success="replace"` hides `[data-hide-on-success]` after success
- * instead of clearing the form.
+ * server-rendered form that posts to its page without JavaScript (the page answers);
+ * this sends the same form in place instead, asking for JSON. Every answer stays at
+ * the form: a field's message under the field, the form's own result under its button
+ * (`<form id>-status`). Entries survive an error. `data-on-success="replace"` hides
+ * `[data-hide-on-success]` after success instead of clearing the form.
  */
 
-type Actions = (typeof import('astro:actions'))['actions']
-
-/** Each public form (`data-form`) and the action it calls with its `FormData`. */
-const ACTIONS = {
-  register: (actions: Actions) => actions.registration.register,
-  testimonial: (actions: Actions) => actions.testimonial.submit,
-  newsletter: (actions: Actions) => actions.newsletter.subscribe,
-}
-
-type FormName = keyof typeof ACTIONS
+/** The public forms, by their `data-form`. */
+type FormName = 'register' | 'testimonial' | 'newsletter'
 
 type Outcome = { message: string; fields: Record<string, string> } | { error: string; fields: Record<string, string> }
 
+/** What the server answers a form sent with `Accept: application/json`. */
+interface Answer {
+  message?: unknown
+  error?: unknown
+  fields?: unknown
+}
+
 const FAILED = 'Das Senden hat nicht geklappt. Versuch es noch einmal.'
 
-/** The actions client (about 8 kB) loads on the first focus in a form, not with the page. */
-let client: Promise<typeof import('astro:actions')> | undefined
+const isRecord = (value: unknown): value is Record<string, string> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const loadActions = () => (client ??= import('astro:actions'))
-
-/** Calls the action; field messages by name, or a failure that never leaks an internal error. */
-async function send(name: FormName, body: FormData): Promise<Outcome> {
+/**
+ * Posts the form to its address: `{ message }` with 200 on success, `{ error, fields }`
+ * (the first message per field) otherwise. A failed request (offline, timeout) or an
+ * answer that is not JSON reads as a failure that never leaks an internal error.
+ */
+async function send(form: HTMLFormElement, body: FormData): Promise<Outcome> {
   try {
-    const { actions, isInputError } = await loadActions()
-    const { data, error } = await ACTIONS[name](actions)(body)
+    const response = await fetch(form.action, { method: 'POST', body, headers: { Accept: 'application/json' } })
+    const answer = (await response.json()) as Answer
 
-    if (data) return { message: data.message, fields: {} }
+    if (response.ok && typeof answer.message === 'string') return { message: answer.message, fields: {} }
 
-    const fields = isInputError(error) ? Object.fromEntries(Object.entries(error.fields).map(([field, messages]) => [field, messages?.[0] ?? ''])) : {}
-
-    return { error: error?.message || FAILED, fields }
+    return {
+      error: typeof answer.error === 'string' && answer.error ? answer.error : FAILED,
+      fields: isRecord(answer.fields) ? answer.fields : {},
+    }
   } catch {
-    // The client or the request failed (offline, timeout).
-    client = undefined
-
     return { error: FAILED, fields: {} }
   }
 }
@@ -55,11 +53,23 @@ function trackEvent(eventName: string, eventData?: Record<string, string>): void
   }
 }
 
-function enhance(form: HTMLFormElement, name: FormName): void {
+/** The messages the server already rendered (a form posted without JavaScript), so they clear on correction too. */
+function shownErrors(form: HTMLFormElement): Record<string, string> {
+  const shown: Record<string, string> = {}
+
+  for (const control of form.querySelectorAll<HTMLInputElement>('[name]')) {
+    const slot = document.getElementById(`${form.id}-${control.name}-error`)
+
+    if (slot && !slot.hidden && slot.textContent) shown[control.name] = slot.textContent
+  }
+
+  return shown
+}
+
+function enhance(form: HTMLFormElement): void {
   // Taken over only now, not in the markup: before this runs, a static
-  // `novalidate` would let an empty submit through as a native GET.
+  // `novalidate` would let an empty submit through without the browser's checks.
   form.noValidate = true
-  form.addEventListener('focusin', () => void loadActions().catch(() => {}), { once: true })
 
   const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')
   // Only the words change while sending; the button's seat and arrow stay.
@@ -82,7 +92,7 @@ function enhance(form: HTMLFormElement, name: FormName): void {
   }
 
   /** Field name → message; empty means valid. */
-  let errors: Record<string, string> = {}
+  let errors = shownErrors(form)
 
   const render = (): void => {
     for (const control of form.querySelectorAll<HTMLInputElement>('[name]')) {
@@ -115,6 +125,33 @@ function enhance(form: HTMLFormElement, name: FormName): void {
     if (submitLabel) submitLabel.textContent = busy ? 'Wird gesendet …' : idleLabel
   }
 
+  const succeed = (message: string): void => {
+    say('success', message)
+    trackEvent(`${track}-success`, context)
+    // For what a page wants to do with a success of its own (the seat ring's chair).
+    form.dispatchEvent(new CustomEvent('form:success', { bubbles: true, detail: { message } }))
+
+    if (form.dataset.onSuccess === 'replace') {
+      for (const part of form.querySelectorAll<HTMLElement>('[data-hide-on-success]')) part.hidden = true
+    } else {
+      form.reset()
+    }
+  }
+
+  const refuse = (error: string): void => {
+    // DOM order, not schema order: the topmost problem, not the first rule checked.
+    const first = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+    const message = (first && errors[first.getAttribute('name') ?? '']) || error
+
+    say('error', first ? 'Bitte prüfe die markierten Angaben.' : message)
+    trackEvent(`${track}-error`, { ...context, error: message })
+    first?.focus({ preventScroll: true })
+    first?.scrollIntoView({
+      block: 'center',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
     trackEvent(`${track}-submit`, context)
@@ -124,42 +161,18 @@ function enhance(form: HTMLFormElement, name: FormName): void {
 
     say(null)
     setBusy(true)
-    const outcome = await send(name, body)
+    const outcome = await send(form, body)
 
     setBusy(false)
     errors = outcome.fields
     render()
 
-    if ('message' in outcome) {
-      say('success', outcome.message)
-      trackEvent(`${track}-success`, context)
-      // For what a page wants to do with a success of its own (the seat ring's chair).
-      form.dispatchEvent(new CustomEvent('form:success', { bubbles: true, detail: { message: outcome.message } }))
-
-      if (form.dataset.onSuccess === 'replace') {
-        for (const part of form.querySelectorAll<HTMLElement>('[data-hide-on-success]')) part.hidden = true
-      } else {
-        form.reset()
-      }
-
-      return
-    }
-
-    // DOM order, not schema order: the topmost problem, not the first rule checked.
-    const first = form.querySelector<HTMLElement>('[aria-invalid="true"]')
-    const message = (first && errors[first.getAttribute('name') ?? '']) || outcome.error
-
-    say('error', first ? 'Bitte prüfe die markierten Angaben.' : message)
-    trackEvent(`${track}-error`, { ...context, error: message })
-    first?.focus({ preventScroll: true })
-    first?.scrollIntoView({
-      block: 'center',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    })
+    if ('message' in outcome) succeed(outcome.message)
+    else refuse(outcome.error)
   })
 }
 
-/** Wire every `form[data-form="<name>"]` on the page to its action. */
+/** Send every `form[data-form="<name>"]` on the page in place. */
 export function enhanceForms(name: FormName): void {
-  for (const form of document.querySelectorAll<HTMLFormElement>(`form[data-form="${name}"]`)) enhance(form, name)
+  for (const form of document.querySelectorAll<HTMLFormElement>(`form[data-form="${name}"]`)) enhance(form)
 }

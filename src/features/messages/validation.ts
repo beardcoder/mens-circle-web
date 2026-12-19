@@ -1,5 +1,5 @@
 /** The host's message to everyone on an evening's list (`message.send`). */
-import { z } from 'astro/zod'
+import { z } from 'zod'
 
 import { id, required } from '@lib/fields'
 

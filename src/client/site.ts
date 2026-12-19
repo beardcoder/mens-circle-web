@@ -1,0 +1,13 @@
+/**
+ * The site's one script, built by scripts/build.ts and loaded by SiteLayout. Each
+ * component with a behaviour keeps it beside itself (`<Component>.client.ts`); each
+ * finds its elements by `data-*` and does nothing on a page without them.
+ */
+import '../components/site/Header.client'
+import '../components/site/ModeToggle.client'
+import '../components/site/BackToTop.client'
+import '../components/site/event/EventDock.client'
+import '../components/site/event/EventMapSection.client'
+import '../components/site/event/EventRegister.client'
+import '../components/site/forms/NewsletterForm.client'
+import '../components/site/forms/TestimonialForm.client'

@@ -1,5 +1,5 @@
 /** The sign-up for the dates by mail (`newsletter.subscribe`). */
-import { z } from 'astro/zod'
+import { z } from 'zod'
 
 import { visitorEmail, website } from '@lib/fields'
 

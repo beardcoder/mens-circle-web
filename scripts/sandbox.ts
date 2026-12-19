@@ -35,9 +35,11 @@ export async function createSandbox(name: string) {
   const dir = await mkdtemp(join(tmpdir(), `mens-circle-${name}-`))
   const dbFile = join(dir, 'data', 'mens-circle.db')
 
-  // The server reads the mail fonts and the migrations from its working directory, as in the image.
+  // The server reads the migrations from its working directory, and Bun the JSX setting
+  // from the tsconfig.json there, as in the image.
   await symlink(join(root, 'src'), join(dir, 'src'))
   await symlink(join(root, 'drizzle'), join(dir, 'drizzle'))
+  await symlink(join(root, 'tsconfig.json'), join(dir, 'tsconfig.json'))
   await mkdir(join(dir, 'data'), { recursive: true })
 
   const withDb = (run: (db: Db) => void): void => {
