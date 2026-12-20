@@ -1,9 +1,9 @@
 /** `GET /llms.txt`: the site in a few lines for language models. */
 import site from '@data/site.json'
 
-import { endpoint } from '../http/route'
+import type { Route } from '../http/route'
 
-export default endpoint({
+export default {
   GET(ctx) {
     const url = (path: string) => new URL(path, ctx.site).href
 
@@ -21,4 +21,4 @@ export default endpoint({
       { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
     )
   },
-})
+} satisfies Route

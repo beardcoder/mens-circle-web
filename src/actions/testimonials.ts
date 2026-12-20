@@ -2,7 +2,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
-import type { Action } from '../http/app'
+import type { Handler } from '../http/route'
 import { id, privacy, required, text, website } from '@lib/fields'
 import { db } from '@server/db/client'
 import { nowIso, testimonials } from '@server/db/schema'
@@ -46,7 +46,7 @@ const setPublished = (voiceId: string, published: boolean): void => {
 const toVoices = (ok: string): Done => ({ to: '/admin/stimmen', ok })
 
 /** A host action on one voice that only names it; back to the voices with the note `ok`. */
-const onVoice = (write: (voiceId: string) => void, ok: string): Action =>
+const onVoice = (write: (voiceId: string) => void, ok: string): Handler =>
   byId((voiceId) => {
     write(voiceId)
 

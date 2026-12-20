@@ -1,8 +1,5 @@
 /** Behaviour of EventRegister.tsx; runs on every page (src/client/site.ts). */
 import { freeSeatLabel, seatSlots } from '@lib/seats'
-import { enhanceForms } from '@lib/form'
-
-enhanceForms('register')
 
 /**
  * The moment someone has joined: his chair is taken. The next free slot of the

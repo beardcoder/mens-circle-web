@@ -1,7 +1,6 @@
 import type { PropsWithChildren } from '@kitajs/html'
 import site from '@data/site.json'
 import { assets } from '@lib/assets'
-import { formAction } from '@lib/form-action'
 
 import Container from '@components/shared/Container'
 
@@ -10,7 +9,10 @@ import { bootScript, fontScript } from '../scripts/inline'
 /**
  * The back office's frame, built from the site's own tokens and components: the bar
  * with the sections (from `md`), on phones the same sections as a bar at the thumb,
- * and the note of the last write. Never indexed, never cached, no script of its own.
+ * and the note line: the last write's note (`?ok=`), or, empty and hidden until then,
+ * where lib/form.ts shows a refusal of a form without a line of its own
+ * (`data-form-note`). It loads the site's script, which sends every form by fetch.
+ * Never indexed, never cached.
  */
 interface Props extends PropsWithChildren {
   title: string
@@ -19,7 +21,7 @@ interface Props extends PropsWithChildren {
   back?: { href: string; label: string }
   /** The sign-in page shows no navigation and words its own refusal. */
   bare?: boolean
-  /** The note after a write or a refused action (`backOfficeNote` in server/back-office.ts). */
+  /** The note after a write (`backOfficeNote` in server/back-office.ts). */
   note?: { text: string; tone: 'success' | 'error' }
 }
 
@@ -32,8 +34,10 @@ const SECTIONS = [
 
 const [name] = site.siteName.split(' ')
 
+const noteLine = 'mb-6 border-l-6 border-fg bg-ground-alt px-4 py-3 text-base font-bold text-fg data-[tone=error]:border-danger data-[tone=error]:text-danger'
+
 export default function AdminLayout({ title, current, back, bare = false, note, children }: Props) {
-  const { stylesheet, fonts } = assets()
+  const { stylesheet, script, fonts } = assets()
   const shown = bare ? undefined : note
 
   return (
@@ -53,6 +57,7 @@ export default function AdminLayout({ title, current, back, bare = false, note, 
         ))}
         <link rel="stylesheet" href={stylesheet} />
         <script>{fontScript}</script>
+        <script type="module" src={script} />
       </head>
       <body>
         <header class="border-b-2 border-line-bold bg-ground">
@@ -78,7 +83,7 @@ export default function AdminLayout({ title, current, back, bare = false, note, 
                     ))}
                   </ul>
                 </nav>
-                <form method="post" action={formAction('session.signOut')} class="max-md:ml-auto">
+                <form method="post" action="/admin/logout" data-form="logout" class="max-md:ml-auto">
                   <button
                     type="submit"
                     class="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-fg-muted underline underline-offset-[0.2em] hover:text-fg"
@@ -102,14 +107,12 @@ export default function AdminLayout({ title, current, back, bare = false, note, 
                 {back.label}
               </a>
             )}
-            {shown && (
-              <p
-                role="status"
-                data-tone={shown.tone}
-                class="mb-6 border-l-6 border-fg bg-ground-alt px-4 py-3 text-base font-bold text-fg data-[tone=error]:border-danger data-[tone=error]:text-danger"
-              >
+            {shown ? (
+              <p data-form-note role="status" data-tone={shown.tone} class={noteLine}>
                 {shown.text}
               </p>
+            ) : (
+              <p data-form-note aria-live="polite" hidden class={noteLine}></p>
             )}
             {children}
           </Container>

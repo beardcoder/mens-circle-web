@@ -4,16 +4,8 @@ import { config } from '../src/server/config'
 import { openDatabase, useDatabase } from '../src/server/db/client'
 import { adminConfigured, passwordMatches, signedIn, signIn, signOut } from '../src/server/auth'
 
-/** The slice of the request's cookies (http/cookies.ts) the session uses. */
-const jar = () => {
-  const values = new Map<string, string>()
-
-  return {
-    get: (name: string) => (values.has(name) ? { value: values.get(name)! } : undefined),
-    set: (name: string, value: string) => void values.set(name, value),
-    delete: (name: string) => void values.delete(name),
-  } as unknown as Parameters<typeof signedIn>[0]
-}
+/** The request's cookies, as Bun hands them to a route. */
+const jar = () => new Bun.CookieMap()
 
 beforeEach(() => {
   useDatabase(openDatabase(':memory:'))

@@ -1,23 +1,21 @@
-/** Signing in and out of the back office (`session.*`); the sessions live in `server/auth.ts`. */
+/** Signing in (`POST /admin/login`) and out (`POST /admin/logout`); the sessions live in `server/auth.ts`. */
 import { z } from 'zod'
 
-import type { Action } from '../http/app'
 import { parseForm } from '../http/forms'
+import type { RequestContext } from '../http/route'
 import { passwordMatches, safeTarget, signIn, signOut } from '@server/auth'
 import { LOGIN_PATH } from '@server/back-office'
 import { Refusal } from '@server/refusal'
 
-import { rateLimited, requireBackOffice, toDone } from './guards'
+import { formOf, rateLimited, respond } from './guards'
 
 const passwordField = z.object({ password: z.string().nullish() })
 
 export const session = {
   /** Rate-limited per IP; `?weiter=` is where the sign-in was asked for. */
-  signIn: {
-    async run(form, ctx) {
-      requireBackOffice(ctx)
-
-      const { password } = parseForm(form, passwordField)
+  signIn: (ctx: RequestContext) =>
+    respond(async () => {
+      const { password } = parseForm(await formOf(ctx), passwordField)
 
       rateLimited('admin-login', 10, ctx, 900, 'Zu viele Versuche. Warte eine Viertelstunde.')
 
@@ -25,16 +23,13 @@ export const session = {
 
       signIn(ctx.cookies, ctx.url.protocol === 'https:' || ctx.site.protocol === 'https:')
 
-      return toDone({ to: safeTarget(ctx.url.searchParams.get('weiter')), ok: '' })
-    },
-  } satisfies Action,
+      return { to: safeTarget(ctx.url.searchParams.get('weiter')) }
+    }),
 
-  signOut: {
-    async run(_form, ctx) {
-      requireBackOffice(ctx)
+  signOut: (ctx: RequestContext) =>
+    respond(async () => {
       signOut(ctx.cookies)
 
-      return toDone({ to: LOGIN_PATH, ok: '' })
-    },
-  } satisfies Action,
+      return { to: LOGIN_PATH }
+    }),
 }

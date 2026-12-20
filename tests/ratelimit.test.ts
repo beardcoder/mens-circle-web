@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { clientIp, parseTrustedProxy, rateLimit } from '../src/server/ratelimit'
 
-const request = (headers: Record<string, string>) => new Request('http://localhost/_actions/registration.register', { headers })
+const request = (headers: Record<string, string>) => new Request('http://localhost/api/anmeldung', { headers })
 
 test('a forged X-Forwarded-For never changes the bucket', () => {
   for (const trust of ['none', 'cloudflare'] as const) {

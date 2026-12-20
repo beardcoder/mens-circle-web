@@ -1,6 +1,7 @@
 /**
- * Production HTML regression checks. Run after build; all data lives in a disposable
- * site (sandbox.ts).
+ * Production HTML regression checks. Run after build, against server.ts or, with
+ * `SERVER_BINARY`, the compiled executable; all data lives in a disposable site
+ * (sandbox.ts).
  */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -16,15 +17,29 @@ const ADMIN_PASSWORD = 'pages-check-password'
 // The links this script signs must verify on the server it starts.
 config.CANCEL_LINK_SECRET = CANCEL_LINK_SECRET
 
-/** A form POST from a page of the site, as a browser sends it; redirects are read, not followed. */
+/** A form sent to its write's handler by fetch (lib/form.ts), as a browser of the site sends it; redirects are read, not followed. */
 const formPost = (origin: string, body: Record<string, string>, cookie = ''): RequestInit => ({
   method: 'POST',
   redirect: 'manual',
-  headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'Sec-Fetch-Site': 'same-origin', Cookie: cookie },
+  headers: {
+    'Content-Type': 'application/x-www-form-urlencoded',
+    Accept: 'application/json',
+    Origin: origin,
+    'Sec-Fetch-Site': 'same-origin',
+    Cookie: cookie,
+  },
   body: new URLSearchParams(body),
 })
 
-/** The signed cancel link: GET shows, POST cancels once, anything else is refused privately. */
+/** What a write answered. */
+interface Answer {
+  to?: string
+  message?: string
+  error?: string
+  fields?: Record<string, string>
+}
+
+/** The signed cancel link: GET shows, the write cancels once and sends back to the page, anything else is refused privately. */
 async function checkCancelLink(origin: string): Promise<void> {
   const bogus = await fetch(`${origin}/anmeldung/absagen?token=forged.token`)
   const bogusHtml = await bogus.text()
@@ -41,13 +56,20 @@ async function checkCancelLink(origin: string): Promise<void> {
   assert.equal(page.status, 200)
   assert.equal(page.headers.get('referrer-policy'), 'no-referrer')
   assert.match(pageHtml, /Anmeldung absagen\?/)
-  assert.match(pageHtml, /action="\?_action=registration.cancelByLink"/)
+  assert.match(pageHtml, /<form[^>]*action="\/api\/absage"/)
+  assert.match(pageHtml, /data-form="cancel"/)
 
-  const post = () =>
-    fetch(`${origin}/anmeldung/absagen?_action=registration.cancelByLink`, formPost(origin, { token: link.searchParams.get('token')! })).then((r) => r.text())
+  /** Cancels by the link's token, then shows the page the write sends back to. */
+  const cancel = async () => {
+    const answer = (await fetch(`${origin}/api/absage`, formPost(origin, { token: link.searchParams.get('token')! })).then((r) => r.json())) as Answer
 
-  assert.match(await post(), /Du hast abgesagt/)
-  assert.match(await post(), /Der Platz wurde schon freigegeben/)
+    assert(answer.to?.startsWith('/anmeldung/absagen?token='), 'back to the cancel page')
+
+    return fetch(`${origin}${answer.to}`).then((r) => r.text())
+  }
+
+  assert.match(await cancel(), /Du hast abgesagt/)
+  assert.match(await cancel(), /Der Platz wurde schon freigegeben/)
 }
 
 async function withServer(check: (origin: string) => Promise<void>): Promise<void> {
@@ -113,36 +135,35 @@ async function checkSecurity(origin: string, path: string): Promise<void> {
   }
 }
 
-/** The registration is a server-rendered form that also works without JavaScript. */
+/** The registration: a server-rendered form, sent to its handler, answered with JSON. */
 async function checkRegistration(origin: string, eventId: string): Promise<void> {
   const page = await readPage(origin, '/event/testabend')
 
-  assert.match(page, /<form id="register" method="post" action="\?_action=registration\.register"/)
+  assert.match(page, /<form[^>]*action="\/api\/anmeldung"/)
+  assert.match(page, /data-form="register"/)
   assert.match(page, /Über den Link in der Mail kannst du bei Bedarf absagen\./)
 
-  const post = (body: Record<string, string>) => fetch(`${origin}/event/testabend?_action=registration.register`, formPost(origin, body))
+  const post = (body: Record<string, string>) => fetch(`${origin}/api/anmeldung`, formPost(origin, body))
 
   const invalid = await post({ event_id: eventId, first_name: 'Ohne', last_name: '', email: 'kaputt' })
-  const invalidHtml = await invalid.text()
 
   assert.equal(invalid.status, 400)
-  assert.equal(invalid.headers.get('cache-control'), 'private, no-store', 'an answer to a POST is never cached')
-  assert.match(invalidHtml, /Bitte gib deinen Nachnamen an\./)
-  assert.match(invalidHtml, /value="Ohne"/, 'what was typed stays')
+  assert.equal(invalid.headers.get('cache-control'), 'private, no-store', 'an answer to a write is never cached')
+  assert.equal(((await invalid.json()) as Answer).fields?.last_name, 'Bitte gib deinen Nachnamen an.')
 
   const valid = await post({
     event_id: eventId,
-    first_name: 'Ohne',
+    first_name: 'Erst',
     last_name: 'Skript',
-    email: 'noscript@example.invalid',
+    email: 'script@example.invalid',
     privacy: 'on',
   })
 
   assert.equal(valid.status, 200)
-  assert.match(await valid.text(), /Anmeldung bestätigt/)
+  assert.match(((await valid.json()) as Answer).message ?? '', /Dein Platz ist reserviert, Erst\./)
 }
 
-/** The back office: closed without a session, private, and working through plain forms once signed in. */
+/** The back office: closed without a session, private, and working through its writes once signed in. */
 async function checkAdmin(origin: string): Promise<void> {
   for (const path of ['/admin', '/admin/termine', '/admin/termine/open', '/admin/termine/open/teilnehmer.csv', '/admin/teilnehmer', '/admin/stimmen']) {
     const closed = await fetch(`${origin}${path}`, { redirect: 'manual' })
@@ -152,20 +173,21 @@ async function checkAdmin(origin: string): Promise<void> {
     assert.equal(closed.headers.get('cache-control'), 'private, no-store')
   }
 
-  /** A host action (`<type>.<name>`), posted as its form does from the page at `path`. */
-  const act = (path: string, action: string, body: Record<string, string>, cookie = '') =>
-    fetch(`${origin}${path}${path.includes('?') ? '&' : '?'}_action=${action}`, formPost(origin, body, cookie))
+  /** A host write, posted to its handler as its form does. */
+  const act = (path: string, body: Record<string, string>, cookie = '') => fetch(`${origin}${path}`, formPost(origin, body, cookie))
 
-  assert.equal((await act('/admin/termine/open', 'event.unpublish', { id: 'open' })).status, 401, 'no write without a session')
-  assert.equal((await act('/admin/login', 'event.unpublish', { id: 'open' })).status, 404, 'nor from a page that does not offer it')
-  assert.equal((await fetch(`${origin}/_actions/event.unpublish`, formPost(origin, { id: 'open' }))).status, 404, 'never over an endpoint of its own')
-  assert.equal((await act('/event', 'event.unpublish', { id: 'open' })).status, 404, 'nor from a public page')
-  assert.equal((await act('/admin/login', 'session.signIn', { password: 'wrong-password' })).status, 401)
+  /** Where a write sends the browser next. */
+  const next = async (response: Response | Promise<Response>) => ((await (await response).json()) as Answer).to ?? ''
 
-  const login = await act('/admin/login?weiter=%2Fadmin%2Ftermine', 'session.signIn', { password: ADMIN_PASSWORD })
+  assert.equal((await act('/admin/api/termin/zurueckziehen', { id: 'open' })).status, 401, 'no write without a session')
+  assert.equal((await fetch(`${origin}/_actions/event.unpublish`, formPost(origin, { id: 'open' }))).status, 404, 'no write where there is no handler')
+  assert.equal((await act('/event', { id: 'open' })).status, 404, 'nor on a public page')
+  assert.equal((await act('/admin/login', { password: 'wrong-password' })).status, 401)
 
-  assert.equal(login.status, 303)
-  assert.equal(login.headers.get('location'), '/admin/termine', 'back to where the sign-in was asked for')
+  const login = await act('/admin/login?weiter=%2Fadmin%2Ftermine', { password: ADMIN_PASSWORD })
+
+  assert.equal(login.status, 200)
+  assert.equal(((await login.clone().json()) as Answer).to, '/admin/termine', 'back to where the sign-in was asked for')
   const setCookie = login.headers.get('set-cookie') ?? ''
 
   assert.match(setCookie, /HttpOnly/i)
@@ -182,37 +204,35 @@ async function checkAdmin(origin: string): Promise<void> {
   assert.match(overviewHtml, /noindex/)
   assert.match(overviewHtml, /Nächster Abend/)
   assert.match(overviewHtml, /PRIVATE EVENT|1\. März 2099/, 'drafts are listed for the host')
-  assert.match(overviewHtml, /action="\?_action=session\.signOut"/)
+  assert.match(overviewHtml, /action="\/admin\/logout"/)
 
-  // A new evening: prefilled from the latest one; a refusal keeps what was typed; created as a draft, then published.
+  // A new evening: prefilled from the latest one; a refusal names the field; created as a draft, then published.
   const blank = await get('/admin/termine/neu').then((r) => r.text())
 
   assert.match(blank, /name="start_time"[^>]*value="19:00"|value="19:00"[^>]*name="start_time"/)
   const evening = { title: 'Neuer Abend', event_date: '2099-04-01', start_time: '19:00', end_time: '21:30', max_participants: '2', city: 'Straubing' }
-  const refused = await act('/admin/termine/neu', 'event.create', { ...evening, event_date: '2099-02-30' }, cookie)
-  const refusedHtml = await refused.text()
+  const refused = await act('/admin/api/termin/anlegen', { ...evening, event_date: '2099-02-30' }, cookie)
 
   assert.equal(refused.status, 400)
-  assert.match(refusedHtml, /Bitte wähle einen Tag\./)
-  assert.match(refusedHtml, /value="Neuer Abend"/, 'what was typed stays')
-  const created = await act('/admin/termine/neu', 'event.create', evening, cookie)
+  assert.equal(((await refused.json()) as Answer).fields?.event_date, 'Bitte wähle einen Tag.')
+  const created = await next(act('/admin/api/termin/anlegen', evening, cookie))
 
-  assert.equal(created.status, 303)
-  const eventPath = new URL(created.headers.get('location') ?? '', origin).pathname
+  assert.match(created, /ok=created/)
+  const eventPath = new URL(created, origin).pathname
   const eventId = eventPath.split('/').at(-1)!
 
   assert.equal((await fetch(`${origin}/event/neuer-abend-2099-04-01`, { redirect: 'manual' })).status, 302, 'a draft is not public')
-  assert.match((await act(eventPath, 'event.publish', { id: eventId }, cookie)).headers.get('location') ?? '', /ok=published/)
+  assert.match(await next(act('/admin/api/termin/veroeffentlichen', { id: eventId }, cookie)), /ok=published/)
   assert.equal((await fetch(`${origin}/event/neuer-abend-2099-04-01`)).status, 200, 'published and live at once')
 
   // Seat someone by hand, then read the list and the CSV.
   const add = { event: eventId, first_name: 'Hand', last_name: 'Eingetragen', email: 'hand@example.invalid', phone: '0170 1234567' }
 
-  assert.match((await act(eventPath, 'registration.add', add, cookie)).headers.get('location') ?? '', /ok=seated/)
-  const twice = await act(eventPath, 'registration.add', add, cookie)
+  assert.match(await next(act('/admin/api/anmeldung/anlegen', add, cookie)), /ok=seated/)
+  const twice = await act('/admin/api/anmeldung/anlegen', add, cookie)
 
   assert.equal(twice.status, 409)
-  assert.match(await twice.text(), /Diese Adresse ist für den Abend schon angemeldet\./)
+  assert.equal(((await twice.json()) as Answer).error, 'Diese Adresse ist für den Abend schon angemeldet.')
   const detail = await get(eventPath).then((r) => r.text())
 
   assert.match(detail, /Hand Eingetragen/)
@@ -226,14 +246,14 @@ async function checkAdmin(origin: string): Promise<void> {
 
   // Voices: publishing the waiting one puts it on the home page at once.
   assert.match(await get('/admin/stimmen').then((r) => r.text()), /PRIVATE QUOTE/)
-  assert.match((await act('/admin/stimmen', 'testimonial.publish', { id: 'hidden' }, cookie)).headers.get('location') ?? '', /ok=published-voice/)
+  assert.match(await next(act('/admin/api/stimme/veroeffentlichen', { id: 'hidden' }, cookie)), /ok=published-voice/)
   assert.match(await fetch(origin).then((r) => r.text()), /PRIVATE QUOTE/)
-  assert.equal((await act('/admin/stimmen', 'testimonial.unpublish', { id: 'hidden' }, cookie)).status, 303)
+  assert.equal((await act('/admin/api/stimme/zurueckziehen', { id: 'hidden' }, cookie)).status, 200)
 
   // Deleting the evening takes its list along; signing out closes the door.
-  assert.equal((await act(`${eventPath}/bearbeiten`, 'event.remove', { id: eventId }, cookie)).status, 303)
+  assert.match(await next(act('/admin/api/termin/loeschen', { id: eventId }, cookie)), /ok=deleted/)
   assert.doesNotMatch(await get('/admin/teilnehmer').then((r) => r.text()), /Hand Eingetragen/)
-  assert.equal((await act('/admin', 'session.signOut', {}, cookie)).headers.get('location'), '/admin/login')
+  assert.equal(await next(act('/admin/logout', {}, cookie)), '/admin/login')
   assert.equal((await get('/admin')).status, 302)
 }
 
@@ -403,7 +423,7 @@ try {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://evil.example', 'Sec-Fetch-Site': 'cross-site' },
     }
 
-    const register = `${origin}/event/testabend?_action=registration.register`
+    const register = `${origin}/api/anmeldung`
 
     assert.equal((await fetch(register, crossSite)).status, 403)
     assert.equal((await fetch(register, formPost(origin, {}))).status, 400, 'a same-site post must reach input validation')

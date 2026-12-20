@@ -42,13 +42,17 @@ jobs:
       - name: Test
         run: bun test
 
-      - name: Build
-        run: bun run build
+      # The browser's files, then the server compiled to machine code with them
+      # inside (scripts/compile.ts): build/mens-circle, what the image runs.
+      - name: Compile
+        run: bun run compile
 
-      # The checks against the running server: headers, CSP hashes, the cache, the
-      # registration without JavaScript, the back office, health.
+      # The checks against the running executable: headers, CSP hashes, the cache, the
+      # writes, the back office, health.
       - name: Production pages
         run: bun --no-env-file scripts/check-public-pages.ts
+        env:
+          SERVER_BINARY: build/mens-circle
 
       - name: Install Chromium
         run: bunx playwright install --with-deps chromium
@@ -57,6 +61,8 @@ jobs:
       # serious or critical findings, menu, mode, calendar and all forms work.
       - name: Browser
         run: bun --no-env-file scripts/check-browser.ts
+        env:
+          SERVER_BINARY: build/mens-circle
 
       - name: Screenshots
         if: always()

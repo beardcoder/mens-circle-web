@@ -15,8 +15,12 @@ import * as schema from '@server/db/schema'
 
 export type Db = BunSQLiteDatabase<typeof schema> & { $client: Database }
 
-/** Read from the working directory, as in the image (`/app/drizzle`). */
-const MIGRATIONS = resolve('drizzle')
+/** `drizzle/` in the working directory, unless server.ts names the one beside it (in the binary, the embedded copy). */
+let migrations = resolve('drizzle')
+
+export const useMigrations = (folder: string): void => {
+  migrations = folder
+}
 
 /** Opens (and creates) a database file, or `:memory:` for tests, migrated to the schema. */
 export const openDatabase = (path: string): Db => {
@@ -28,7 +32,7 @@ export const openDatabase = (path: string): Db => {
 
   const database = drizzle({ client, schema })
 
-  migrate(database, { migrationsFolder: MIGRATIONS })
+  migrate(database, { migrationsFolder: migrations })
 
   return database
 }

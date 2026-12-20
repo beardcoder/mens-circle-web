@@ -3,7 +3,6 @@ import { desc, eq } from 'drizzle-orm'
 
 import type { EventRecord } from '@lib/event'
 import { fullAddress } from '@lib/format'
-import { formAction } from '@lib/form-action'
 import { holdsASeat, type RegistrationRecord } from '@lib/registration'
 import { freeSeatLabel } from '@lib/seats'
 import { formatDateLong, formatInstant, formatTimeRange } from '@lib/time'
@@ -17,6 +16,7 @@ import { eventMessages } from '@server/db/schema'
 import RegistrationRow from '@components/admin/RegistrationRow'
 import Field from '@components/shared/Field'
 import SeatBar from '@components/shared/SeatBar'
+import FormStatus from '@components/site/forms/FormStatus'
 import AdminLayout from '@layouts/AdminLayout'
 
 import { page, redirect } from '../../http/route'
@@ -80,27 +80,62 @@ function AddPerson({ event }: { event: EventRecord }) {
       <h2 id="add-title" class={heading}>
         Jemanden eintragen
       </h2>
-      <form method="post" action={formAction('registration.add')} class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+      <form
+        id="add"
+        method="post"
+        action="/admin/api/anmeldung/anlegen"
+        data-form="registration-add"
+        class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
+      >
         <input type="hidden" name="event" value={event.id} />
-        <Field for="add-first_name" label="Vorname">
-          <input id="add-first_name" name="first_name" type="text" required maxlength="100" autocomplete="off" class={control('sm')} />
+        <Field for="add-first_name" label="Vorname" errorId="add-first_name-error">
+          <input
+            id="add-first_name"
+            name="first_name"
+            type="text"
+            required
+            maxlength="100"
+            autocomplete="off"
+            class={control('sm')}
+            aria-describedby="add-first_name-error"
+          />
         </Field>
-        <Field for="add-last_name" label="Nachname" optional>
-          <input id="add-last_name" name="last_name" type="text" maxlength="100" autocomplete="off" class={control('sm')} />
+        <Field for="add-last_name" label="Nachname" optional errorId="add-last_name-error">
+          <input
+            id="add-last_name"
+            name="last_name"
+            type="text"
+            maxlength="100"
+            autocomplete="off"
+            class={control('sm')}
+            aria-describedby="add-last_name-error"
+          />
         </Field>
-        <Field for="add-email" label="E-Mail">
-          <input id="add-email" name="email" type="email" required maxlength="200" autocomplete="off" class={control('sm')} />
+        <Field for="add-email" label="E-Mail" errorId="add-email-error">
+          <input
+            id="add-email"
+            name="email"
+            type="email"
+            required
+            maxlength="200"
+            autocomplete="off"
+            class={control('sm')}
+            aria-describedby="add-email-error"
+          />
         </Field>
-        <Field for="add-phone" label="Telefon" optional>
-          <input id="add-phone" name="phone" type="tel" maxlength="50" autocomplete="off" class={control('sm')} />
+        <Field for="add-phone" label="Telefon" optional errorId="add-phone-error">
+          <input id="add-phone" name="phone" type="tel" maxlength="50" autocomplete="off" class={control('sm')} aria-describedby="add-phone-error" />
         </Field>
         <label class="flex items-start gap-3 text-base text-fg sm:col-span-2 lg:col-span-1 xl:col-span-2">
           <input type="checkbox" name="notify" value="1" checked={!event.is_past} class={checkbox} />
           <span>Bestätigung per E-Mail senden</span>
         </label>
-        <button type="submit" class={cx(button({ variant: 'secondary', size: 'sm' }), 'w-fit')}>
-          Eintragen
-        </button>
+        <div class="grid gap-4 sm:col-span-2 lg:col-span-1 xl:col-span-2">
+          <button type="submit" class={cx(button({ variant: 'secondary', size: 'sm' }), 'w-fit')}>
+            Eintragen
+          </button>
+          <FormStatus form="add" />
+        </div>
         {event.is_full && (
           <p class="text-sm text-fg-muted sm:col-span-2 lg:col-span-1 xl:col-span-2">Der Abend ist voll. Du kannst trotzdem jemanden dazusetzen.</p>
         )}
@@ -117,17 +152,31 @@ function Message({ event, seats, messages, mailReady }: { event: EventRecord; se
         Nachricht an alle Angemeldeten
       </h2>
       {!mailReady && <p class="mt-3 text-base font-bold text-danger">Ohne listmonk geht keine Nachricht raus.</p>}
-      <form method="post" action={formAction('message.send')} class="mt-4 grid gap-4">
+      <form id="message" method="post" action="/admin/api/termin/nachricht" data-form="message" class="mt-4 grid gap-4">
         <input type="hidden" name="event" value={event.id} />
-        <Field for="message-subject" label="Betreff">
-          <input id="message-subject" name="subject" type="text" required maxlength="150" class={control('sm')} />
+        <Field for="message-subject" label="Betreff" errorId="message-subject-error">
+          <input id="message-subject" name="subject" type="text" required maxlength="150" class={control('sm')} aria-describedby="message-subject-error" />
         </Field>
-        <Field for="message-body" label="Text" hint="Die Anrede „Hallo Vorname“, dein Gruß, der Termin und der Absagelink stehen von selbst dabei.">
-          <textarea id="message-body" name="body" required rows="7" maxlength="5000" class={control('sm', 'multiline')}></textarea>
+        <Field
+          for="message-body"
+          label="Text"
+          hint="Die Anrede „Hallo Vorname“, dein Gruß, der Termin und der Absagelink stehen von selbst dabei."
+          errorId="message-body-error"
+        >
+          <textarea
+            id="message-body"
+            name="body"
+            required
+            rows="7"
+            maxlength="5000"
+            class={control('sm', 'multiline')}
+            aria-describedby="message-body-error"
+          ></textarea>
         </Field>
         <button type="submit" disabled={seats === 0} class={cx(button({ size: 'sm' }), 'w-fit')}>
           {seats === 1 ? 'An eine Person senden' : `An ${seats} Personen senden`}
         </button>
+        <FormStatus form="message" />
       </form>
 
       {messages.length > 0 && (
@@ -152,90 +201,80 @@ function Message({ event, seats, messages, mailReady }: { event: EventRecord; se
   )
 }
 
-export default page({
-  actions: [
-    'event.publish',
-    'event.unpublish',
-    'message.send',
-    'registration.add',
-    'registration.note',
-    'registration.cancel',
-    'registration.restore',
-    'registration.resend',
-    'registration.remove',
-    'session.signOut',
-  ],
+export default page((ctx) => {
+  const event = findEvent(ctx.params.id ?? '')
 
-  view(ctx) {
-    const event = findEvent(ctx.params.id ?? '')
+  if (!event) return redirect('/admin/termine')
 
-    if (!event) return redirect('/admin/termine')
+  const registrations = listRegistrations(event.id)
+  const seated = registrations.filter((registration) => holdsASeat(registration.status))
+  const others = registrations.filter((registration) => !holdsASeat(registration.status))
+  const messages = listMessages(event.id)
+  const over = event.seats_taken - event.max_participants
+  const state = !event.is_published ? 'Entwurf, öffentlich nicht zu sehen' : event.is_past ? 'Hat stattgefunden' : 'Öffentlich'
+  const details = [
+    formatTimeRange(event.start_time, event.end_time),
+    event.title,
+    event.location,
+    fullAddress({ street: event.street, postalCode: event.postal_code, city: event.city }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const seatText =
+    over > 0
+      ? `${event.seats_taken} angemeldet, ${over} über der Grenze von ${event.max_participants}`
+      : `${event.seats_taken} von ${event.max_participants} belegt · ${freeSeatLabel(event.available_spots)}`
 
-    const registrations = listRegistrations(event.id)
-    const seated = registrations.filter((registration) => holdsASeat(registration.status))
-    const others = registrations.filter((registration) => !holdsASeat(registration.status))
-    const messages = listMessages(event.id)
-    const over = event.seats_taken - event.max_participants
-    const state = !event.is_published ? 'Entwurf, öffentlich nicht zu sehen' : event.is_past ? 'Hat stattgefunden' : 'Öffentlich'
-    const details = [
-      formatTimeRange(event.start_time, event.end_time),
-      event.title,
-      event.location,
-      fullAddress({ street: event.street, postalCode: event.postal_code, city: event.city }),
-    ]
-      .filter(Boolean)
-      .join(' · ')
-    const seatText =
-      over > 0
-        ? `${event.seats_taken} angemeldet, ${over} über der Grenze von ${event.max_participants}`
-        : `${event.seats_taken} von ${event.max_participants} belegt · ${freeSeatLabel(event.available_spots)}`
+  return (
+    <AdminLayout title={formatDateLong(event.event_date)} current="termine" back={{ href: '/admin/termine', label: 'Termine' }} note={backOfficeNote(ctx)}>
+      <div class="grid gap-group lg:grid-cols-12 lg:gap-x-grid">
+        <div class="min-w-0 lg:col-span-7">
+          <p class="text-base font-semibold text-fg-muted">{state}</p>
+          <h1 class="mt-2 text-sub text-fg">{formatDateLong(event.event_date)}</h1>
+          <p class="mt-3 text-md text-fg-soft">{details}</p>
 
-    return (
-      <AdminLayout title={formatDateLong(event.event_date)} current="termine" back={{ href: '/admin/termine', label: 'Termine' }} note={backOfficeNote(ctx)}>
-        <div class="grid gap-group lg:grid-cols-12 lg:gap-x-grid">
-          <div class="min-w-0 lg:col-span-7">
-            <p class="text-base font-semibold text-fg-muted">{state}</p>
-            <h1 class="mt-2 text-sub text-fg">{formatDateLong(event.event_date)}</h1>
-            <p class="mt-3 text-md text-fg-soft">{details}</p>
+          <SeatBar class="mt-6" seats={{ total: event.max_participants, free: event.available_spots }} text={seatText} />
 
-            <SeatBar class="mt-6" seats={{ total: event.max_participants, free: event.available_spots }} text={seatText} />
-
-            <div class="mt-6 flex flex-wrap gap-3">
-              <a href={`/admin/termine/${event.id}/bearbeiten`} class={cx(button({ size: 'sm' }), 'max-sm:flex-1')}>
-                Bearbeiten
-              </a>
-              <form method="post" action={formAction(event.is_published ? 'event.unpublish' : 'event.publish')} class="max-sm:flex-1">
-                <input type="hidden" name="id" value={event.id} />
-                <button type="submit" class={button({ variant: 'secondary', size: 'sm', block: true })}>
-                  {event.is_published ? 'Zurückziehen' : 'Veröffentlichen'}
-                </button>
-              </form>
-            </div>
-            <div class="mt-2 flex flex-wrap gap-x-5">
-              {event.is_published && (
-                <>
-                  <a href={`/event/${event.slug}`} class={quiet}>
-                    Öffentliche Seite
-                  </a>
-                  <a href={`/event/${event.slug}/flyer.pdf`} class={quiet}>
-                    Flyer
-                  </a>
-                </>
-              )}
-              <a href={`/admin/termine/neu?von=${event.id}`} class={quiet}>
-                Als neuen Termin kopieren
-              </a>
-            </div>
-
-            <People event={event} seated={seated} others={others} />
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href={`/admin/termine/${event.id}/bearbeiten`} class={cx(button({ size: 'sm' }), 'max-sm:flex-1')}>
+              Bearbeiten
+            </a>
+            <form
+              method="post"
+              action={event.is_published ? '/admin/api/termin/zurueckziehen' : '/admin/api/termin/veroeffentlichen'}
+              data-form={event.is_published ? 'event-unpublish' : 'event-publish'}
+              class="max-sm:flex-1"
+            >
+              <input type="hidden" name="id" value={event.id} />
+              <button type="submit" class={button({ variant: 'secondary', size: 'sm', block: true })}>
+                {event.is_published ? 'Zurückziehen' : 'Veröffentlichen'}
+              </button>
+            </form>
+          </div>
+          <div class="mt-2 flex flex-wrap gap-x-5">
+            {event.is_published && (
+              <>
+                <a href={`/event/${event.slug}`} class={quiet}>
+                  Öffentliche Seite
+                </a>
+                <a href={`/event/${event.slug}/flyer.pdf`} class={quiet}>
+                  Flyer
+                </a>
+              </>
+            )}
+            <a href={`/admin/termine/neu?von=${event.id}`} class={quiet}>
+              Als neuen Termin kopieren
+            </a>
           </div>
 
-          <div class="grid min-w-0 content-start gap-group lg:col-span-5">
-            <AddPerson event={event} />
-            <Message event={event} seats={seated.length} messages={messages} mailReady={mailConfigured()} />
-          </div>
+          <People event={event} seated={seated} others={others} />
         </div>
-      </AdminLayout>
-    )
-  },
+
+        <div class="grid min-w-0 content-start gap-group lg:col-span-5">
+          <AddPerson event={event} />
+          <Message event={event} seats={seated.length} messages={messages} mailReady={mailConfigured()} />
+        </div>
+      </div>
+    </AdminLayout>
+  )
 })

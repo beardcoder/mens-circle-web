@@ -1,10 +1,11 @@
 import { beforeEach, expect, test } from 'bun:test'
 import { asc, desc } from 'drizzle-orm'
 
-import { type ActionName, actionNamed } from '../src/actions'
-import { eventFields, eventFormValues, toEventInput } from '../src/actions/events'
-import { Cookies } from '../src/http/cookies'
-import type { RequestContext } from '../src/http/route'
+import { event, eventFields, eventFormValues, toEventInput } from '../src/actions/events'
+import { message } from '../src/actions/messages'
+import { participant } from '../src/actions/participants'
+import { registration } from '../src/actions/registrations'
+import type { Handler, RequestContext } from '../src/http/route'
 import { phoneLinks } from '../src/lib/format'
 import { textToHtml } from '../src/lib/text'
 import { suggestEvent } from '../src/routes/admin/event-new'
@@ -28,33 +29,44 @@ let sent: Message[]
 let hostCookie: string
 let visitors = 0
 
-/** A form posted from `path`; every visitor comes from an address of his own, so the rate limits stay out of the way. */
-const post = async (name: ActionName, fields: Record<string, string>, path: string, cookie: string | null): Promise<string> => {
-  const form = new FormData()
+const handlers = { event, registration, participant, message } as const
 
-  for (const [key, value] of Object.entries(fields)) form.append(key, value)
+type Groups = typeof handlers
 
+type HandlerName = { [T in keyof Groups]: `${T}.${keyof Groups[T] & string}` }[keyof Groups]
+
+/**
+ * A form posted to the write's handler from `path`: where the browser goes next, or the
+ * message; a refusal throws its message. Every visitor comes from an address of his own,
+ * so the rate limits stay out of the way.
+ */
+const post = async (name: HandlerName, fields: Record<string, string>, path: string, cookie: string): Promise<string> => {
+  const [type, write] = name.split('.') as [keyof Groups, string]
+  const handler = (handlers[type] as Record<string, Handler>)[write]
   const ctx: RequestContext = {
-    request: new Request(`http://localhost${path}`, { method: 'POST' }),
+    request: new Request(`http://localhost${path}`, { method: 'POST', body: new URLSearchParams(fields) }),
     url: new URL(`http://localhost${path}`),
     params: {},
-    cookies: new Cookies(cookie),
+    cookies: new Bun.CookieMap(cookie),
     clientAddress: `10.0.${Math.floor(visitors / 250)}.${visitors++ % 250}`,
     site: new URL('http://localhost'),
     status: 200,
     headers: new Headers(),
     publicCache: false,
   }
-  const answer = await actionNamed(name)!.run(form, ctx)
+  const response = await handler(ctx)
+  const answer = (await response.json()) as { to?: string; message?: string; error?: string }
 
-  return 'to' in answer ? answer.to : answer.message
+  if (!response.ok) throw new Error(answer.error)
+
+  return answer.to ?? answer.message ?? ''
 }
 
 /** A public form: the message the visitor reads. */
-const visit = (name: ActionName, fields: Record<string, string>) => post(name, fields, '/event/abend', null)
+const visit = (name: HandlerName, fields: Record<string, string>) => post(name, fields, '/api/anmeldung', '')
 
 /** A back-office form, signed in: where the browser goes next. */
-const act = (name: ActionName, fields: Record<string, string>) => post(name, fields, '/admin/termine', hostCookie)
+const act = (name: HandlerName, fields: Record<string, string>) => post(name, fields, '/admin/api', hostCookie)
 
 /** A published evening from 19:00 to 21:30 with two seats; its id. */
 const newEvening = async (day: string, fields: Record<string, string> = {}): Promise<string> => {
@@ -94,10 +106,10 @@ beforeEach(async () => {
   sent = []
   useMailTransport(async (message) => void sent.push(message))
 
-  const jar = new Cookies(null)
+  const jar = new Bun.CookieMap()
 
   signIn(jar, false)
-  hostCookie = jar.headers[0].split(';')[0]
+  hostCookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
   ev = await newEvening('2099-01-01')
 })
 
@@ -143,9 +155,11 @@ test('the cancel link frees the seat once, and the same man can come back', asyn
   const token = new URL(await cancelUrlFor(registrationOf('Anton').id, '2099-01-01')).searchParams.get('token')!
   const cancel = (value: string) => visit('registration.cancelByLink', { token: value })
 
-  expect(await cancel(token)).toBe('cancelled')
-  expect(await cancel(token)).toBe('already')
-  expect(await cancel('forged.token')).toBe('invalid')
+  const page = `/anmeldung/absagen?token=${encodeURIComponent(token)}`
+
+  expect(await cancel(token)).toBe(`${page}&abgesagt`)
+  expect(await cancel(token)).toBe(page)
+  expect(await cancel('forged.token')).toBe('/anmeldung/absagen?token=forged.token')
   expect(await signUp('Carl')).toContain('Carl')
   await expect(signUp('Anton')).rejects.toThrow('alle Plätze vergeben')
 

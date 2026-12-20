@@ -9,6 +9,7 @@
     "build": "bun scripts/build.ts",
     "start": "bun server.ts",
     "preview": "bun run build && bun run start",
+    "compile": "bun scripts/compile.ts",
     "check": "tsc --noEmit",
     "test": "bun test",
     "test:pages": "bun run build && bun --no-env-file scripts/check-public-pages.ts",

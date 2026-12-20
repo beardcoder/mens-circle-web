@@ -1,4 +1,3 @@
-import { formAction } from '@lib/form-action'
 import { control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
@@ -9,39 +8,20 @@ import Button from '@components/site/ui/Button'
 
 /**
  * "Teile deine Erfahrung" — stored unpublished for moderation. Required fields carry `required`; the rest say "(optional)".
- * Without JavaScript the page answers the POST itself (`result`, `values`); with it,
- * `TestimonialForm.client.ts` sends the same form and answers in place.
+ * lib/form.ts sends it by fetch to its POST handler (`/api/stimme`) and answers in place: the message under the
+ * button and an empty form, or each field's message under the field with the entries kept.
+ * `TestimonialForm.client.ts` keeps the character count.
  */
 interface Props {
-  /** The action's answer when the form was posted without JavaScript. */
-  result?: { message: string } | { error: string; fields: Record<string, string> } | null
-  /** What was typed, kept after an error. */
-  values?: Record<string, string>
   class?: string
 }
 
-type Result = NonNullable<Props['result']>
-
-/** What the form's own line says after a refusal: point at the fields when one is marked. */
-const refusal = (result: Result | null): string => {
-  if (!result || !('error' in result)) return ''
-
-  return Object.values(result.fields).some(Boolean) ? 'Bitte prüfe die markierten Angaben.' : result.error
-}
-
-export default function TestimonialForm({ result = null, values = {}, class: className }: Props) {
-  const errors = result && 'fields' in result ? result.fields : {}
-  const message = result && 'message' in result ? result.message : undefined
-  // Typed entries survive a refusal; a success starts the form afresh.
-  const typed = message === undefined ? values : {}
-  const quote = typed.quote ?? ''
-  const invalid = (name: string) => (errors[name] ? ('true' as const) : undefined)
-
+export default function TestimonialForm({ class: className }: Props) {
   return (
     <form
       id="testimonial"
       method="post"
-      action={formAction('testimonial.submit')}
+      action="/api/stimme"
       data-form="testimonial"
       data-track="testimonial"
       data-track-context="{}"
@@ -49,9 +29,8 @@ export default function TestimonialForm({ result = null, values = {}, class: cla
     >
       <Honeypot />
 
-      <Field for="quote" label="Deine Erfahrung" errorId="testimonial-quote-error" error={errors.quote}>
+      <Field for="quote" label="Deine Erfahrung" errorId="testimonial-quote-error">
         <textarea
-          safe
           id="quote"
           name="quote"
           rows="6"
@@ -59,50 +38,29 @@ export default function TestimonialForm({ result = null, values = {}, class: cla
           required
           minlength="10"
           maxlength="1000"
-          aria-invalid={invalid('quote')}
           aria-describedby="testimonial-quote-error testimonial-quote-hint"
           class={control('md', 'multiline')}
-        >
-          {quote}
-        </textarea>
+        ></textarea>
         {/* The rule and the live count on one line under the field. */}
         <span class="mt-2 flex justify-between gap-4 text-sm text-fg-muted">
           <span id="testimonial-quote-hint">Mindestens 10, höchstens 1000 Zeichen.</span>
           <span class="tabular-nums" aria-hidden="true">
-            {/* Counted as the browser counts the field: a line break is one character. */}
-            <span data-char-count>{quote.replace(/\r\n/g, '\n').length}</span>
+            {/* The count follows the typing (TestimonialForm.client.ts). */}
+            <span data-char-count>0</span>
             /1000
           </span>
         </span>
       </Field>
 
       <Field for="author_name" label="Dein Name" optional hint="Leer lassen, wenn du anonym bleiben möchtest.">
-        <input
-          type="text"
-          id="author_name"
-          name="author_name"
-          value={typed.author_name}
-          placeholder="z. B. Michael"
-          maxlength="255"
-          aria-invalid={invalid('author_name')}
-          class={control()}
-        />
+        <input type="text" id="author_name" name="author_name" placeholder="z. B. Michael" maxlength="255" class={control()} />
       </Field>
 
       <Field for="role" label="Ergänzung zu deinem Namen" optional>
-        <input
-          type="text"
-          id="role"
-          name="role"
-          value={typed.role}
-          placeholder="z. B. zum ersten Mal dabei"
-          maxlength="255"
-          aria-invalid={invalid('role')}
-          class={control()}
-        />
+        <input type="text" id="role" name="role" placeholder="z. B. zum ersten Mal dabei" maxlength="255" class={control()} />
       </Field>
 
-      <PrivacyConsent errorId="testimonial-privacy-error" error={errors.privacy} checked={typed.privacy === 'on'}>
+      <PrivacyConsent errorId="testimonial-privacy-error">
         gelesen und bin damit einverstanden, dass meine Angaben für die Veröffentlichung gespeichert werden.
       </PrivacyConsent>
 
@@ -111,7 +69,7 @@ export default function TestimonialForm({ result = null, values = {}, class: cla
           Erfahrung teilen
         </Button>
       </div>
-      <FormStatus form="testimonial" error={refusal(result)} message={message} />
+      <FormStatus form="testimonial" />
     </form>
   )
 }

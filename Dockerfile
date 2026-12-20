@@ -1,39 +1,34 @@
 # syntax=docker/dockerfile:1
 
 # Bun pinned to a minor version: a rebuild gets patches, never a new minor by surprise.
-# Raise it on purpose (and in CI's setup-bun) together.
+# Raise it on purpose (and in CI's setup-bun) together. The runtime image is the
+# Debian release the Bun image is built on, so the executable finds its glibc.
 ARG BUN_IMAGE=oven/bun:1.5-slim
+ARG RUNTIME_IMAGE=debian:trixie-slim
 
-# The browser's files: the stylesheet, the site's script, fonts and images (dist/assets).
+# The browser's files (dist/assets), then the server compiled to machine code with
+# them inside (`bun run compile`, scripts/compile.ts): build/mens-circle.
 FROM ${BUN_IMAGE} AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
 COPY . .
-RUN bun run build
+RUN bun run compile
 
-FROM ${BUN_IMAGE} AS production-deps
-WORKDIR /app
-COPY package.json bun.lock ./
-RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile --production
-
-FROM ${BUN_IMAGE}
+# The image holds the executable and nothing else of the project: no Bun, no
+# node_modules, no sources.
+FROM ${RUNTIME_IMAGE}
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates tzdata \
   && rm -rf /var/lib/apt/lists/* \
+  && groupadd --gid 1000 bun \
+  && useradd --uid 1000 --gid bun --no-create-home --shell /usr/sbin/nologin bun \
   && mkdir -p /data \
   && chown bun:bun /data
-ENV TZ=Europe/Berlin NODE_ENV=production
+# The server and its health probe (`--health`) both read HOST and PORT from here.
+ENV TZ=Europe/Berlin NODE_ENV=production HOST=0.0.0.0 PORT=8090
 WORKDIR /app
-
-# The server runs from source (Bun reads TypeScript and JSX, tsconfig.json gives the paths).
-COPY --from=production-deps /app/node_modules ./node_modules
-COPY --from=build /app/package.json /app/tsconfig.json /app/server.ts ./
-COPY --from=build /app/src ./src
-COPY --from=build /app/public ./public
-# Applied by src/server/db/client.ts when the database opens.
-COPY --from=build /app/drizzle ./drizzle
-COPY --from=build /app/dist/assets ./dist/assets
+COPY --from=build /app/build/mens-circle /app/mens-circle
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # Read when the server starts, so build variables (Coolify) work as well as runtime ones.
@@ -50,7 +45,8 @@ ENV DATABASE_PATH=/data/mens-circle.db
 VOLUME ["/data"]
 EXPOSE 8090
 
+# The executable asks the running server for /health itself (server.ts, `--health`).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD ["bun", "-e", "process.exit((await fetch('http://127.0.0.1:8090/health')).ok ? 0 : 1)"]
+  CMD ["/app/mens-circle", "--health"]
 
 ENTRYPOINT ["docker-entrypoint.sh"]

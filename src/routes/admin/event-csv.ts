@@ -2,12 +2,12 @@
 import { holdsASeat } from '@lib/registration'
 import { findEvent, listRegistrations } from '@server/db/queries'
 
-import { endpoint } from '../../http/route'
+import type { Route } from '../../http/route'
 
 /** Quoted, and never starting with a character a spreadsheet would run as a formula. */
 const cell = (value: string): string => `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`
 
-export default endpoint({
+export default {
   GET(ctx) {
     const event = findEvent(ctx.params.id ?? '')
 
@@ -23,4 +23,4 @@ export default endpoint({
       },
     })
   },
-})
+} satisfies Route

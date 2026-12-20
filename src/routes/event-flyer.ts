@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { readPublishedEvent } from '@server/db/queries'
 import { type FlyerFonts, renderFlyer } from '@server/flyer'
 
-import { endpoint } from '../http/route'
+import type { Route } from '../http/route'
 
 let fonts: FlyerFonts | undefined
 
@@ -20,7 +20,7 @@ const flyerFonts = (): FlyerFonts => {
   return fonts
 }
 
-export default endpoint({
+export default {
   async GET(ctx) {
     const { status, event } = readPublishedEvent(ctx.params.slug)
 
@@ -40,4 +40,4 @@ export default endpoint({
       },
     })
   },
-})
+} satisfies Route

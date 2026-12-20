@@ -8,35 +8,33 @@ import SiteLayout from '@layouts/SiteLayout'
 
 import { page } from '../http/route'
 
-export default page({
-  view: () => (
-    <SiteLayout title={`Seite nicht gefunden – ${site.siteName}`} robots="noindex, nofollow">
-      <PageIntro
-        eyebrow="Fehler 404"
-        title="Seite nicht gefunden"
-        titleId="error-title"
-        lead={
-          <>
-            Unter dieser Adresse gibt es keine Seite.
-            {site.contactEmail && (
-              <>
-                {' '}
-                <a class={link} href={`mailto:${site.contactEmail}`}>
-                  Schreib mir, wenn du einem Link gefolgt bist.
-                </a>
-              </>
-            )}
-          </>
-        }
-      >
-        <Button href="/" size="lg" class="max-sm:w-full">
-          Zur Startseite
-        </Button>
-        <Button href="/event" variant="secondary" size="lg" class="max-sm:w-full">
-          Termine
-        </Button>
-      </PageIntro>
-      <div class="pb-section"></div>
-    </SiteLayout>
-  ),
-})
+export default page(() => (
+  <SiteLayout title={`Seite nicht gefunden – ${site.siteName}`} robots="noindex, nofollow">
+    <PageIntro
+      eyebrow="Fehler 404"
+      title="Seite nicht gefunden"
+      titleId="error-title"
+      lead={
+        <>
+          Unter dieser Adresse gibt es keine Seite.
+          {site.contactEmail && (
+            <>
+              {' '}
+              <a class={link} href={`mailto:${site.contactEmail}`}>
+                Schreib mir, wenn du einem Link gefolgt bist.
+              </a>
+            </>
+          )}
+        </>
+      }
+    >
+      <Button href="/" size="lg" class="max-sm:w-full">
+        Zur Startseite
+      </Button>
+      <Button href="/event" variant="secondary" size="lg" class="max-sm:w-full">
+        Termine
+      </Button>
+    </PageIntro>
+    <div class="pb-section"></div>
+  </SiteLayout>
+))

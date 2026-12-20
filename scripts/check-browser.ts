@@ -1,10 +1,10 @@
 /**
- * Browser checks against the built server (run after `bun run build`): every page
- * loads in Chromium without console errors (CSP included), axe finds nothing serious
- * or critical in light and dark, and the interactive pieces work: phone menu, mode
- * toggle, calendar popover, registration with and without JavaScript, newsletter,
- * testimonial and the back office on a phone. listmonk is a local fake; the site is a
- * disposable sandbox. Screenshots land in `dist/browser-shots/` (a CI artifact).
+ * Browser checks against the built server (run after `bun run build`), or the compiled
+ * executable with `SERVER_BINARY`: every page loads in Chromium without console errors
+ * (CSP included), axe finds nothing serious or critical in light and dark, and the
+ * interactive pieces work: phone menu, mode toggle, calendar popover, registration,
+ * newsletter, testimonial and the back office on a phone. listmonk is a local fake; the
+ * site is a disposable sandbox. Screenshots land in `dist/browser-shots/` (a CI artifact).
  */
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -190,20 +190,20 @@ async function interactions(browser: Browser): Promise<void> {
   await page.waitForSelector('#testimonial-status[data-tone="success"]')
   await phone.close()
 
-  // Registration without JavaScript: the page answers the POST.
-  const noScript = await browser.newContext({ javaScriptEnabled: false, reducedMotion: 'reduce' })
-  const plain = await noScript.newPage()
+  // The last seat: taken in another browser, the evening reads as full on the next visit.
+  const second = await browser.newContext({ reducedMotion: 'reduce' })
+  const last = await second.newPage()
 
-  await plain.goto(`${origin}/event/testabend`)
-  await plain.fill('#register-first_name', 'Ohne')
-  await plain.fill('#register-last_name', 'Skript')
-  await plain.fill('#register-email', 'plain@example.invalid')
-  await plain.check('#register input[name="privacy"]')
-  await Promise.all([plain.waitForLoadState('load'), plain.click('#register button[type="submit"]')])
-  assert.match(await plain.content(), /Anmeldung bestätigt/)
-  await plain.goto(`${origin}/event/testabend`)
-  assert.equal(await plain.locator('#anmeldung [data-seat-text]').innerText(), 'Ausgebucht')
-  await noScript.close()
+  await last.goto(`${origin}/event/testabend`)
+  await last.fill('#register-first_name', 'Letzter')
+  await last.fill('#register-last_name', 'Platz')
+  await last.fill('#register-email', 'last@example.invalid')
+  await last.check('#register input[name="privacy"]')
+  await last.click('#register button[type="submit"]')
+  await last.waitForSelector('#register-status[data-tone="success"]')
+  await last.goto(`${origin}/event/testabend`)
+  assert.equal(await last.locator('#anmeldung [data-seat-text]').innerText(), 'Ausgebucht')
+  await second.close()
 
   await backOffice(browser)
 }

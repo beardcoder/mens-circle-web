@@ -1,6 +1,5 @@
 # build output
 dist/
-.astro/
 
 # dependencies & lockfile
 node_modules/

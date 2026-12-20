@@ -1,19 +1,20 @@
 /**
- * Client side of the public forms (newsletter, testimonial, registration). Each is a
- * server-rendered form that posts to its page without JavaScript (the page answers);
- * this sends the same form in place instead, asking for JSON. Every answer stays at
- * the form: a field's message under the field, the form's own result under its button
- * (`<form id>-status`). Entries survive an error. `data-on-success="replace"` hides
- * `[data-hide-on-success]` after success instead of clearing the form.
+ * Sends every form of the site and the back office (`form[data-form]`) by fetch to its
+ * POST handler (`action`) and shows the JSON answer. `{ to }` goes there (the back
+ * office's next page, with its note); `{ message }` stays at the form, under its
+ * button (`<form id>-status`); `{ error, fields }` puts a field's message under the
+ * field (`<form id>-<name>-error`) and the refusal under the button, or in the page's
+ * note (`[data-form-note]`) for a form without a line of its own. Entries survive an
+ * error. `data-on-success="replace"` hides `[data-hide-on-success]` after success
+ * instead of clearing the form.
  */
 
-/** The public forms, by their `data-form`. */
-type FormName = 'register' | 'testimonial' | 'newsletter'
+type Outcome =
+  { to: string; fields: Record<string, string> } | { message: string; fields: Record<string, string> } | { error: string; fields: Record<string, string> }
 
-type Outcome = { message: string; fields: Record<string, string> } | { error: string; fields: Record<string, string> }
-
-/** What the server answers a form sent with `Accept: application/json`. */
+/** What a write answers. */
 interface Answer {
+  to?: unknown
   message?: unknown
   error?: unknown
   fields?: unknown
@@ -24,14 +25,17 @@ const FAILED = 'Das Senden hat nicht geklappt. Versuch es noch einmal.'
 const isRecord = (value: unknown): value is Record<string, string> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
- * Posts the form to its address: `{ message }` with 200 on success, `{ error, fields }`
- * (the first message per field) otherwise. A failed request (offline, timeout) or an
- * answer that is not JSON reads as a failure that never leaks an internal error.
+ * Posts the form to its handler: `{ to }` or `{ message }` with 200 on success,
+ * `{ error, fields }` (the first message per field) otherwise. A failed request
+ * (offline, timeout) or an answer that is not JSON reads as a failure that never leaks
+ * an internal error.
  */
 async function send(form: HTMLFormElement, body: FormData): Promise<Outcome> {
   try {
     const response = await fetch(form.action, { method: 'POST', body, headers: { Accept: 'application/json' } })
     const answer = (await response.json()) as Answer
+
+    if (response.ok && typeof answer.to === 'string') return { to: answer.to, fields: {} }
 
     if (response.ok && typeof answer.message === 'string') return { message: answer.message, fields: {} }
 
@@ -53,19 +57,6 @@ function trackEvent(eventName: string, eventData?: Record<string, string>): void
   }
 }
 
-/** The messages the server already rendered (a form posted without JavaScript), so they clear on correction too. */
-function shownErrors(form: HTMLFormElement): Record<string, string> {
-  const shown: Record<string, string> = {}
-
-  for (const control of form.querySelectorAll<HTMLInputElement>('[name]')) {
-    const slot = document.getElementById(`${form.id}-${control.name}-error`)
-
-    if (slot && !slot.hidden && slot.textContent) shown[control.name] = slot.textContent
-  }
-
-  return shown
-}
-
 function enhance(form: HTMLFormElement): void {
   // Taken over only now, not in the markup: before this runs, a static
   // `novalidate` would let an empty submit through without the browser's checks.
@@ -78,7 +69,9 @@ function enhance(form: HTMLFormElement): void {
   const track = form.dataset.track ?? 'form'
   const context = JSON.parse(form.dataset.trackContext || '{}') as Record<string, string>
 
-  const status = document.getElementById(`${form.id}-status`)
+  // The attribute, not `form.id`: a control named `id` shadows that property.
+  const id = form.getAttribute('id') ?? ''
+  const status = (id && document.getElementById(`${id}-status`)) || document.querySelector<HTMLElement>('[data-form-note]')
 
   /** The form's own line: what happened, or nothing. */
   const say = (tone: 'success' | 'error' | null, message = ''): void => {
@@ -92,12 +85,12 @@ function enhance(form: HTMLFormElement): void {
   }
 
   /** Field name → message; empty means valid. */
-  let errors = shownErrors(form)
+  let errors: Record<string, string> = {}
 
   const render = (): void => {
     for (const control of form.querySelectorAll<HTMLInputElement>('[name]')) {
       const message = errors[control.name] ?? ''
-      const slot = document.getElementById(`${form.id}-${control.name}-error`)
+      const slot = id ? document.getElementById(`${id}-${control.name}-error`) : null
 
       if (slot) {
         slot.textContent = message
@@ -167,12 +160,13 @@ function enhance(form: HTMLFormElement): void {
     errors = outcome.fields
     render()
 
-    if ('message' in outcome) succeed(outcome.message)
+    if ('to' in outcome) location.assign(outcome.to)
+    else if ('message' in outcome) succeed(outcome.message)
     else refuse(outcome.error)
   })
 }
 
-/** Send every `form[data-form="<name>"]` on the page in place. */
-export function enhanceForms(name: FormName): void {
-  for (const form of document.querySelectorAll<HTMLFormElement>(`form[data-form="${name}"]`)) enhance(form)
+/** Sends every `form[data-form]` on the page by fetch. */
+export function enhanceForms(): void {
+  for (const form of document.querySelectorAll<HTMLFormElement>('form[data-form]')) enhance(form)
 }

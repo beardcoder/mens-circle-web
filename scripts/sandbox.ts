@@ -105,6 +105,8 @@ export async function createSandbox(name: string) {
     /**
      * The built server on a free local port, run in this site with only the given env
      * (no `.env`); resolves once it answers, throws with its stderr if it never does.
+     * With `SERVER_BINARY` set (build/mens-circle from `bun run compile`), the
+     * compiled executable runs instead of server.ts.
      */
     async startServer(env: Record<string, string | undefined>): Promise<{ origin: string; stop: () => Promise<void> }> {
       const reservation = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() })
@@ -112,7 +114,9 @@ export async function createSandbox(name: string) {
 
       await reservation.stop(true)
 
-      const child = Bun.spawn([process.execPath, '--no-env-file', join(root, 'server.ts')], {
+      const binary = process.env.SERVER_BINARY
+      const command = binary ? [join(root, binary)] : [process.execPath, '--no-env-file', join(root, 'server.ts')]
+      const child = Bun.spawn(command, {
         cwd: dir,
         env: { PATH: process.env.PATH, NODE_ENV: 'test', HOST: '127.0.0.1', PORT: String(port), DATABASE_PATH: dbFile, ...env },
         stdout: 'ignore',

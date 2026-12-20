@@ -1,5 +1,5 @@
 /**
- * A posted form as an action's schema reads it, the way Astro's form actions read it:
+ * A posted form as a write's schema reads it:
  * an empty or missing field is `null` (`undefined` where the field is optional), a
  * number field a number, a boolean field whether it was sent (a ticked checkbox).
  * Then the schema decides; a refused input is an `InputError` with the first message per field.
@@ -74,7 +74,3 @@ export const parseForm = <S extends ZodObject>(form: FormData, schema: S): outpu
 
   throw new InputError(Object.fromEntries(Object.entries(fields).flatMap(([name, messages]) => (messages?.[0] ? [[name, messages[0]]] : []))))
 }
-
-/** A form as typed, to fill it in again (text fields only). */
-export const typedValues = (form: FormData): Record<string, string> =>
-  Object.fromEntries([...form.entries()].flatMap(([name, value]) => (typeof value === 'string' ? [[name, value]] : [])))

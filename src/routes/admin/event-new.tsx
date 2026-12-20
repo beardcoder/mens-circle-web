@@ -1,8 +1,7 @@
 /** `/admin/termine/neu`: a new evening, prefilled from the latest one or a copied one (`?von=<id>`); it starts as a draft. */
 import type { EventRecord } from '@lib/event'
-import { formAction } from '@lib/form-action'
 import { addDays, todayBerlin } from '@lib/time'
-import { backOfficeNote, formState } from '@server/back-office'
+import { backOfficeNote } from '@server/back-office'
 import { findEvent, listEvents } from '@server/db/queries'
 
 import EventForm from '@components/admin/EventForm'
@@ -39,29 +38,21 @@ export const suggestEvent = (from: EventRecord | null, today = todayBerlin()): R
   return { ...eventFormValues(template), event_date: nextSameWeekday(template.event_date, addDays(base, 11)), is_published: '' }
 }
 
-export default page({
-  actions: ['event.create', 'session.signOut'],
+export default page((ctx) => {
+  /** `?von=<id>` copies that evening; without it the latest one is the template. */
+  const template = findEvent(ctx.url.searchParams.get('von') ?? '')
+  const values = suggestEvent(template)
+  const prefilled = Boolean(values.title)
 
-  view(ctx) {
-    /** `?von=<id>` copies that evening; without it the latest one is the template. */
-    const template = findEvent(ctx.url.searchParams.get('von') ?? '')
-    /** Only a refusal renders here after a POST (a created evening redirects to its page). */
-    const refused = ctx.form?.action === 'event.create' && !ctx.form.ok
-    const { values, errors } = formState(ctx.form, 'event.create', () => suggestEvent(template))
-    const prefilled = !refused && Boolean(values.title)
-
-    return (
-      <AdminLayout title="Neuer Termin" current="termine" back={{ href: '/admin/termine', label: 'Termine' }} note={backOfficeNote(ctx)}>
-        <h1 class="text-sub text-fg">Neuer Termin</h1>
-        {prefilled && (
-          <p class="mt-3 max-w-measure text-md text-fg-soft">
-            Vorausgefüllt mit den Angaben {template ? 'des kopierten' : 'des letzten'} Abends. Prüfe den Tag.
-          </p>
-        )}
-        <div class="mt-8">
-          <EventForm action={formAction('event.create')} values={values} errors={errors} submit="Termin anlegen" />
-        </div>
-      </AdminLayout>
-    )
-  },
+  return (
+    <AdminLayout title="Neuer Termin" current="termine" back={{ href: '/admin/termine', label: 'Termine' }} note={backOfficeNote(ctx)}>
+      <h1 class="text-sub text-fg">Neuer Termin</h1>
+      {prefilled && (
+        <p class="mt-3 max-w-measure text-md text-fg-soft">Vorausgefüllt mit den Angaben {template ? 'des kopierten' : 'des letzten'} Abends. Prüfe den Tag.</p>
+      )}
+      <div class="mt-8">
+        <EventForm action="/admin/api/termin/anlegen" values={values} submit="Termin anlegen" />
+      </div>
+    </AdminLayout>
+  )
 })

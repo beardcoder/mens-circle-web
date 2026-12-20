@@ -47,7 +47,9 @@ const PROMISES = ['Auf Spendenbasis', 'Ohne Vorerfahrung', 'Zuhören reicht']
 
 export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFonts): Promise<Buffer> => {
   const date = formatDateLong(event.event_date)
-  const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: `${site.siteName}, ${date}`, Author: site.siteName } })
+  // No standard font (`font: ''`): pdfkit would load Helvetica from its package folder,
+  // which the compiled executable does not carry; every text below sets its own font.
+  const doc = new PDFDocument({ size: 'A4', margin: 0, font: '', info: { Title: `${site.siteName}, ${date}`, Author: site.siteName } })
   const chunks: Buffer[] = []
 
   doc.on('data', (chunk: Buffer) => chunks.push(chunk))

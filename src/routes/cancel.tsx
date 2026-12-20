@@ -1,27 +1,28 @@
 /**
- * `/anmeldung/absagen`: the signed cancel link from the participant mails. GET only
+ * `/anmeldung/absagen`: the signed cancel link from the participant mails. A visit only
  * shows what would be cancelled (mail scanners open links); the button posts the token
- * to the `registration.cancelByLink` action, and this page shows its answer. Private:
+ * by fetch to `/api/absage`, which frees the seat and sends the browser back here with
+ * `abgesagt` (a refusal, such as the rate limit, shows under the button). Private:
  * never cached, never indexed, and the token is not sent on as a referrer.
  */
 import { escapeHtml } from '@kitajs/html'
 
 import site from '@data/site.json'
 import type { EventRecord } from '@lib/event'
-import { formAction } from '@lib/form-action'
 import { holdsASeat } from '@lib/registration'
 import { formatDateLong } from '@lib/time'
 import { link } from '@lib/ui'
 import { readCancelToken } from '@server/cancel-link'
 import { findEvent, findRegistration } from '@server/db/queries'
 
+import FormStatus from '@components/site/forms/FormStatus'
 import PageIntro from '@components/site/PageIntro'
 import Button from '@components/site/ui/Button'
 import SiteLayout from '@layouts/SiteLayout'
 
-import { page, type Posted } from '../http/route'
+import { page } from '../http/route'
 
-type State = 'confirm' | 'done' | 'already' | 'invalid' | 'limited'
+type State = 'confirm' | 'done' | 'already' | 'invalid'
 
 type Cancellation = { firstName: string; cancelled: boolean; event: EventRecord } | null
 
@@ -34,13 +35,13 @@ const findCancellation = async (token: string): Promise<Cancellation> => {
   return registration && event ? { firstName: registration.first_name, cancelled: !holdsASeat(registration.status), event } : null
 }
 
-/** What the action answered, else what the link would do. */
-const stateOf = (answer: Posted | undefined, found: Cancellation): State => {
-  if (answer && !answer.ok) return answer.status === 429 ? 'limited' : 'invalid'
+/** What the link would do; `justCancelled` when the handler sent the browser back here after freeing the seat. */
+const stateOf = (found: Cancellation, justCancelled: boolean): State => {
+  if (!found) return 'invalid'
 
-  if (answer) return answer.message === 'cancelled' ? 'done' : answer.message === 'already' ? 'already' : 'invalid'
+  if (!found.cancelled) return 'confirm'
 
-  return found ? (found.cancelled ? 'already' : 'confirm') : 'invalid'
+  return justCancelled ? 'done' : 'already'
 }
 
 const titles: Record<State, string> = {
@@ -48,11 +49,10 @@ const titles: Record<State, string> = {
   done: 'Du hast abgesagt',
   already: 'Der Platz wurde schon freigegeben',
   invalid: 'Der Absagelink funktioniert nicht',
-  limited: 'Gerade zu viele Anfragen',
 }
 
 /** The answer's status where it is not 200. */
-const statuses: Partial<Record<State, number>> = { invalid: 404, limited: 429 }
+const statuses: Partial<Record<State, number>> = { invalid: 404 }
 
 interface Shown {
   state: State
@@ -93,12 +93,11 @@ const Answer = ({ state, token, firstName, event }: Shown) => {
                 .
               </>
             )}
-            {state === 'limited' && <>Bitte versuche es in einer Stunde noch einmal.</>}
           </>
         }
       >
         {state === 'confirm' ? (
-          <form method="post" action={formAction('registration.cancelByLink')} class="contents">
+          <form id="cancel" method="post" action="/api/absage" data-form="cancel" class="contents">
             <input type="hidden" name="token" value={token} />
             <Button type="submit" size="lg" class="max-sm:w-full">
               Ja, ich sage ab
@@ -108,6 +107,8 @@ const Answer = ({ state, token, firstName, event }: Shown) => {
                 Zum Termin
               </Button>
             )}
+            {/* Its own line under the buttons: a refusal (too many requests) shows here. */}
+            <FormStatus form="cancel" class="basis-full" />
           </form>
         ) : (
           <Button href="/event" variant="secondary" size="lg" class="max-sm:w-full">
@@ -120,20 +121,15 @@ const Answer = ({ state, token, firstName, event }: Shown) => {
   )
 }
 
-export default page({
-  actions: ['registration.cancelByLink'],
+export default page(async (ctx) => {
+  ctx.headers.set('Cache-Control', 'private, no-store')
+  ctx.headers.set('Referrer-Policy', 'no-referrer')
 
-  async view(ctx) {
-    ctx.headers.set('Cache-Control', 'private, no-store')
-    ctx.headers.set('Referrer-Policy', 'no-referrer')
+  const token = ctx.url.searchParams.get('token') ?? ''
+  const found = await findCancellation(token)
+  const state = stateOf(found, ctx.url.searchParams.has('abgesagt'))
 
-    const answer = ctx.form?.action === 'registration.cancelByLink' ? ctx.form : undefined
-    const token = answer ? (answer.values.token ?? '') : (ctx.url.searchParams.get('token') ?? '')
-    const found = await findCancellation(token)
-    const state = stateOf(answer, found)
+  ctx.status = statuses[state] ?? 200
 
-    ctx.status = statuses[state] ?? 200
-
-    return <Answer state={state} token={token} firstName={found?.firstName || 'du'} event={found?.event ?? null} />
-  },
+  return <Answer state={state} token={token} firstName={found?.firstName || 'du'} event={found?.event ?? null} />
 })

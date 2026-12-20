@@ -1,12 +1,12 @@
 /** Public mail fonts: the external listmonk browser view needs cross-origin font access. */
 import { readFile } from 'node:fs/promises'
 
-import { endpoint } from '../http/route'
+import type { Route } from '../http/route'
 
 // Big Shoulders Display and Public Sans, the faces the mail templates load.
 const fonts = new Set(['big-shoulders-display.woff2', 'public-sans.woff2'])
 
-export default endpoint({
+export default {
   // Read per request (rare: only mail views load them) instead of held in the route cache.
   async GET(ctx) {
     const font = ctx.params.font
@@ -21,4 +21,4 @@ export default endpoint({
       },
     })
   },
-})
+} satisfies Route

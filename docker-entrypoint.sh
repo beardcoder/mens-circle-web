@@ -13,8 +13,8 @@ if [ "$(id -u)" = "0" ]; then
     echo "→ Handing $data_dir to bun (uid 1000)"
     chown -R bun:bun "$data_dir"
   fi
-  echo "→ Starting server on 0.0.0.0:8090 as bun (db: $DATABASE_PATH)"
-  HOST=0.0.0.0 PORT=8090 exec setpriv --reuid=bun --regid=bun --init-groups bun /app/server.ts
+  echo "→ Starting server on $HOST:$PORT as bun (db: $DATABASE_PATH)"
+  exec setpriv --reuid=bun --regid=bun --init-groups /app/mens-circle
 fi
 
 if ! [ -w "$data_dir" ]; then
@@ -22,5 +22,5 @@ if ! [ -w "$data_dir" ]; then
   exit 1
 fi
 
-echo "→ Starting server on 0.0.0.0:8090 (db: $DATABASE_PATH)"
-HOST=0.0.0.0 PORT=8090 exec bun /app/server.ts
+echo "→ Starting server on $HOST:$PORT (db: $DATABASE_PATH)"
+exec /app/mens-circle

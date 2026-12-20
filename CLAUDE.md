@@ -1,9 +1,10 @@
 # CLAUDE.md
 
-Website and back office for the Männerkreis. Bun only: `Bun.serve` with a small kernel of
-its own (`src/http`), views in JSX rendered to HTML strings on the server
-(`@kitajs/html`), Tailwind CSS v4, SQLite through drizzle-orm, every write a form action,
-newsletter and mail delivery in an external listmonk. Code, comments and docs are
+Website and back office for the Männerkreis. Bun only: `Bun.serve` and its router with a
+thin wrapper (`src/http`), views in JSX rendered to HTML strings on the server
+(`@kitajs/html`), Tailwind CSS v4, SQLite through drizzle-orm, every write a POST handler
+sent by fetch, newsletter and mail delivery in an external listmonk. Production runs one
+executable compiled to machine code (`bun compile`). Code, comments and docs are
 English; user-facing content is German. Commits follow Conventional Commits (`fix(seo): …`).
 
 ## Commands
@@ -11,36 +12,41 @@ English; user-facing content is German. Commits follow Conventional Commits (`fi
 ```bash
 bun run dev            # assets (readable, rebuilt on change) + server on :4321 with --watch
 bun run build          # dist/assets: hashed CSS, client JS, fonts, images, manifest.json
+bun run compile        # build + build/mens-circle: the server compiled ahead of time (AOT)
 bun run check          # tsc --noEmit
 bun run lint           # eslint (complexity ≤ 12, max-depth ≤ 4, blank lines, import order)
 bun run lint:fix       # eslint --fix, then prettier
 bun run format:check   # what CI runs
 bun test               # in-process tests
-bun run test:pages     # build + production HTML, headers, back office (disposable database)
+bun run test:pages     # build + production HTML, headers, writes, back office (disposable database)
 bun run test:browser   # build + Chromium: console/CSP errors, axe, forms
+                       # either against build/mens-circle: SERVER_BINARY=build/mens-circle
 bun run brand:logo     # after editing src/lib/brand/logo.ts
 bun run db:generate    # after editing src/server/db/schema.ts
 ```
 
-Verify with `check` + `lint` + `format:check` + `test`; CI also runs the build,
-`test:pages` and `test:browser`. TypeScript stays on 6.x (typescript-eslint refuses 7).
+Verify with `check` + `lint` + `format:check` + `test`; CI also compiles and runs
+`test:pages` and `test:browser` against the executable. TypeScript stays on 6.x (typescript-eslint refuses 7).
 Dependabot auto-merges minor/patch bumps.
 
 ## Structure
 
 ```
-server.ts               Bun.serve() around the app (src/app.ts), scheduler start, graceful shutdown
-src/app.ts              the route table, retired URLs, the site (assets, CSP, analytics)
-src/http/               the kernel: app (preflight, admin door, page/endpoint dispatch, form posts),
-                        route (page(), endpoint()), cache (public route cache), security (CSP,
-                        headers, origin check), static (public/ + dist/assets), forms, cookies
-src/routes/             one module per URL: view(ctx) reads (drizzle) and renders, plus the actions
-                        its forms may post; or an endpoint
-src/actions/            every write: one file per type with its Zod schema and the drizzle writes,
-                        merged in index.ts; guards.ts: host() / visitor()
+server.ts               Bun.serve() with the site's routes (src/app.ts), `--health`, scheduler start,
+                        graceful shutdown; the entry `bun compile` compiles (scripts/compile.ts)
+src/app.ts              the route table (URL → GET/POST handlers), retired URLs, the site (assets,
+                        CSP, analytics)
+src/http/               app (wraps every handler: origin check, admin door, route cache, headers;
+                        static files as Bun static routes; the fallback for unmatched paths),
+                        route (page(view), json, redirect), cache, security (CSP, headers, origin
+                        check), static, forms (FormData → Zod)
+src/routes/             one module per page or file: `page((ctx) => …)` reads (drizzle) and renders;
+                        or `{ GET }` for files, JSON, XML
+src/actions/            every write as POST handlers: one file per type with its Zod schemas and the
+                        drizzle writes; guards.ts: host() / visitor(), respond() (JSON)
 src/server/             db (client, schema, queries: the reads several routes share), auth, back-office
-                        (?ok notes, form state), cancel-link, config, flyer, mailer + mail/, ratelimit,
-                        refusal, scheduler (reminders, retention)
+                        (?ok notes), cancel-link, config, flyer, mailer + mail/, ratelimit, refusal,
+                        scheduler (reminders, retention)
 src/components/         site/, admin/, shared/: JSX components, render props only; `*.client.ts` beside
                         a component is its browser code, bundled by src/client/site.ts
 src/layouts/            SiteLayout, AdminLayout
@@ -48,11 +54,12 @@ src/lib/                pure code for everyone (event, registration, seats, ics,
                         text, html, fields, ui recipes + cx, brand) and the page context (page.ts)
 src/icons/              SVG files, imported as text, wrapped as components in icons/index.ts
 scripts/build.ts        the asset build (Tailwind + Lightning CSS, Bun.build, hashed copies)
+scripts/compile.ts      `bun compile` of server.ts with every file it reads at run time (`--asset`)
 ```
 
 Types of record: events, registrations, participants, testimonials, messages, newsletter.
-A read lives in the page that shows it; only reads several pages, actions or the scheduler
-share go into `server/db/queries.ts`. A write lives in its action. Name functions for what
+A read lives in the page that shows it; only reads several pages, writes or the scheduler
+share go into `server/db/queries.ts`. A write lives in its handler (`src/actions`). Name functions for what
 they do (`findEvent`, `readSchedule`, `takeSeat`). ESLint (`no-restricted-imports`) keeps
 components, layouts, `lib` and client code away from `@server/*`, `src/http`,
 `src/actions`, drizzle and Node/Bun modules (type imports pass): pages read and pass
@@ -60,11 +67,17 @@ props. Aliases: `@server`, `@lib`, `@components`, `@layouts`, `@data`.
 
 ## Rules
 
-**Runtime.** One Bun process (`server.ts`); no framework, no bundled server. No
-compression in the app (Coolify proxy and Cloudflare do it). Docker image
-`oven/bun:1.5-slim`, port 8090, SQLite on `/data`, runs as `bun`; it keeps `server.ts`,
-`src/`, `public/`, `dist/assets`, `drizzle/` and the production deps, and runs the
-sources as they are. `/health` answers 503 when the database does not. Retired URLs
+**Runtime.** One Bun process (`server.ts`); no framework. No compression in the app
+(Coolify proxy and Cloudflare do it). Production is `build/mens-circle` from
+`bun run compile`: Bun's ahead-of-time compiler (experimental, Bun 1.5) turns
+`server.ts` into machine code and embeds every file read at run time (`--asset`, list in
+`scripts/compile.ts`; a new file read from disk goes there). It needs types that check,
+no macros, and reads no `.env`; `process.env.NODE_ENV` is `production` in it. Zod runs
+`jitless` (`src/zod.ts`, imported first). A package that reads its own folder at run time
+fails in it: pdfkit gets `font: ''` (no Helvetica) and every text sets its own font. The
+Docker image builds it in `oven/bun:1.5-slim` and runs it alone on `debian:trixie-slim`
+(no Bun, no node_modules): `PORT` 8090, SQLite on `/data`, runs as `bun`; the health
+check is `mens-circle --health` (reads the same `PORT`). `/health` answers 503 when the database does not. Retired URLs
 redirect in `src/app.ts` (301); a trailing slash redirects to the path without one.
 More than one replica is not supported (in-process rate limit, scheduler, SQLite,
 route cache).
@@ -72,21 +85,19 @@ route cache).
 **Views.** JSX compiles against `@kitajs/html` (`jsxImportSource`) to a string, or a
 promise of one when a child awaits. Children are not escaped (the content is curated,
 markup and JSON-LD go straight in); attribute values are. Text a visitor typed that is
-shown as element content (participant names, addresses, notes, voices, a refused
-form's textarea) carries Kita's `safe` attribute. `currentPage()` (`lib/page.ts`,
+shown as element content (participant names, addresses, notes, voices) carries
+Kita's `safe` attribute. `currentPage()` (`lib/page.ts`,
 AsyncLocalStorage) gives the URL being rendered, also after an `await`. `true` renders
 an attribute bare and `false` drops it, so an `aria-*` that must read "false" is the
 string. JSX drops the line break between text and an element: write `{' '}` where a
 space must stay. Classes with `cx()` (`lib/ui.ts`).
 
-**Routes.** A page module is `page({ view, actions, sitemap })`: `view(ctx)` reads what
-the page shows (params, query, cookies, the database) and returns its JSX, or a
-`Response` (redirect, 404); a failed read sets `ctx.status = 503` and `no-store`.
-`actions` lists the writes a form on this page may post. Only listed actions run, and only on a POST to the
-page (`?_action=<type>.<name>`, `lib/form-action.ts`); the answer is a 303 redirect or
-the page rendered again with `form` (`Posted`: what was typed, the refusal or the
-message), or JSON when the form was sent by script (`Accept: application/json`). An
-endpoint (`endpoint({ GET })`) answers files, JSON or XML itself.
+**Routes.** `src/app.ts` maps every URL to its handlers by method (`{ GET, POST }`);
+Bun.serve matches the paths (`:param`, an exact path wins) and answers HEAD from GET.
+A page is `page((ctx) => …)`: the view reads what the page shows (params, query,
+cookies, the database) and returns its JSX, or a `Response` (redirect, 404); a failed
+read sets `ctx.status = 503` and `no-store`. Pages are GET only. Files, JSON and XML are
+`{ GET(ctx) {…} } satisfies Route`. The sitemap lists `sitemapPaths` in `src/app.ts`.
 
 **Data.** `DATABASE_PATH` (default `./data/mens-circle.db`), opened on first use with
 WAL and foreign keys; opening applies `drizzle/`. A schema change is: edit `schema.ts`,
@@ -98,19 +109,24 @@ plus `HH:MM`; every label, comparison, `.ics` and JSON-LD time comes from `lib/t
 never `getUTC*`. Slugs are set once on creation. Event descriptions are plain text
 (`lib/text.ts`).
 
-**Actions.** Validation only in the action's Zod schema (read from the form by
-`http/forms.ts`), then the write in the action itself. `host()` (`requireHost`
-in `actions/guards.ts`): only from a form on a page under `/admin`, with a session;
-redirects with `?ok=<code>` (`server/back-office.ts`; the page reads the note with
-`backOfficeNote`, `AdminLayout` shows it) and purges the public route cache.
-`visitor()`: per-IP rate limit (IP from `CF-Connecting-IP` with
+**Writes.** Every write is a POST handler at a URL of its own: the visitors' under
+`/api/…`, the host's under `/admin/api/…` (sign-in and sign-out are `POST /admin/login`
+and `/admin/logout`). Validation only in the handler's Zod schema (read from the form by
+`http/forms.ts`), then the write in the handler itself. Every answer is JSON, never
+stored: `{ to }` where the browser goes next, `{ message }`, or `{ error, fields }` (the
+first message per field) with the refusal's status. `host()` (`actions/guards.ts`): with
+a session only, answers `{ to: '<page>?ok=<code>' }` (`server/back-office.ts`; the page
+reads the note with `backOfficeNote`, `AdminLayout` shows it) and purges the public route
+cache. `visitor()`: per-IP rate limit (IP from `CF-Connecting-IP` with
 `TRUSTED_PROXY=cloudflare`, else the peer, never `X-Forwarded-For`), honeypot `website`
 answered with a fake success, German messages, never an internal error; a `Refusal` is
-worded for the visitor. Public forms post to their page and work without JS;
-`lib/form.ts` sends them by `fetch` when JS runs.
+worded for the visitor. Every form is `<form method="post" action="<handler>"
+data-form="<name>" id>`; `lib/form.ts` (in the one client bundle) sends it by fetch,
+follows `{ to }`, and shows messages in `<form id>-status` and `<form id>-<field>-error`
+(else in the page's `[data-form-note]`). Forms need JavaScript.
 
-**Back office.** `/admin`, German, server-rendered, no client script; every write is a
-plain `<form method="post" action={formAction('<type>.<name>')}>`. Destructive actions sit
+**Back office.** `/admin`, German, server-rendered, with the site's one script for its
+forms; every write is a form to its handler under `/admin/api/…`. Destructive writes sit
 behind `<details>`. Phones first. A new evening is prefilled from the latest
 (`suggestEvent`) or copied (`?von=<id>`) and starts as a draft.
 

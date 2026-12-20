@@ -1,9 +1,9 @@
 /** `GET /flyer.pdf`: the flyer of the next evening, by redirect; 404 while none is planned. */
 import { readSchedule } from '@server/db/queries'
 
-import { endpoint, redirect } from '../http/route'
+import { type Route, redirect } from '../http/route'
 
-export default endpoint({
+export default {
   GET() {
     const schedule = readSchedule(1)
     const next = schedule?.events[0]
@@ -15,4 +15,4 @@ export default endpoint({
       headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
     })
   },
-})
+} satisfies Route

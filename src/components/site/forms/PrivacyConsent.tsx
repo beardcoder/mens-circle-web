@@ -5,25 +5,13 @@ import { checkbox, fieldError, link } from '@lib/ui'
 interface Props extends PropsWithChildren {
   /** The error line's id, `<form id>-privacy-error`, where lib/form.ts writes. */
   errorId: string
-  /** A message the server already knows (a form posted without JavaScript). */
-  error?: string
-  checked?: boolean
 }
 
-export default function PrivacyConsent({ errorId, error = '', checked = false, children }: Props) {
+export default function PrivacyConsent({ errorId, children }: Props) {
   return (
     <div>
       <label class="flex cursor-pointer items-start gap-3">
-        <input
-          type="checkbox"
-          name="privacy"
-          value="on"
-          required
-          checked={checked}
-          class={checkbox}
-          aria-invalid={error ? 'true' : undefined}
-          aria-describedby={errorId}
-        />
+        <input type="checkbox" name="privacy" value="on" required class={checkbox} aria-describedby={errorId} />
         <span class="text-base text-fg">
           Ich habe die{' '}
           <a href="/datenschutz" target="_blank" rel="noopener" class={link}>
@@ -33,9 +21,7 @@ export default function PrivacyConsent({ errorId, error = '', checked = false, c
           {children}
         </span>
       </label>
-      <span id={errorId} class={fieldError} hidden={!error}>
-        {error}
-      </span>
+      <span id={errorId} class={fieldError} hidden></span>
     </div>
   )
 }

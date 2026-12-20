@@ -7,7 +7,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 
 import { and, eq, gt, lt } from 'drizzle-orm'
 
-import type { Cookies } from '../http/cookies'
+import type { CookieMap } from 'bun'
 import { config } from '@server/config'
 import { db } from '@server/db/client'
 import { adminSessions, nowIso } from '@server/db/schema'
@@ -35,7 +35,7 @@ export const passwordMatches = async (candidate: string): Promise<boolean> => {
 export const safeTarget = (value: string | null | undefined): string =>
   value && /^\/admin(\/[\w\-./]*)?$/.test(value) && !value.includes('//') ? value : '/admin'
 
-export const signIn = (cookies: Cookies, secure: boolean): void => {
+export const signIn = (cookies: CookieMap, secure: boolean): void => {
   const token = crypto.randomUUID() + crypto.randomUUID()
 
   // A new session drops the expired ones.
@@ -47,8 +47,8 @@ export const signIn = (cookies: Cookies, secure: boolean): void => {
   cookies.set(COOKIE, token, { path: '/admin', httpOnly: true, sameSite: 'lax', secure, maxAge: DAYS * 86_400 })
 }
 
-export const signedIn = (cookies: Cookies): boolean => {
-  const token = cookies.get(COOKIE)?.value
+export const signedIn = (cookies: CookieMap): boolean => {
+  const token = cookies.get(COOKIE)
 
   return (
     !!token &&
@@ -61,8 +61,8 @@ export const signedIn = (cookies: Cookies): boolean => {
   )
 }
 
-export const signOut = (cookies: Cookies): void => {
-  const token = cookies.get(COOKIE)?.value
+export const signOut = (cookies: CookieMap): void => {
+  const token = cookies.get(COOKIE)
 
   if (token)
     db()

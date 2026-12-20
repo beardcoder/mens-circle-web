@@ -1,6 +1,5 @@
 import type { PublicEvent } from '@lib/event'
 import { freeSeatLabel } from '@lib/seats'
-import { formAction } from '@lib/form-action'
 import { button, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
@@ -10,19 +9,15 @@ import Honeypot from '@components/site/forms/Honeypot'
 import PrivacyConsent from '@components/site/forms/PrivacyConsent'
 
 /**
- * The registration: a server-rendered form that posts to the `registration.register`
- * action. Without JavaScript the page answers the POST itself (`result`, `values`);
- * with it, lib/form.ts sends the same form and answers in place
- * (`EventRegister.client.ts`). Seats are the rendered snapshot; the action checks
- * capacity again. A full evening takes no sign-ups.
+ * The registration: a server-rendered form that lib/form.ts sends by fetch to its POST
+ * handler (`/api/anmeldung`). It answers in place: on success the fields give way to
+ * the message and the seat bar takes the chair (`EventRegister.client.ts`); a refusal
+ * marks the fields and keeps what was typed. Seats are the rendered snapshot; the
+ * handler checks capacity again. A full evening takes no sign-ups.
  */
 interface Props {
   event: PublicEvent
   contribution: { main: string; note: string }
-  /** The action's answer when the form was posted without JavaScript. */
-  result?: { message: string } | { error: string; fields: Record<string, string> } | null
-  /** What was typed, kept after an error. */
-  values?: Record<string, string>
 }
 
 // Open, a ground and not a box: below lg a dark band from edge to edge; beside the intro it runs
@@ -31,17 +26,13 @@ interface Props {
 const PANEL =
   'surface-dark min-w-0 lg:scroll-mt-14 scheme-dark p-panel max-lg:-mx-gutter max-lg:px-gutter lg:pt-[calc(var(--spacing-panel)+4rem)] lg:-mr-[max(var(--spacing-gutter),calc((100cqw-80rem)/2))] lg:pr-[max(var(--spacing-gutter),calc((100cqw-80rem)/2))]'
 
-export default function EventRegister({ event, contribution, result = null, values = {} }: Props) {
+export default function EventRegister({ event, contribution }: Props) {
   const full = event.view.state === 'full'
   const id = 'register'
-  const errors = result && 'fields' in result ? result.fields : {}
-  const failed = result && 'error' in result ? (Object.values(errors).some(Boolean) ? 'Bitte prüfe die markierten Angaben.' : result.error) : ''
 
   const field = (name: string) => ({
     id: `${id}-${name}`,
     name,
-    value: values[name] ?? '',
-    'aria-invalid': errors[name] ? ('true' as const) : undefined,
     'aria-describedby': `${id}-${name}-error`,
   })
 
@@ -65,7 +56,7 @@ export default function EventRegister({ event, contribution, result = null, valu
       <form
         id={id}
         method="post"
-        action={formAction('registration.register')}
+        action="/api/anmeldung"
         autocomplete="on"
         data-form="register"
         data-on-success="replace"
@@ -77,14 +68,14 @@ export default function EventRegister({ event, contribution, result = null, valu
         <input type="hidden" name="event_id" value={event.id} />
         <div data-hide-on-success class="@container grid gap-6 transition-[opacity,display] transition-discrete duration-150 ease-out [[hidden]]:opacity-0">
           <div class="grid gap-6 @sm:grid-cols-2 @sm:gap-4">
-            <Field for={`${id}-first_name`} label="Vorname" errorId={`${id}-first_name-error`} error={errors.first_name}>
+            <Field for={`${id}-first_name`} label="Vorname" errorId={`${id}-first_name-error`}>
               <input {...field('first_name')} autocomplete="given-name" required class={control()} />
             </Field>
-            <Field for={`${id}-last_name`} label="Nachname" errorId={`${id}-last_name-error`} error={errors.last_name}>
+            <Field for={`${id}-last_name`} label="Nachname" errorId={`${id}-last_name-error`}>
               <input {...field('last_name')} autocomplete="family-name" required class={control()} />
             </Field>
           </div>
-          <Field for={`${id}-email`} label="E-Mail" errorId={`${id}-email-error`} error={errors.email}>
+          <Field for={`${id}-email`} label="E-Mail" errorId={`${id}-email-error`}>
             <input {...field('email')} type="email" autocomplete="email" inputmode="email" required class={control()} />
           </Field>
           <Field
@@ -96,9 +87,7 @@ export default function EventRegister({ event, contribution, result = null, valu
           >
             <input {...field('phone_number')} type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${id}-phone_number-hint`} class={control()} />
           </Field>
-          <PrivacyConsent errorId={`${id}-privacy-error`} error={errors.privacy} checked={values.privacy === 'on'}>
-            gelesen und stimme der Verarbeitung meiner Daten zu.
-          </PrivacyConsent>
+          <PrivacyConsent errorId={`${id}-privacy-error`}>gelesen und stimme der Verarbeitung meiner Daten zu.</PrivacyConsent>
           <div class="mt-2 grid gap-3">
             <button type="submit" class={button({ size: 'lg', block: true })}>
               <span data-label>Anmelden</span>
@@ -106,21 +95,14 @@ export default function EventRegister({ event, contribution, result = null, valu
             <p class="text-sm text-fg-muted">Du bekommst eine Bestätigung per E-Mail. Über den Link in der Mail kannst du bei Bedarf absagen.</p>
           </div>
         </div>
-        <FormStatus form={id} error={failed} />
+        <FormStatus form={id} />
       </form>
     </>
   )
 
   return (
     <div id="anmeldung" class={PANEL}>
-      {result && 'message' in result ? (
-        <div role="status">
-          <h2 id="anmeldung-title" class="text-sub text-fg">
-            Anmeldung bestätigt
-          </h2>
-          <p class="mt-4 text-md text-fg-soft">{result.message}</p>
-        </div>
-      ) : event.isPast ? (
+      {event.isPast ? (
         <>
           <h2 id="anmeldung-title" class="text-sub text-fg">
             Dieser Termin ist vorbei

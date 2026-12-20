@@ -7,7 +7,7 @@ const site = new URL('https://mens-circle.de')
 
 /** A form POST as it reaches the server behind the TLS proxy: the request reads http://, the browser's Origin https://. */
 const post = (host: string, headers: Record<string, string>) =>
-  new Request(`http://${host}/event/testabend?_action=registration.register`, { method: 'POST', headers: { host, ...headers }, body: 'x' })
+  new Request(`http://${host}/api/anmeldung`, { method: 'POST', headers: { host, ...headers }, body: 'x' })
 
 test('a form posted from the site passes, behind the proxy as well', () => {
   expect(crossSiteWrite(post('mens-circle.de', { origin: 'https://mens-circle.de' }), site)).toBe(false)

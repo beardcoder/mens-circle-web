@@ -6,7 +6,7 @@
 import { escapeHtml } from '@lib/html'
 import { listEvents } from '@server/db/queries'
 
-import { endpoint } from '../http/route'
+import type { Route } from '../http/route'
 
 const XML = 'application/xml; charset=utf-8'
 
@@ -21,19 +21,18 @@ const urlset = (urls: { loc: string; lastmod?: string }[]): string => {
   return `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join('')}</urlset>`
 }
 
-export const sitemapIndex = endpoint({
+export const sitemapIndex = {
   GET(ctx) {
     const sitemaps = ['/sitemap-events.xml', '/sitemap-0.xml'].map((path) => `<sitemap><loc>${new URL(path, ctx.site).href}</loc></sitemap>`)
 
     return xml(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemaps.join('')}</sitemapindex>`)
   },
-})
+} satisfies Route
 
 /** The public pages at `paths` (no trailing slash but the root's). */
-export const pageSitemap = (paths: string[]) =>
-  endpoint({
-    GET: (ctx) => xml(urlset(paths.map((path) => ({ loc: new URL(path, ctx.site).href })))),
-  })
+export const pageSitemap = (paths: string[]): Route => ({
+  GET: (ctx) => xml(urlset(paths.map((path) => ({ loc: new URL(path, ctx.site).href })))),
+})
 
 /** W3C-datetime for `<lastmod>`; empty when the stored value is unparseable. */
 const lastmod = (value: string): string => {
@@ -43,7 +42,7 @@ const lastmod = (value: string): string => {
 }
 
 /** The event pages, listed at request time. */
-export const eventSitemap = endpoint({
+export const eventSitemap = {
   GET(ctx) {
     let events
 
@@ -66,4 +65,4 @@ export const eventSitemap = endpoint({
     // The route cache spares the database; crawlers may keep it an hour.
     return xml(body, { 'Cache-Control': 'public, max-age=3600, must-revalidate' })
   },
-})
+} satisfies Route

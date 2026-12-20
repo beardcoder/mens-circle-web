@@ -1,4 +1,3 @@
-import { formAction } from '@lib/form-action'
 import { control, cx, fieldError, fieldLabel } from '@lib/ui'
 
 import FormStatus from '@components/site/forms/FormStatus'
@@ -6,8 +5,9 @@ import Honeypot from '@components/site/forms/Honeypot'
 import Button from '@components/site/ui/Button'
 
 /**
- * One address into the listmonk list. It posts to `/newsletter`, which answers the form
- * sent without JavaScript; with it, `NewsletterForm.client.ts` sends it in place.
+ * One address into the listmonk list. lib/form.ts sends it by fetch to its POST handler
+ * (`/api/newsletter`) and shows the answer in place: the message under the button, or
+ * what is wrong with the address under the field.
  */
 interface Props {
   /** Analytics context sent with the Umami events. */
@@ -22,7 +22,7 @@ export default function NewsletterForm({ context = {}, id = 'newsletter-form', c
     <form
       id={id}
       method="post"
-      action={`/newsletter${formAction('newsletter.subscribe')}`}
+      action="/api/newsletter"
       data-form="newsletter"
       data-track="newsletter"
       data-track-context={JSON.stringify(context)}

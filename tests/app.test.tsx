@@ -1,91 +1,76 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { afterAll, beforeEach, expect, test } from 'bun:test'
 import { z } from 'zod'
 
-import { type Action, createApp } from '../src/http/app'
+import { createApp } from '../src/http/app'
 import { purgePublicCache } from '../src/http/cache'
-import { parseForm } from '../src/http/forms'
-import { endpoint, page, redirect } from '../src/http/route'
+import { InputError, parseForm } from '../src/http/forms'
+import { json, page, redirect } from '../src/http/route'
 import { currentPage } from '../src/lib/page'
-
-class Refused extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message)
-  }
-}
 
 let reads = 0
 
-const actions: Record<string, Action> = {
-  'testimonial.submit': {
-    async run(form) {
-      const { quote } = parseForm(form, z.object({ quote: z.string().min(3, 'Zu kurz.') }))
-
-      if (quote === 'nein') throw new Refused('Gerade nicht.', 409)
-
-      return { message: `Danke: ${quote}` }
-    },
-  },
-  'event.publish': { run: async () => ({ to: '/admin?ok=published' }) },
-}
-
 const app = createApp({
   routes: {
-    '/': page({
-      view: async (ctx) => {
-        reads++
-        ctx.publicCache = true
+    '/': page(async (ctx) => {
+      reads++
+      ctx.publicCache = true
 
-        return <p>read {await Promise.resolve(reads)}</p>
-      },
+      return <p>read {await Promise.resolve(reads)}</p>
     }),
-    '/stimme': page({
-      view: ({ form }) => (
-        <form method="post">
-          <input name="quote" value={form?.values.quote} />
-          {form && !form.ok && <p role="alert">{form.fields.quote ?? form.error}</p>}
-          {form?.ok && <p>{form.message}</p>}
-        </form>
-      ),
-      actions: ['testimonial.submit'],
-    }),
-    '/event/:slug': page({ view: ({ params }) => (params.slug === 'alt' ? redirect('/event/neu') : <h1>{params.slug}</h1>) }),
-    '/health': endpoint({ GET: () => new Response('ok') }),
-    '/wo': page({
-      view: async () => {
-        await Bun.sleep(5)
+    '/event/:slug': page(({ params }) => (params.slug === 'alt' ? redirect('/event/neu') : <h1>{params.slug}</h1>)),
+    '/health': { GET: () => new Response('ok') },
+    '/wo': page(async () => {
+      await Bun.sleep(5)
 
-        return <p>{currentPage().url.pathname}</p>
-      },
+      return <p>{currentPage().url.pathname}</p>
     }),
-    '/admin': page({ view: () => <p>Übersicht</p>, actions: ['event.publish'] }),
-    '/admin/login': page({ view: () => <p>Anmelden</p> }),
+    '/api/stimme': {
+      async POST({ request }) {
+        try {
+          const { quote } = parseForm(await request.formData(), z.object({ quote: z.string().min(3, 'Zu kurz.') }))
+
+          return json({ message: `Danke: ${quote}` })
+        } catch (err) {
+          if (err instanceof InputError) return json({ error: err.message, fields: err.fields }, 400)
+
+          throw err
+        }
+      },
+    },
+    '/admin': page(() => <p>Übersicht</p>),
+    '/admin/login': page(() => <p>Anmelden</p>),
+    '/admin/api/termin/veroeffentlichen': { POST: () => json({ to: '/admin?ok=published' }) },
   },
   redirects: { '/events/:slug': '/event/:slug' },
-  notFound: page({ view: () => <p>Nicht gefunden</p> }),
-  action: (name) => actions[name],
-  isRefusal: (error): error is Refused => error instanceof Refused,
+  notFound: page(() => <p>Nicht gefunden</p>),
   backOffice: {
     owns: (path) => path === '/admin' || path.startsWith('/admin/'),
     loginPath: '/admin/login',
-    signedIn: (cookies) => cookies.get('session')?.value === 'ok',
+    signedIn: (cookies) => cookies.get('session') === 'ok',
   },
-  files: { serve: () => undefined, manifest: undefined },
+  files: { manifest: undefined, routes: (headers) => ({ '/robots.txt': new Response('User-agent: *', { headers: { ...headers, ETag: '"r"' } }) }) },
   site: new URL('https://example.test'),
   csp: "default-src 'self'",
   analytics: null,
 })
 
-const origin = 'https://example.test'
-const get = (path: string, headers: Record<string, string> = {}) => app.fetch(new Request(`${origin}${path}`, { headers }))
+const server = Bun.serve({ port: 0, ...app })
+const origin = server.url.origin
+
+afterAll(() => server.stop(true))
+
+const get = (path: string, headers: Record<string, string> = {}) => fetch(`${origin}${path}`, { headers, redirect: 'manual' })
 const post = (path: string, body: Record<string, string>, headers: Record<string, string> = {}) =>
-  app.fetch(new Request(`${origin}${path}`, { method: 'POST', headers: { origin, ...headers }, body: new URLSearchParams(body) }))
+  fetch(`${origin}${path}`, {
+    method: 'POST',
+    headers: { origin, accept: 'application/json', ...headers },
+    body: new URLSearchParams(body),
+    redirect: 'manual',
+  })
 
 beforeEach(() => purgePublicCache())
 
-test('a page renders its view model, with the security headers and the default cache policy', async () => {
+test('a page renders its view, with the security headers and the default cache policy', async () => {
   const response = await get('/event/abend')
 
   expect(response.status).toBe(200)
@@ -96,6 +81,15 @@ test('a page renders its view model, with the security headers and the default c
   expect(response.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate')
   expect((await get('/event/alt')).headers.get('location')).toBe('/event/neu')
   expect((await get('/health')).status).toBe(200)
+  expect((await fetch(`${origin}/health`, { method: 'HEAD' })).status).toBe(200)
+})
+
+test('a file is a static route with the security headers, revalidated by ETag', async () => {
+  const file = await get('/robots.txt')
+
+  expect(await file.text()).toBe('User-agent: *')
+  expect(file.headers.get('x-frame-options')).toBe('DENY')
+  expect((await get('/robots.txt', { 'if-none-match': '"r"' })).status).toBe(304)
 })
 
 test('a view knows its page across awaits, also when renders overlap', async () => {
@@ -111,6 +105,7 @@ test('unknown paths, trailing slashes and retired URLs', async () => {
 
   expect(missing.status).toBe(404)
   expect(await missing.text()).toContain('Nicht gefunden')
+  expect(missing.headers.get('content-security-policy')).toBe("default-src 'self'")
   expect((await get('/event/abend/?x=1')).headers.get('location')).toBe('/event/abend?x=1')
   expect((await get('/events/abend')).headers.get('location')).toBe('/event/abend')
   expect((await get('/events/abend')).status).toBe(301)
@@ -134,55 +129,42 @@ test('a page that read completely is served from the route cache by path', async
   expect(reads).toBe(before + 1)
 })
 
-test('a posted form: the page renders the answer, refused or not, never cached', async () => {
-  const refused = await post('/stimme?_action=testimonial.submit', { quote: '<b' })
+test('a write is a POST handler that answers JSON, never cached', async () => {
+  const refused = await post('/api/stimme', { quote: 'x' })
 
   expect(refused.status).toBe(400)
   expect(refused.headers.get('cache-control')).toBe('private, no-store')
-  expect(await refused.text()).toBe('<!DOCTYPE html><form method="post"><input name="quote" value="<b"/><p role="alert">Zu kurz.</p></form>')
-
-  const conflict = await post('/stimme?_action=testimonial.submit', { quote: 'nein' })
-
-  expect(conflict.status).toBe(409)
-  expect(await conflict.text()).toContain('Gerade nicht.')
-
-  const done = await post('/stimme?_action=testimonial.submit', { quote: 'Gut so' })
-
-  expect(done.status).toBe(200)
-  expect(await done.text()).toContain('<p>Danke: Gut so</p>')
-})
-
-test('a form sent by script gets JSON', async () => {
-  const json = { accept: 'application/json' }
-  const refused = await post('/stimme?_action=testimonial.submit', { quote: 'x' }, json)
-
-  expect(refused.status).toBe(400)
   expect(await refused.json()).toEqual({ error: 'Bitte prüfe die markierten Angaben.', fields: { quote: 'Zu kurz.' } })
 
-  const done = await post('/stimme?_action=testimonial.submit', { quote: 'Gut so' }, json)
+  const done = await post('/api/stimme', { quote: 'Gut so' })
 
+  expect(done.status).toBe(200)
   expect(await done.json()).toEqual({ message: 'Danke: Gut so' })
 })
 
-test('only the actions a page lists, and only from the site', async () => {
-  expect((await post('/stimme?_action=event.publish', {})).status).toBe(404)
-  expect((await post('/stimme', { quote: 'Gut so' })).status).toBe(404)
-  expect((await post('/stimme?_action=testimonial.submit', { quote: 'Gut so' }, { origin: 'https://evil.example' })).status).toBe(403)
-  expect((await app.fetch(new Request(`${origin}/stimme?_action=testimonial.submit`, { method: 'POST', body: 'quote=Gut' }))).status).toBe(403)
+test('only from the site, and only where a handler takes it', async () => {
+  expect((await post('/api/stimme', { quote: 'Gut so' }, { origin: 'https://evil.example' })).status).toBe(403)
+  expect((await fetch(`${origin}/api/stimme`, { method: 'POST', body: new URLSearchParams({ quote: 'Gut so' }) })).status).toBe(403)
+  expect((await post('/event/abend', {})).status).toBe(404)
+  expect((await post('/_actions/event.publish', {})).status).toBe(404)
 })
 
-test('the back office asks for a session; its writes redirect after the post', async () => {
+test('the back office asks for a session; its writes answer where to go next', async () => {
   const page = await get('/admin')
 
   expect(page.status).toBe(302)
   expect(page.headers.get('location')).toBe('/admin/login?weiter=%2Fadmin')
   expect(page.headers.get('cache-control')).toBe('private, no-store')
   expect((await get('/admin/login')).status).toBe(200)
-  expect((await post('/admin?_action=event.publish', {})).status).toBe(401)
 
-  const done = await post('/admin?_action=event.publish', {}, { cookie: 'session=ok' })
+  const refused = await post('/admin/api/termin/veroeffentlichen', {})
 
-  expect(done.status).toBe(303)
-  expect(done.headers.get('location')).toBe('/admin?ok=published')
+  expect(refused.status).toBe(401)
+  expect(await refused.json()).toEqual({ error: 'Bitte melde dich an.' })
+
+  const done = await post('/admin/api/termin/veroeffentlichen', {}, { cookie: 'session=ok' })
+
+  expect(done.status).toBe(200)
+  expect(await done.json()).toEqual({ to: '/admin?ok=published' })
   expect((await get('/admin', { cookie: 'session=ok' })).headers.get('cache-control')).toBe('private, no-store')
 })

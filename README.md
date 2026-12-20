@@ -2,14 +2,15 @@
 
 Website for the Männerkreis, on Bun alone, with its own back office (`/admin`): events,
 registrations, people and voices live in one SQLite file (drizzle-orm on `bun:sqlite`,
-migrations in `drizzle/`). Every URL is a route module in `src/routes/`: its `view` reads
-from the database and renders JSX to HTML on the server (`@kitajs/html`), and `actions`
-names the writes its forms may post. Every write is an action in `src/actions/`, one file
-per type, with its form's rules. The admin is built from the site's own components, and the site renders its mails
-itself and sends them through listmonk (confirmation, reminder, the host's messages to an
-evening). The newsletter list lives in an external listmonk. One Bun process serves
-everything on `Bun.serve` (`server.ts`, the kernel in `src/http/`); one Docker image,
-deployed with Coolify.
+migrations in `drizzle/`). `src/app.ts` maps every URL to its handlers: a page in
+`src/routes/` reads from the database and renders JSX to HTML on the server
+(`@kitajs/html`); every write is a POST handler in `src/actions/`, one file per type with
+its form's rules, sent by fetch and answered with JSON. The admin is built from the
+site's own components, and the site renders its mails itself and sends them through
+listmonk (confirmation, reminder, the host's messages to an evening). The newsletter list
+lives in an external listmonk. One Bun process serves everything on `Bun.serve` and its
+router (`server.ts`, the wrapper in `src/http/`); in production it is one executable,
+compiled to machine code with `bun compile`, in one Docker image deployed with Coolify.
 
 ## Development
 
@@ -25,6 +26,7 @@ bun run test:pages                          # production HTML and the back offic
 bun run test:browser                        # Chromium, axe and forms; builds first
 bun run format                              # prettier
 bun run build                               # dist/assets: hashed CSS (Tailwind + Lightning CSS), client JS, fonts, images
+bun run compile                             # build + build/mens-circle: the server compiled ahead of time, files embedded
 bun run db:generate                         # after editing src/server/db/schema.ts: the next migration in drizzle/
 ```
 
@@ -33,7 +35,8 @@ listmonk (`LISTMONK_*`, `LISTMONK_TX_TEMPLATE_ID`) no mail leaves; the log names
 
 ## Deployment (Coolify)
 
-1. Dockerfile resource, persistent volume on `/data`, port `8090`.
+1. Dockerfile resource, persistent volume on `/data`, port `8090`. The image builds
+   `build/mens-circle` (`bun run compile`) and runs only that executable on Debian slim.
 2. `PUBLIC_SITE_URL`, `PUBLIC_UMAMI_ID` and `PUBLIC_UMAMI_ENDPOINT` may be build or
    runtime variables; the server reads them at start. The server runs as `bun` (uid 1000); the entrypoint hands a root-owned `/data`
    volume (from an older image) to it on start.
@@ -72,7 +75,8 @@ A person whose last registration is deleted is removed with it.
 Back up `/data` (the database) with Coolify's volume backups, and before
 every rollout; the previous image stays a rollback while the schema is unchanged. Run
 anything by hand in the container as `bun` (`docker exec -u bun`), so the database and its
-WAL files keep one owner.
+WAL files keep one owner. The image has no Bun CLI; `/app/mens-circle --health` asks the
+running server for `/health`.
 
 - HSTS belongs at the edge: `Strict-Transport-Security: max-age=31536000; includeSubDomains`
   in Cloudflare or the Coolify proxy, once every subdomain serves HTTPS.

@@ -7,9 +7,9 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
-import type { Action } from '../http/app'
 import { purgePublicCache } from '../http/cache'
 import { parseForm } from '../http/forms'
+import type { Handler, RequestContext } from '../http/route'
 import type { EventRecord } from '@lib/event'
 import { id, privacy, required, visitorEmail, website } from '@lib/fields'
 import { holdsASeat, type Person, personOf, type RegistrationRecord } from '@lib/registration'
@@ -22,7 +22,7 @@ import { deliver } from '@server/mailer'
 import { Refusal } from '@server/refusal'
 
 import { eventOf, toEvening } from './events'
-import { byId, gone, host, rateLimited, ref, visitor } from './guards'
+import { byId, formOf, gone, host, rateLimited, ref, respond, visitor } from './guards'
 import { personFields, toPerson } from './participants'
 
 /** The public sign-up for an evening. */
@@ -119,7 +119,7 @@ const registrationOf = (registrationId: string): RegistrationRecord => {
 }
 
 /** A host action on one registration that only names it; back to its evening with the note `ok`. */
-const onRegistration = (write: (registrationId: string) => void, ok: string): Action =>
+const onRegistration = (write: (registrationId: string) => void, ok: string): Handler =>
   byId((registrationId) => {
     const { event_id } = registrationOf(registrationId)
 
@@ -136,7 +136,7 @@ const cancelSeat = (registrationId: string): void => {
 export const registration = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
 
-  /** The sign-up on an evening's page: a published, upcoming evening with a free seat, one seat per address. Works without JavaScript. */
+  /** The sign-up on an evening's page: a published, upcoming evening with a free seat, one seat per address. */
   register: visitor({
     input: signUpFields,
     key: 'event-register',
@@ -164,26 +164,28 @@ export const registration = {
     },
   }),
 
-  /** The button on `/anmeldung/absagen`: the signed token from the mail frees the seat once; answers `cancelled`, `already` or `invalid`. */
-  cancelByLink: {
-    async run(form, ctx) {
-      const { token } = parseForm(form, cancelFields)
+  /**
+   * The button on `/anmeldung/absagen`: the signed token from the mail frees the seat
+   * once. Back to the same page, which then says what came of it (`&abgesagt` after
+   * this cancel, else what the link shows now).
+   */
+  cancelByLink: (ctx: RequestContext) =>
+    respond(async () => {
+      const { token } = parseForm(await formOf(ctx), cancelFields)
 
       rateLimited('cancel', 10, ctx)
 
       const registrationId = await readCancelToken(token)
       const found = registrationId ? findRegistration(registrationId) : null
+      const page = `/anmeldung/absagen?token=${encodeURIComponent(token ?? '')}`
 
-      if (!found) return { message: 'invalid' }
-
-      if (!holdsASeat(found.status)) return { message: 'already' }
+      if (!found || !holdsASeat(found.status)) return { to: page }
 
       cancelSeat(found.id)
       purgePublicCache()
 
-      return { message: 'cancelled' }
-    },
-  } satisfies Action,
+      return { to: `${page}&abgesagt` }
+    }),
 
   /* ── The host ────────────────────────────────────────────────────────────── */
 

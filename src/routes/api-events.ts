@@ -7,11 +7,11 @@ import { toPublicEvent } from '@lib/event'
 import { buildIcs, calendarEventFrom } from '@lib/ics'
 import { readPublishedEvent } from '@server/db/queries'
 
-import { endpoint } from '../http/route'
+import type { Route } from '../http/route'
 
 const failure = (status: number, message: string): Response => Response.json({ message }, { status, headers: { 'Cache-Control': 'no-store' } })
 
-export const eventJson = endpoint({
+export const eventJson = {
   GET(ctx) {
     const { status, event } = readPublishedEvent(ctx.params.slug)
 
@@ -23,7 +23,7 @@ export const eventJson = endpoint({
 
     return Response.json(toPublicEvent(event), { headers: { 'X-Content-Type-Options': 'nosniff' } })
   },
-})
+} satisfies Route
 
 /**
  * The event page's "Apple/Outlook" button and the confirmation mails (`icsUrl`) link
@@ -31,7 +31,7 @@ export const eventJson = endpoint({
  * to the Calendar app ("Hinzufügen"), but cannot open a `data:` link or honour
  * `download`. It carries the venue's full address, which the event page shows too.
  */
-export const eventCalendar = endpoint({
+export const eventCalendar = {
   GET(ctx) {
     const { event } = readPublishedEvent(ctx.params.slug)
     const ics = event ? buildIcs(calendarEventFrom(event, ctx.site)) : ''
@@ -46,4 +46,4 @@ export const eventCalendar = endpoint({
       },
     })
   },
-})
+} satisfies Route

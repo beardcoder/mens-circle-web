@@ -1,13 +1,13 @@
 import type { RegistrationRecord } from '@lib/registration'
 import { phoneLinks } from '@lib/format'
-import { formAction } from '@lib/form-action'
 import { formatInstant } from '@lib/time'
 import { button, control, cx, link } from '@lib/ui'
 
 /**
  * One person on an evening's list: the name as the row, and behind it (a native
- * `<details>`) how to reach him, the host's note and what can be done. Every action
- * is a small form posting to its back-office action (`registration.*`).
+ * `<details>`) how to reach him, the host's note and what can be done. Each is a
+ * small form sent by fetch to its POST handler (`/admin/api/anmeldung/*`); a refusal
+ * shows in the page's note.
  */
 interface Props {
   registration: RegistrationRecord
@@ -88,7 +88,7 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
             </div>
           </dl>
 
-          <form method="post" action={formAction('registration.note')} class="grid gap-2">
+          <form method="post" action="/admin/api/anmeldung/notiz" data-form="registration-note" class="grid gap-2">
             <input type="hidden" name="id" value={r.id} />
             <label for={`note-${r.id}`} class="text-sm font-bold text-fg">
               Notiz (nur für dich)
@@ -102,14 +102,18 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
           </form>
 
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <form method="post" action={formAction(seated ? 'registration.cancel' : 'registration.restore')}>
+            <form
+              method="post"
+              action={seated ? '/admin/api/anmeldung/absagen' : '/admin/api/anmeldung/wiederherstellen'}
+              data-form={seated ? 'registration-cancel' : 'registration-restore'}
+            >
               <input type="hidden" name="id" value={r.id} />
               <button type="submit" class={button({ variant: 'secondary', size: 'sm' })}>
                 {seated ? 'Absagen' : 'Platz geben'}
               </button>
             </form>
             {seated && (
-              <form method="post" action={formAction('registration.resend')}>
+              <form method="post" action="/admin/api/anmeldung/bestaetigung" data-form="registration-resend">
                 <input type="hidden" name="id" value={r.id} />
                 <button type="submit" class={cx(link, 'min-h-11 text-base font-bold')}>
                   Bestätigung senden
@@ -123,7 +127,7 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
 
           <details>
             <summary class="min-h-11 text-base font-bold text-danger">Anmeldung löschen …</summary>
-            <form method="post" action={formAction('registration.remove')} class="mt-2 grid gap-3">
+            <form method="post" action="/admin/api/anmeldung/loeschen" data-form="registration-remove" class="mt-2 grid gap-3">
               <input type="hidden" name="id" value={r.id} />
               <p class="text-base text-fg-soft">Die Anmeldung verschwindet ganz, ohne Nachricht an ihn. Zum Freigeben des Platzes reicht „Absagen“.</p>
               <button type="submit" class={cx(button({ variant: 'secondary', size: 'sm' }), 'w-fit')}>

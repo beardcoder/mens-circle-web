@@ -1,7 +1,4 @@
 /** Behaviour of TestimonialForm.tsx; runs on every page (src/client/site.ts). */
-import { enhanceForms } from '@lib/form'
-
-enhanceForms('testimonial')
 
 /** Live character count under the textarea; reset with the form. */
 function initCharCount(): void {
