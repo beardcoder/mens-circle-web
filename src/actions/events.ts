@@ -1,5 +1,5 @@
 /**
- * Evenings (`event.*`), all for the host: the form's rules and the writes. A new
+ * Evenings (`event.*`), all for the host: the forms' rules and the writes. A new
  * evening's address (slug) is set once on creation and never changes, so links in
  * mails keep working.
  */
@@ -13,7 +13,7 @@ import { db } from '@server/db/client'
 import { deleteUnlistedParticipants, findEvent } from '@server/db/queries'
 import { events } from '@server/db/schema'
 
-import { byId, done, gone, write } from './guards'
+import { done, gone } from './guards'
 
 /** "48.8817, 12.5731" (latitude, longitude, as map apps copy it), or null. */
 const parseCoordinates = (value: string): { latitude: number; longitude: number } | null => {
@@ -52,6 +52,9 @@ export const eventFields = z.object({
   coordinates: text(60).refine((value) => !value || parseCoordinates(value), { error: 'Zum Beispiel: 48.8817, 12.5731' }),
   is_published: checkbox,
 })
+
+/** A stored evening, edited: its fields and its row. */
+export const eventChange = eventFields.extend({ id })
 
 /** What the host edits of an event, as it is stored. */
 export type EventInput = Omit<z.output<typeof eventFields>, 'coordinates'> & { latitude: number | null; longitude: number | null }
@@ -126,8 +129,8 @@ const setPublished = (eventId: string, is_published: boolean): void => {
 
 export const event = {
   /** A new evening, a draft unless ticked public. */
-  create: write(eventFields)((_c, { form }) => {
-    const input = toEventInput(form)
+  create(fields: z.output<typeof eventFields>) {
+    const input = toEventInput(fields)
     const created = db()
       .insert(events)
       .values({ ...input, slug: freeSlug(input.title, input.event_date) })
@@ -135,11 +138,9 @@ export const event = {
       .get()
 
     return done(eveningPage(created.id), 'created')
-  }),
+  },
 
-  update: write(eventFields.extend({ id }))((_c, { form }) => {
-    const { id: eventId, ...fields } = form
-
+  update({ id: eventId, ...fields }: z.output<typeof eventChange>) {
     db()
       .update(events)
       .set(toEventInput(fields))
@@ -147,25 +148,25 @@ export const event = {
       .run()
 
     return done(eveningPage(eventId), 'saved')
-  }),
+  },
 
-  publish: byId((eventId) => {
+  publish(eventId: string) {
     setPublished(eventId, true)
 
-    return { to: eveningPage(eventId), ok: 'published' }
-  }),
+    return done(eveningPage(eventId), 'published')
+  },
 
-  unpublish: byId((eventId) => {
+  unpublish(eventId: string) {
     setPublished(eventId, false)
 
-    return { to: eveningPage(eventId), ok: 'unpublished' }
-  }),
+    return done(eveningPage(eventId), 'unpublished')
+  },
 
   /** For good: its registrations and messages cascade, and people on no other list go too. Nobody is told. */
-  remove: byId((eventId) => {
+  remove(eventId: string) {
     db().delete(events).where(eq(events.id, eventId)).run()
     deleteUnlistedParticipants()
 
-    return { to: '/admin/termine', ok: 'deleted' }
-  }),
+    return done('/admin/termine', 'deleted')
+  },
 }

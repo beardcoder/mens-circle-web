@@ -7,7 +7,10 @@ import { z } from 'zod'
 import { visitorEmail, website } from '@lib/fields'
 import { config, listmonkConfigured } from '@server/config'
 
-import { limit, refuse, write } from './guards'
+import { refuse } from './guards'
+
+/** The form below the dates. */
+export const subscribeFields = z.object({ email: visitorEmail, website })
 
 const SUBSCRIBED = 'Schau in dein Postfach und klicke auf den Bestätigungslink. Dann bekommst du die neuen Termine per E-Mail.'
 const FAILED = 'Ich konnte deine Adresse gerade nicht in den Verteiler aufnehmen. Versuch es später noch einmal.'
@@ -37,9 +40,7 @@ const addSubscriber = async (email: string): Promise<number | null> => {
 }
 
 export const newsletter = {
-  subscribe: write(z.object({ email: visitorEmail, website }))(limit('newsletter', 5), async (_c, { form }) => {
-    const { email, website: honeypot } = form
-
+  async subscribe({ email, website: honeypot }: z.output<typeof subscribeFields>) {
     if (honeypot?.trim()) return { message: SUBSCRIBED }
 
     if (!listmonkConfigured()) {
@@ -56,5 +57,5 @@ export const newsletter = {
     if (status !== null) console.error('[listmonk] subscribe rejected', logId(email), status)
 
     throw refuse(502, FAILED)
-  }),
+  },
 }

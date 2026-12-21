@@ -1,14 +1,11 @@
 import { beforeEach, expect, test } from 'bun:test'
 import { asc, desc } from 'drizzle-orm'
-import { type Handler, Hono } from 'hono'
 
-import { event, eventFields, eventFormValues, toEventInput } from '../src/actions/events'
-import { answerWrite } from '../src/actions/guards'
-import { message } from '../src/actions/messages'
-import { participant } from '../src/actions/participants'
-import { registration } from '../src/actions/registrations'
+import { eventFields, eventFormValues, toEventInput } from '../src/actions/events'
 import { phoneLinks } from '../src/lib/format'
 import { textToHtml } from '../src/lib/text'
+import adminApi from '../src/routes/admin/api'
+import api from '../src/routes/api'
 import { suggestEvent } from '../src/routes/admin/event-new'
 import { cancelUrlFor } from '../src/server/cancel-link'
 import { config } from '../src/server/config'
@@ -27,25 +24,16 @@ config.MAIL_ADMIN_ADDRESS = 'admin@example.invalid'
 let sent: Message[]
 let visitors = 0
 
-const handlers = { event, registration, participant, message } as const
-
-type Groups = typeof handlers
-
-type HandlerName = { [T in keyof Groups]: `${T}.${keyof Groups[T] & string}` }[keyof Groups]
-
 /**
- * A form posted to the write's handler, mounted in a Hono app as the URL tables mount
- * it: where the browser goes next, or the message; a refusal throws its message. Every
- * visitor comes from an address of their own (Bun's server, as Hono sees it), so the
- * rate limits stay out of the way.
+ * A form posted to its URL in the visitors' or the host's URL table (the host's past
+ * basic auth): where the browser goes next, or the message; a refusal throws its
+ * message. Every visitor comes from an address of their own (Bun's server, as Hono
+ * sees it), so the rate limits stay out of the way.
  */
-const post = async (name: HandlerName, fields: Record<string, string>): Promise<string> => {
-  const [type, write] = name.split('.') as [keyof Groups, string]
-  const handler = (handlers[type] as unknown as Record<string, Handler>)[write]
-  const app = new Hono().post('/', handler).onError(answerWrite)
+const post = async (table: typeof api | typeof adminApi, path: string, fields: Record<string, string>): Promise<string> => {
   const address = `10.0.${Math.floor(visitors / 250)}.${visitors++ % 250}`
   const server = { requestIP: () => ({ address, family: 'IPv4', port: 40000 }) }
-  const response = await app.request('/', { method: 'POST', body: new URLSearchParams(fields) }, server)
+  const response = await table.request(path, { method: 'POST', body: new URLSearchParams(fields) }, server)
   const answer = (await response.json()) as { to?: string; message?: string; error?: string }
 
   if (!response.ok) throw new Error(answer.error)
@@ -53,15 +41,15 @@ const post = async (name: HandlerName, fields: Record<string, string>): Promise<
   return answer.to ?? answer.message ?? ''
 }
 
-/** A public form: the message the visitor reads. */
-const visit = post
+/** A public form under /api: the message the visitor reads. */
+const visit = (path: string, fields: Record<string, string>) => post(api, path, fields)
 
-/** A back-office form (the host, past basic auth): where the browser goes next. */
-const act = post
+/** A back-office form under /admin/api: where the browser goes next. */
+const act = (path: string, fields: Record<string, string>) => post(adminApi, path, fields)
 
 /** A published evening from 19:00 to 21:30 with two seats; its id. */
 const newEvening = async (day: string, fields: Record<string, string> = {}): Promise<string> => {
-  const to = await act('event.create', {
+  const to = await act('/termin/anlegen', {
     title: 'Männerkreis',
     event_date: day,
     start_time: '19:00',
@@ -79,7 +67,7 @@ const newEvening = async (day: string, fields: Record<string, string> = {}): Pro
 let ev: string
 
 const signUp = (first: string, eventId = ev) =>
-  visit('registration.register', { event_id: eventId, first_name: first, last_name: 'Test', email: `${first}@Example.invalid`, privacy: 'on' })
+  visit('/anmeldung', { event_id: eventId, first_name: first, last_name: 'Test', email: `${first}@Example.invalid`, privacy: 'on' })
 
 /** Everyone stored, by first name. */
 const people = () =>
@@ -139,7 +127,7 @@ test('the cancel link frees the seat once, and the same man can come back', asyn
   await signUp('Anton')
   await signUp('Bert')
   const token = new URL(await cancelUrlFor(registrationOf('Anton').id, '2099-01-01')).searchParams.get('token')!
-  const cancel = (value: string) => visit('registration.cancelByLink', { token: value })
+  const cancel = (value: string) => visit('/absage', { token: value })
 
   const page = `/anmeldung/absagen?token=${encodeURIComponent(token)}`
 
@@ -149,7 +137,7 @@ test('the cancel link frees the seat once, and the same man can come back', asyn
   expect(await signUp('Carl')).toContain('Carl')
   await expect(signUp('Anton')).rejects.toThrow('alle Plätze vergeben')
 
-  await act('registration.cancel', { id: registrationOf('Carl').id })
+  await act('/anmeldung/absagen', { id: registrationOf('Carl').id })
   await signUp('Anton')
   // One row per person and evening: the cancelled registration was taken up again.
   expect(listRegistrations(ev).filter((r) => r.first_name === 'Anton')).toHaveLength(1)
@@ -160,30 +148,32 @@ test('the host seats someone on a full evening, cancels, restores and writes to 
 
   await signUp('Anton')
   await signUp('Bert')
-  expect(await act('registration.add', { event: ev, first_name: 'Carl', email: ' Carl@Example.invalid ', notify: 'on' })).toContain('ok=seated')
-  await expect(act('registration.add', { event: ev, first_name: 'Carl', email: 'carl@example.invalid' })).rejects.toThrow('schon angemeldet')
-  await expect(act('registration.add', { event: ev, first_name: '', email: 'nobody' })).rejects.toThrow('markierten Angaben')
+  expect(await act('/anmeldung/anlegen', { event: ev, first_name: 'Carl', email: ' Carl@Example.invalid ', notify: 'on' })).toContain('ok=seated')
+  await expect(act('/anmeldung/anlegen', { event: ev, first_name: 'Carl', email: 'carl@example.invalid' })).rejects.toThrow('schon angemeldet')
+  await expect(act('/anmeldung/anlegen', { event: ev, first_name: '', email: 'nobody' })).rejects.toThrow('markierten Angaben')
   expect(event().seats_taken).toBe(3)
   expect(sent.at(-1)).toMatchObject({ to: 'carl@example.invalid', subject: 'Anmeldebestätigung: Männerkreis' })
 
   const bert = registrationOf('Bert')
 
-  await act('registration.cancel', { id: bert.id })
-  await act('registration.note', { id: bert.id, note: 'ruft noch an' })
+  await act('/anmeldung/absagen', { id: bert.id })
+  await act('/anmeldung/notiz', { id: bert.id, note: 'ruft noch an' })
   expect(listRegistrations(ev).find((r) => r.id === bert.id)).toMatchObject({ status: 'cancelled', note: 'ruft noch an' })
 
   sent = []
-  expect(await act('message.send', { event: ev, subject: 'Anderer Raum', body: 'Wir sind heute im ersten Stock.\n\n- Klingel links' })).toContain('ok=sent-2')
+  expect(await act('/termin/nachricht', { event: ev, subject: 'Anderer Raum', body: 'Wir sind heute im ersten Stock.\n\n- Klingel links' })).toContain(
+    'ok=sent-2',
+  )
   expect(sent.map((m) => m.to).toSorted()).toEqual(['anton@example.invalid', 'carl@example.invalid'])
   expect(sent[0].html).toContain('<li style="margin:0 0 6px;">Klingel links</li>')
   expect(sent[0].html).toContain('/anmeldung/absagen?token=')
   expect(db().select().from(eventMessages).orderBy(desc(eventMessages.sent_at)).all()).toMatchObject([{ subject: 'Anderer Raum', recipients: 2, failed: 0 }])
 
-  await act('registration.restore', { id: bert.id })
+  await act('/anmeldung/wiederherstellen', { id: bert.id })
   expect(listRegistrations(ev).find((r) => r.id === bert.id)).toMatchObject({ status: 'registered', cancelled_at: null })
-  await act('event.unpublish', { id: ev })
+  await act('/termin/zurueckziehen', { id: ev })
   expect(event().is_published).toBe(false)
-  await act('registration.remove', { id: bert.id })
+  await act('/anmeldung/loeschen', { id: bert.id })
   expect(people()).toEqual(['Anton', 'Carl'])
 })
 
@@ -193,7 +183,7 @@ test('reminders go out once, in the window, to seats that are not cancelled', as
 
   await signUp('Anton', soon)
   await signUp('Bert', soon)
-  await act('registration.cancel', { id: registrationOf('Bert', soon).id })
+  await act('/anmeldung/absagen', { id: registrationOf('Bert', soon).id })
   sent = []
 
   // 19:00 in Berlin the evening before: "morgen".
@@ -209,7 +199,7 @@ test('reminders go out once, in the window, to seats that are not cancelled', as
 test('registrations of an evening past the retention are deleted, and people with them', async () => {
   const old = await newEvening('2026-09-01')
   const seat = (eventId: string, first: string) =>
-    act('registration.add', { event: eventId, first_name: first, last_name: 'Teil', email: `${first.toLowerCase()}@example.invalid`, phone: '0170' })
+    act('/anmeldung/anlegen', { event: eventId, first_name: first, last_name: 'Teil', email: `${first.toLowerCase()}@example.invalid`, phone: '0170' })
 
   await seat(old, 'Alt')
   await seat(old, 'Treu')
@@ -221,7 +211,7 @@ test('registrations of an evening past the retention are deleted, and people wit
   expect(people()).toEqual(['Treu'])
   expect(findEvent(old)).not.toBeNull()
 
-  await act('event.remove', { id: ev })
+  await act('/termin/loeschen', { id: ev })
   expect(people()).toHaveLength(0)
 })
 
@@ -268,12 +258,12 @@ test('a new evening is suggested from the latest one, on its weekday, as a draft
   // The latest evening is Thursday 2099-01-01: the suggestion is the Thursday two weeks on.
   expect(suggestEvent(null, '2098-12-01')).toMatchObject({ event_date: '2099-01-15', start_time: '19:00', location: 'Gemeindehaus', is_published: '' })
 
-  await act('event.remove', { id: ev })
+  await act('/termin/loeschen', { id: ev })
   const past = findEvent(await newEvening('2026-11-12'))!
 
   // Never in the past: counted from today when the latest evening is over.
   expect(suggestEvent(past, '2026-12-05').event_date).toBe('2026-12-17')
-  await act('event.remove', { id: past.id })
+  await act('/termin/loeschen', { id: past.id })
   expect(suggestEvent(null)).toMatchObject({ title: 'Männerkreis', event_date: '' })
 })
 

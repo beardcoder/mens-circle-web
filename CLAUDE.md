@@ -3,7 +3,7 @@
 Website and back office for the Männerkreis. One [Hono](https://hono.dev) app on Bun:
 every area a Hono app of its own, mounted with `app.route`; views in Hono's JSX rendered
 on the server (`c.render`), Tailwind CSS v4 built by Vite, SQLite through drizzle-orm,
-every write a POST route with Hono's `defineHandler` sent by fetch, the back office
+every write a POST route with Hono's validator middleware, sent by fetch, the back office
 behind Hono's basic auth, newsletter and mail delivery in an external listmonk. Stay
 with Hono's own middleware and helpers; do not build around them. Production runs one
 executable compiled to machine code (`bun compile`). Code, comments and docs are
@@ -44,12 +44,12 @@ src/app.tsx             the Hono app: middleware (context, secureHeaders, csrf, 
 src/security.ts         the CSP directives and the CSRF check (hono/csrf)
 src/routes/             one Hono app per page or file, routes relative to its mount:
                         `.get('/:slug', (c) => c.render(<>…</>, props))` reads (drizzle) and renders;
-                        api.ts: the visitors' writes (URL → handler); not-found.tsx
+                        api.ts: the visitors' writes (URL, rate limit, validator, write); not-found.tsx
 src/routes/admin/       the back office app (index.tsx: rate limit, basicAuth, AdminLayout), its
                         pages, and api.ts: the host's writes
-src/actions/            every write's handler: one file per type with its Zod schemas and the
-                        drizzle writes; guards.ts: write(schema) (defineHandler), limit(), refuse(),
-                        answerWrite (onError), done()
+src/actions/            the writes: one file per type with its forms' Zod schemas and plain functions
+                        (validated input → answer) doing the drizzle writes; guards.ts: form(schema)
+                        (hono/validator), limit(), refuse(), answerWrite (onError), done()
 src/server/             db (client, schema, queries: the reads several routes share), auth (the
                         password), back-office (?ok notes), cache-storage (the page cache's store),
                         cancel-link, config, flyer, mailer + mail/, ratelimit (clientIp), scheduler
@@ -121,17 +121,19 @@ never `getUTC*`. Slugs are set once on creation. Event descriptions are plain te
 (`lib/text.ts`).
 
 **Writes.** Every write is a POST route at a URL of its own: the visitors' under `/api/…`
-(`routes/api.ts`), the host's under `/admin/api/…` (`routes/admin/api.ts`); the tables
-map a URL to its handler in `src/actions`. A handler is `write(schema)(…middleware,
-(c, { form }) => …)` (`actions/guards.ts`, Hono's `defineHandler` with the Zod schema on
-the posted form): validation only in the schema, then the write in the handler, which
-returns its answer as a value. The form arrives as text: an empty field is `''`, an
-unticked box is missing (`checkbox`, `z.coerce.number`, shared rules in `lib/fields.ts`).
-Every answer is JSON, never stored: `{ to }` where the browser goes next, `{ message }`,
+(`routes/api.ts`), the host's under `/admin/api/…` (`routes/admin/api.ts`). Each route
+in these tables is its middleware and an inline handler:
+`.post('/anmeldung', limit(…), form(signUpFields), async (c) => c.json(await registration.register(c.req.valid('form'))))`.
+`form(schema)` (`actions/guards.ts`) is Hono's validator middleware (`hono/validator`)
+with the Zod schema on the posted form: validation only there; the write is a plain
+function in `src/actions` that takes the validated input and returns the answer. The
+form arrives as text: an empty field is `''`, an unticked box is missing (`checkbox`,
+`z.coerce.number`, shared rules in `lib/fields.ts`; a form that only names its row is
+`ref`). Every answer is JSON, never stored: `{ to }` where the browser goes next, `{ message }`,
 or `{ error, fields }` (the first message per field) with the refusal's status. A refusal
-is `throw refuse(status, message)` or `gone(what)`; `answerWrite` (the write routes'
-`onError`) answers it, a refused form, and any other error as a plain German sentence,
-never the error itself. A host write answers `done(page, ok)` (`{ to: '<page>?ok=<code>' }`;
+is `throw refuse(status, message)` or `gone(what)`; `answerWrite` (the URL tables'
+`onError`) answers it, and any other error as a plain German sentence, never the error
+itself; a refused form is answered 400 by `form()`. A host write answers `done(page, ok)` (`{ to: '<page>?ok=<code>' }`;
 the page reads the note with `backOfficeNote(c)` from `server/back-office.ts`,
 `AdminLayout` shows it). A visitor write has `limit(key, max)` (hono-rate-limiter per
 address and hour, only accepted writes count; the address from `CF-Connecting-IP` with

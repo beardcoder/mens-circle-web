@@ -18,11 +18,11 @@ import { adminNotification, registrationConfirmation } from '@server/mail'
 import { deliver } from '@server/mailer'
 
 import { eveningPage, eventOf } from './events'
-import { byId, done, gone, limit, ref, refuse, write } from './guards'
+import { done, gone, ref, refuse } from './guards'
 import { personFields, toPerson } from './participants'
 
 /** The public sign-up for an evening. */
-const signUpFields = z.object({
+export const signUpFields = z.object({
   event_id: required(100, 'Bitte wähle einen Termin aus.'),
   first_name: required(100, 'Bitte gib deinen Vornamen an.'),
   last_name: required(100, 'Bitte gib deinen Nachnamen an.'),
@@ -32,7 +32,14 @@ const signUpFields = z.object({
   website,
 })
 
-const cancelFields = z.object({ token: z.string().optional() })
+/** The button on the cancel page: the signed token from the mail. */
+export const cancelFields = z.object({ token: z.string().optional() })
+
+/** Someone the host seats by hand on an evening; `notify` sends the confirmation. */
+export const seatFields = personFields.extend({ event: id, notify: checkbox })
+
+/** The host's private note on a registration. */
+export const noteFields = ref.extend({ note: text(1000) })
 
 type Seat = { ok: true; registration: RegistrationRecord; seatsTaken: number } | { ok: false; reason: 'duplicate' | 'full' }
 
@@ -115,14 +122,15 @@ const registrationOf = (registrationId: string): RegistrationRecord => {
 }
 
 /** A host action on one registration that only names it; back to its evening with the note `ok`. */
-const onRegistration = (change: (registrationId: string) => void, ok: string) =>
-  byId((registrationId) => {
+const onRegistration =
+  (change: (registrationId: string) => void, ok: string) =>
+  (registrationId: string): { to: string } => {
     const { event_id } = registrationOf(registrationId)
 
     change(registrationId)
 
-    return { to: eveningPage(event_id), ok }
-  })
+    return done(eveningPage(event_id), ok)
+  }
 
 /** Frees the seat; the row stays (cancelled). */
 const cancelSeat = (registrationId: string): void => {
@@ -133,7 +141,7 @@ export const registration = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
 
   /** The sign-up on an evening's page: a published, upcoming evening with a free seat, one seat per address. */
-  register: write(signUpFields)(limit('event-register', 5), async (_c, { form: input }) => {
+  async register(input: z.output<typeof signUpFields>) {
     if (input.website?.trim()) return { message: confirmationMessage(input.first_name) }
 
     const event = findEvent(input.event_id)
@@ -153,15 +161,14 @@ export const registration = {
     await deliver(adminNotification(event, personOf(seat.registration), seat.seatsTaken))
 
     return { message: confirmationMessage(seat.registration.first_name) }
-  }),
+  },
 
   /**
    * The button on `/anmeldung/absagen`: the signed token from the mail frees the seat
    * once. Back to the same page, which then says what came of it (`&abgesagt` after
    * this cancel, else what the link shows now).
    */
-  cancelByLink: write(cancelFields)(limit('cancel', 10), async (_c, { form }) => {
-    const { token } = form
+  async cancelByLink({ token }: z.output<typeof cancelFields>) {
     const registrationId = await readCancelToken(token)
     const found = registrationId ? findRegistration(registrationId) : null
     const page = `/anmeldung/absagen?token=${encodeURIComponent(token ?? '')}`
@@ -171,13 +178,12 @@ export const registration = {
     cancelSeat(found.id)
 
     return { to: `${page}&abgesagt` }
-  }),
+  },
 
   /* ── The host ────────────────────────────────────────────────────────────── */
 
   /** Seats someone by hand, also on a full evening; `notify` sends the confirmation as for a sign-up. */
-  add: write(personFields.extend({ event: id, notify: checkbox }))(async (_c, { form }) => {
-    const { event: eventId, notify, ...fields } = form
+  async add({ event: eventId, notify, ...fields }: z.output<typeof seatFields>) {
     const evening = eventOf(eventId)
     const seat = takeSeat(evening, toPerson(fields), true)
 
@@ -186,7 +192,7 @@ export const registration = {
     if (notify) await sendConfirmation(evening, seat.registration)
 
     return done(eveningPage(eventId), 'seated')
-  }),
+  },
 
   cancel: onRegistration(cancelSeat, 'cancelled'),
 
@@ -200,25 +206,24 @@ export const registration = {
   }, 'restored'),
 
   /** The host's private note on a registration. */
-  note: write(ref.extend({ note: text(1000) }))((_c, { form }) => {
-    const { id: registrationId, note } = form
+  note({ id: registrationId, note }: z.output<typeof noteFields>) {
     const { event_id } = registrationOf(registrationId)
 
     db().update(registrations).set({ note }).where(eq(registrations.id, registrationId)).run()
 
     return done(eveningPage(event_id), 'saved')
-  }),
+  },
 
   /** Sends the confirmation again (and stamps it). */
-  resend: byId(async (registrationId) => {
+  async resend(registrationId: string) {
     const found = registrationOf(registrationId)
 
     if (!(await sendConfirmation(eventOf(found.event_id), found))) {
       throw refuse(502, 'Die E-Mail konnte nicht gesendet werden. Sieh im Protokoll des Servers nach.')
     }
 
-    return { to: eveningPage(found.event_id), ok: 'resent' }
-  }),
+    return done(eveningPage(found.event_id), 'resent')
+  },
 
   /** Gone for good, without a word to them (cancelling is enough to free the seat); a person on no other list goes with it. */
   remove: onRegistration((registrationId) => {

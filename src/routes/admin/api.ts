@@ -1,37 +1,38 @@
 /**
  * The host's writes under /admin/api (behind the back office's basic auth): each a form
- * sent by fetch (lib/form.ts) that names its row (`id`) in the body and is answered
- * with the next page and its note (`{ to }`). The handlers live in src/actions.
+ * sent by fetch (lib/form.ts), read by Hono's validator (the schemas beside the writes
+ * in src/actions; `ref` for a form that only names its row), and answered with the
+ * next page and its note (`{ to }`). A refusal or a failure is answered by `answerWrite`.
  */
 import { Hono } from 'hono'
 
 import type { AppEnv } from '@lib/page'
 
-import { event } from '../../actions/events'
-import { answerWrite } from '../../actions/guards'
-import { message } from '../../actions/messages'
-import { participant } from '../../actions/participants'
-import { registration } from '../../actions/registrations'
-import { testimonial } from '../../actions/testimonials'
+import { event, eventChange, eventFields } from '../../actions/events'
+import { answerWrite, form, ref } from '../../actions/guards'
+import { message, messageFields } from '../../actions/messages'
+import { participant, personChange } from '../../actions/participants'
+import { noteFields, registration, seatFields } from '../../actions/registrations'
+import { testimonial, voiceChange, voiceFields } from '../../actions/testimonials'
 
 export default new Hono<AppEnv>()
-  .post('/termin/anlegen', event.create)
-  .post('/termin/speichern', event.update)
-  .post('/termin/veroeffentlichen', event.publish)
-  .post('/termin/zurueckziehen', event.unpublish)
-  .post('/termin/loeschen', event.remove)
-  .post('/termin/nachricht', message.send)
-  .post('/anmeldung/anlegen', registration.add)
-  .post('/anmeldung/absagen', registration.cancel)
-  .post('/anmeldung/wiederherstellen', registration.restore)
-  .post('/anmeldung/notiz', registration.note)
-  .post('/anmeldung/bestaetigung', registration.resend)
-  .post('/anmeldung/loeschen', registration.remove)
-  .post('/teilnehmer/speichern', participant.update)
-  .post('/teilnehmer/loeschen', participant.remove)
-  .post('/stimme/anlegen', testimonial.create)
-  .post('/stimme/speichern', testimonial.update)
-  .post('/stimme/veroeffentlichen', testimonial.publish)
-  .post('/stimme/zurueckziehen', testimonial.unpublish)
-  .post('/stimme/loeschen', testimonial.remove)
+  .post('/termin/anlegen', form(eventFields), (c) => c.json(event.create(c.req.valid('form'))))
+  .post('/termin/speichern', form(eventChange), (c) => c.json(event.update(c.req.valid('form'))))
+  .post('/termin/veroeffentlichen', form(ref), (c) => c.json(event.publish(c.req.valid('form').id)))
+  .post('/termin/zurueckziehen', form(ref), (c) => c.json(event.unpublish(c.req.valid('form').id)))
+  .post('/termin/loeschen', form(ref), (c) => c.json(event.remove(c.req.valid('form').id)))
+  .post('/termin/nachricht', form(messageFields), async (c) => c.json(await message.send(c.req.valid('form'))))
+  .post('/anmeldung/anlegen', form(seatFields), async (c) => c.json(await registration.add(c.req.valid('form'))))
+  .post('/anmeldung/absagen', form(ref), (c) => c.json(registration.cancel(c.req.valid('form').id)))
+  .post('/anmeldung/wiederherstellen', form(ref), (c) => c.json(registration.restore(c.req.valid('form').id)))
+  .post('/anmeldung/notiz', form(noteFields), (c) => c.json(registration.note(c.req.valid('form'))))
+  .post('/anmeldung/bestaetigung', form(ref), async (c) => c.json(await registration.resend(c.req.valid('form').id)))
+  .post('/anmeldung/loeschen', form(ref), (c) => c.json(registration.remove(c.req.valid('form').id)))
+  .post('/teilnehmer/speichern', form(personChange), (c) => c.json(participant.update(c.req.valid('form'))))
+  .post('/teilnehmer/loeschen', form(ref), (c) => c.json(participant.remove(c.req.valid('form').id)))
+  .post('/stimme/anlegen', form(voiceFields), (c) => c.json(testimonial.create(c.req.valid('form'))))
+  .post('/stimme/speichern', form(voiceChange), (c) => c.json(testimonial.update(c.req.valid('form'))))
+  .post('/stimme/veroeffentlichen', form(ref), (c) => c.json(testimonial.publish(c.req.valid('form').id)))
+  .post('/stimme/zurueckziehen', form(ref), (c) => c.json(testimonial.unpublish(c.req.valid('form').id)))
+  .post('/stimme/loeschen', form(ref), (c) => c.json(testimonial.remove(c.req.valid('form').id)))
   .onError(answerWrite)

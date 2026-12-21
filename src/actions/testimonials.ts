@@ -6,9 +6,10 @@ import { id, privacy, required, text, website } from '@lib/fields'
 import { db } from '@server/db/client'
 import { nowIso, testimonials } from '@server/db/schema'
 
-import { byId, done, limit, write } from './guards'
+import { done } from './guards'
 
-const submissionFields = z.object({
+/** A visitor's voice, from `/teile-deine-erfahrung`. */
+export const submissionFields = z.object({
   quote: required(1000, 'Bitte schreib ein paar Sätze über deinen Abend.')
     .min(10, { error: 'Dein Text braucht mindestens 10 Zeichen.' })
     .max(1000, { error: 'Bitte kürze deinen Text auf maximal 1000 Zeichen.' }),
@@ -18,11 +19,15 @@ const submissionFields = z.object({
   website,
 })
 
-const voiceFields = z.object({
+/** A voice the host types in. */
+export const voiceFields = z.object({
   quote: required(1000, 'Der Text braucht ein paar Sätze.').min(10, { error: 'Der Text braucht mindestens 10 Zeichen.' }),
   name: text(100),
   role: text(100),
 })
+
+/** A voice the host corrects: the fields and the row. */
+export const voiceChange = voiceFields.extend({ id })
 
 const SUBMITTED = 'Danke, dein Text ist angekommen. Ich lese ihn, bevor er auf der Website erscheint.'
 
@@ -45,40 +50,39 @@ const setPublished = (voiceId: string, published: boolean): void => {
 const VOICES = '/admin/stimmen'
 
 /** A host action on one voice that only names it; back to the voices with the note `ok`. */
-const onVoice = (change: (voiceId: string) => void, ok: string) =>
-  byId((voiceId) => {
+const onVoice =
+  (change: (voiceId: string) => void, ok: string) =>
+  (voiceId: string): { to: string } => {
     change(voiceId)
 
-    return { to: VOICES, ok }
-  })
+    return done(VOICES, ok)
+  }
 
 export const testimonial = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
 
   /** Stored unpublished: the voice appears once the host publishes it. */
-  submit: write(submissionFields)(limit('testimonial', 3), (_c, { form: input }) => {
+  submit(input: z.output<typeof submissionFields>) {
     if (input.website?.trim()) return { message: SUBMITTED }
 
     insert({ quote: input.quote, name: input.author_name, role: input.role }, false)
 
     return { message: SUBMITTED }
-  }),
+  },
 
   /* ── The host ────────────────────────────────────────────────────────────── */
 
-  create: write(voiceFields)((_c, { form }) => {
-    insert(form, true)
+  create(voice: z.output<typeof voiceFields>) {
+    insert(voice, true)
 
     return done(VOICES, 'saved')
-  }),
+  },
 
-  update: write(voiceFields.extend({ id }))((_c, { form }) => {
-    const { id: voiceId, ...voice } = form
-
+  update({ id: voiceId, ...voice }: z.output<typeof voiceChange>) {
     db().update(testimonials).set({ quote: voice.quote, author_name: voice.name, role: voice.role }).where(eq(testimonials.id, voiceId)).run()
 
     return done(VOICES, 'saved')
-  }),
+  },
 
   publish: onVoice((voiceId) => setPublished(voiceId, true), 'published-voice'),
 

@@ -14,9 +14,9 @@ import { eventMessage } from '@server/mail'
 import { deliver } from '@server/mailer'
 
 import { eveningPage, eventOf } from './events'
-import { done, refuse, write } from './guards'
+import { done, refuse } from './guards'
 
-const messageFields = z.object({
+export const messageFields = z.object({
   event: id,
   subject: required(150, 'Die Nachricht braucht einen Betreff.'),
   body: required(5000, 'Die Nachricht braucht einen Text.'),
@@ -24,8 +24,7 @@ const messageFields = z.object({
 
 export const message = {
   /** To everyone who holds a seat, each with their own cancel link. */
-  send: write(messageFields)(async (_c, { form }) => {
-    const { event: eventId, subject, body } = form
+  async send({ event: eventId, subject, body }: z.output<typeof messageFields>) {
     const evening = eventOf(eventId)
     let sent = 0
     let failed = 0
@@ -44,5 +43,5 @@ export const message = {
     if (failed > 0) throw refuse(502, `${failed} von ${sent + failed} E-Mails konnten nicht gesendet werden.`)
 
     return done(eveningPage(eventId), `sent-${sent}`)
-  }),
+  },
 }

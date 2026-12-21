@@ -7,7 +7,7 @@ import type { Person } from '@lib/registration'
 import { db } from '@server/db/client'
 import { participants } from '@server/db/schema'
 
-import { byId, done, gone, refuse, write } from './guards'
+import { done, gone, refuse } from './guards'
 
 /** A person as the host types them in: seated by hand (`registration.add`) or corrected (`participant.update`). */
 export const personFields = z.object({
@@ -21,6 +21,9 @@ export const personFields = z.object({
   phone: text(50),
 })
 
+/** A person the host corrects: the fields and the row. */
+export const personChange = personFields.extend({ id })
+
 export const toPerson = (fields: z.output<typeof personFields>): Person => ({
   firstName: fields.first_name,
   lastName: fields.last_name,
@@ -30,8 +33,7 @@ export const toPerson = (fields: z.output<typeof personFields>): Person => ({
 
 export const participant = {
   /** The host corrects a person's details; refused when the address belongs to someone else. */
-  update: write(personFields.extend({ id }))((_c, { form }) => {
-    const { id: personId, ...fields } = form
+  update({ id: personId, ...fields }: z.output<typeof personChange>) {
     const person = toPerson(fields)
 
     if (!db().select({ id: participants.id }).from(participants).where(eq(participants.id, personId)).get()) throw gone('Diese Person')
@@ -51,12 +53,12 @@ export const participant = {
       .run()
 
     return done(`/admin/teilnehmer/${personId}`, 'saved')
-  }),
+  },
 
   /** Every detail and every registration of the person (the foreign key cascades), also for coming evenings; nobody is told. */
-  remove: byId((personId) => {
+  remove(personId: string) {
     db().delete(participants).where(eq(participants.id, personId)).run()
 
-    return { to: '/admin/teilnehmer', ok: 'deleted' }
-  }),
+    return done('/admin/teilnehmer', 'deleted')
+  },
 }

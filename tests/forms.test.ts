@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { answerWrite, write } from '../src/actions/guards'
+import { answerWrite, form } from '../src/actions/guards'
 import { checkbox, privacy, text } from '../src/lib/fields'
 
 const schema = z.object({
@@ -13,12 +13,7 @@ const schema = z.object({
   kind: z.string().default('abend'),
 })
 
-const app = new Hono()
-  .post(
-    '/',
-    write(schema)((_c, { form }) => form),
-  )
-  .onError(answerWrite)
+const app = new Hono().post('/', form(schema), (c) => c.json(c.req.valid('form'))).onError(answerWrite)
 
 /** A form as lib/form.ts sends it: FormData, multipart. */
 async function post(fields: Record<string, string>): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -48,12 +43,7 @@ test('a refused form names the first message per field', async () => {
 })
 
 test('the consent box counts only when ticked', async () => {
-  const consent = new Hono()
-    .post(
-      '/',
-      write(z.object({ privacy }))((_c, { form }) => form),
-    )
-    .onError(answerWrite)
+  const consent = new Hono().post('/', form(z.object({ privacy })), (c) => c.json(c.req.valid('form'))).onError(answerWrite)
   const send = async (fields: Record<string, string>) =>
     (await consent.request('/', { method: 'POST', body: new URLSearchParams(fields) })).json() as Promise<Record<string, unknown>>
   const refused = { error: 'Bitte prüfe die markierten Angaben.', fields: { privacy: 'Bitte setze das Häkchen bei der Datenschutzerklärung.' } }
