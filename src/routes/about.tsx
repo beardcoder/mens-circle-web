@@ -3,13 +3,13 @@ import { Hono } from 'hono'
 
 import { breadcrumbSchema } from '@lib/event-seo'
 import { assetUrl } from '@lib/assets'
-import { canonicalUrl } from '@lib/canonical'
 import type { AppEnv } from '@lib/page'
 
 import Container from '@components/shared/Container'
 import Cta from '@components/site/blocks/Cta'
 import Faq from '@components/site/blocks/Faq'
 import PageIntro from '@components/site/PageIntro'
+import { canonicalUrl } from '@components/site/SeoHead'
 import AccordionItem from '@components/site/ui/AccordionItem'
 import Prose from '@components/site/ui/Prose'
 

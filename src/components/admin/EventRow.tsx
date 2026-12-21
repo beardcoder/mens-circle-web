@@ -2,7 +2,7 @@ import type { EventRecord } from '@lib/event'
 import { formatDateLong, formatTimeRange } from '@lib/time'
 import { rowDisc } from '@lib/ui'
 
-import { Arrow } from '../../icons'
+import Icon from '@components/shared/Icon'
 
 /** One evening in the back office's lists: a whole row as the link to its page. */
 interface Props {
@@ -28,7 +28,7 @@ export default function EventRow({ event }: Props) {
           </span>
         </span>
         <span aria-hidden="true" class={rowDisc}>
-          <Arrow class="size-4" />
+          <Icon name="arrow" class="size-4" />
         </span>
       </a>
     </li>

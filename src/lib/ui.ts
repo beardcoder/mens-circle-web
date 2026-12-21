@@ -54,13 +54,13 @@ export const control = (size: ControlSize = 'md', shape: 'pill' | 'multiline' = 
 export const fieldLabel = 'mb-1.5 block text-md font-bold text-fg'
 export const fieldHint = 'mt-1.5 block text-sm text-fg-muted'
 
-/** Written by lib/form.ts; `hidden` until the action rejects the field. Colour is
+/** A field's error line (`FieldError`, components/shared/Form.tsx); `hidden` until the handler refuses the field. Colour is
  *  never the only signal: the message carries a mark of its own. It arrives: 4px up
  *  and in, 200ms (`@starting-style`), so an answer does not pop into the form. */
 export const fieldError =
   'mt-2 flex items-start gap-2 text-base font-bold text-danger transition-[opacity,translate,display] transition-discrete duration-200 ease-out starting:translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0 before:mt-px before:grid before:size-4.5 before:shrink-0 before:place-items-center before:bg-danger before:text-[0.6875rem] before:leading-none before:font-bold before:text-surface before:content-["!"]'
 
-/** A form's own answer under its button, written by lib/form.ts: what actually happened, in words, with a mark. */
+/** A form's own answer under its button (`FormStatus`, components/shared/Form.tsx): what actually happened, in words, with a mark. */
 export const formStatus =
   'flex items-start gap-2 text-base font-medium transition-[opacity,translate,display] transition-discrete duration-200 ease-out starting:translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0 before:mt-0.5 before:grid before:size-5 before:shrink-0 before:place-items-center before:text-xs before:leading-none before:font-bold before:text-surface data-[tone=error]:text-danger data-[tone=error]:before:bg-danger data-[tone=error]:before:content-["!"] data-[tone=success]:text-fg data-[tone=success]:before:bg-fg data-[tone=success]:before:content-["✓"]'
 

@@ -3,7 +3,7 @@ import { asc, desc } from 'drizzle-orm'
 
 import { eventFields, eventFormValues, toEventInput } from '../src/actions/events'
 import { phoneLinks } from '../src/lib/format'
-import { textToHtml } from '../src/lib/text'
+import { textBlocks } from '../src/lib/text'
 import adminApi from '../src/routes/admin/api'
 import api from '../src/routes/api'
 import { suggestEvent } from '../src/routes/admin/event-new'
@@ -267,11 +267,12 @@ test('a new evening is suggested from the latest one, on its weekday, as a draft
   expect(suggestEvent(null)).toMatchObject({ title: 'Männerkreis', event_date: '' })
 })
 
-test('plain text becomes paragraphs and lists, escaped', () => {
-  expect(textToHtml('Ein <b>Abend</b>.\nZweite Zeile.\n\n- Ankommen\n- Runde\n\n')).toBe(
-    '<p>Ein &lt;b&gt;Abend&lt;/b&gt;.<br>Zweite Zeile.</p><ul><li>Ankommen</li><li>Runde</li></ul>',
-  )
-  expect(textToHtml('')).toBe('')
+test('plain text becomes paragraphs and lists', () => {
+  expect(textBlocks('Ein <b>Abend</b>.\nZweite Zeile.\n\n- Ankommen\n- Runde\n\n')).toEqual([
+    { list: false, lines: ['Ein <b>Abend</b>.', 'Zweite Zeile.'] },
+    { list: true, lines: ['Ankommen', 'Runde'] },
+  ])
+  expect(textBlocks('')).toEqual([])
 })
 
 test('phone numbers become call and WhatsApp links', () => {

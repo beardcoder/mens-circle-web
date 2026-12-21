@@ -1,12 +1,13 @@
 import type { Child, PropsWithChildren } from 'hono/jsx'
-import { splitText } from '@lib/words'
 
 import Container from '@components/shared/Container'
 
 /**
  * The opening of a sub-page, on the stone above a thick rule: label, title, lead
  * and any actions (children). A long word in the title hyphenates rather than
- * overflows. It arrives once on load (global.css, "The opening").
+ * overflows. It arrives once on load (global.css, "The opening"): the title word by
+ * word, each word a box with its index, so its lines break the same everywhere. It
+ * splits on ordinary white space only, so a no-break space keeps a dash bound to its word.
  */
 interface Props extends PropsWithChildren {
   eyebrow?: string
@@ -17,7 +18,7 @@ interface Props extends PropsWithChildren {
 }
 
 export default function PageIntro({ eyebrow, title, id, titleId, lead, children }: Props) {
-  const words = splitText(title)
+  const words = title.trim().split(/[ \t\n\r]+/)
 
   return (
     <section
@@ -33,7 +34,14 @@ export default function PageIntro({ eyebrow, title, id, titleId, lead, children 
           </p>
         )}
         <h1 id={titleId} data-enter="words" class="max-w-[14ch] text-page wrap-anywhere hyphens-auto">
-          {words.html}
+          {words.map((word, i) => (
+            <>
+              {i > 0 && ' '}
+              <span data-word class="inline-block" style={`--i: ${i}`}>
+                {word}
+              </span>
+            </>
+          ))}
         </h1>
         {lead !== undefined && (
           <div data-enter style="--enter-delay: 0.08s" class="mt-8 max-w-[52ch] text-lg">

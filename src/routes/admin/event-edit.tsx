@@ -7,6 +7,7 @@ import { button, cx } from '@lib/ui'
 import { backOfficeNote } from '@server/back-office'
 import { findEvent } from '@server/db/queries'
 
+import Action from '@components/admin/Action'
 import EventForm from '@components/admin/EventForm'
 
 import { eventFormValues } from '../../actions/events'
@@ -25,16 +26,19 @@ export default new Hono<AppEnv>().get('/:id/bearbeiten', (c) => {
 
       <details class="mt-group max-w-form border-t-2 border-line-bold pt-4">
         <summary class="min-h-11 text-base font-bold text-danger">Termin löschen …</summary>
-        <form method="post" action="/admin/api/termin/loeschen" data-form="event-remove" class="mt-3 grid gap-4">
-          <input type="hidden" name="id" value={event.id} />
+        <div class="mt-3 grid gap-4">
           <p class="text-md text-fg-soft">
             Der Termin verschwindet mit {event.seats_taken === 1 ? 'seiner einen Anmeldung' : `seinen ${event.seats_taken} Anmeldungen`} und allen Nachrichten.
             Das lässt sich nicht zurückholen. Niemand wird benachrichtigt.
           </p>
-          <button type="submit" class={cx(button({ variant: 'secondary', size: 'sm' }), 'sm:w-fit')}>
-            Endgültig löschen
-          </button>
-        </form>
+          <Action
+            action="/admin/api/termin/loeschen"
+            name="event-remove"
+            record={event.id}
+            label="Endgültig löschen"
+            look={cx(button({ variant: 'secondary', size: 'sm' }), 'sm:w-fit')}
+          />
+        </div>
       </details>
     </>,
     {

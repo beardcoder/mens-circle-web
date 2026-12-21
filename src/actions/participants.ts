@@ -2,7 +2,7 @@
 import { and, eq, ne } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { id, required, text } from '@lib/fields'
+import { id, required, text } from './fields'
 import type { Person } from '@lib/registration'
 import { db } from '@server/db/client'
 import { participants } from '@server/db/schema'

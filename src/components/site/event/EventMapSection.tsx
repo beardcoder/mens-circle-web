@@ -2,6 +2,7 @@ import type { EventDTO } from '@lib/event'
 import { fullAddress } from '@lib/format'
 import { cx, link } from '@lib/ui'
 
+import EventMap from '@components/site/event/EventMap'
 import Button from '@components/site/ui/Button'
 import Section from '@components/site/ui/Section'
 
@@ -11,10 +12,8 @@ interface Props {
 }
 
 /**
- * Anfahrt: the address, the BayernAtlas web component (`<bayern-atlas>`, an iframe of
- * the Bavarian survey's map, which carries its own attribution) whose script loads
- * only when the map is about to scroll into view (`EventMapSection.client.ts`), and
- * the route links, which work even when the map cannot draw itself.
+ * Anfahrt: the address, the map (EventMap, a client component) and the route links,
+ * which work even when the map cannot draw itself.
  */
 export default function EventMapSection({ event }: Props) {
   const lat = event.latitude
@@ -55,30 +54,7 @@ export default function EventMapSection({ event }: Props) {
         <div class="min-w-0 lg:col-span-7 lg:row-start-1">
           {/* A fixed frame so the map can never push the page around as it loads. */}
           <div class="aspect-4/3 overflow-clip border-2 border-line-bold has-data-[state=failed]:aspect-auto sm:aspect-video">
-            <div
-              data-map
-              data-state="idle"
-              data-lat={lat}
-              data-lng={lng}
-              data-title={event.location}
-              role="region"
-              aria-label="Karte zum Veranstaltungsort"
-              class="group/map relative isolate block h-full overflow-hidden bg-ground-alt contain-[paint]"
-            >
-              <div class="relative size-full min-h-70 bg-ground-alt before:pointer-events-none before:absolute before:inset-0 before:z-1 before:animate-skeleton before:bg-line before:transition-opacity before:duration-200 before:ease-out group-data-[state=failed]/map:hidden group-data-[state=ready]/map:before:animate-none group-data-[state=ready]/map:before:opacity-0">
-                <bayern-atlas
-                  data-map-canvas
-                  c={`${lng},${lat}`}
-                  z="16"
-                  ec_map_activation="true"
-                  ec_link_to_app="true"
-                  class="absolute inset-0 block size-full"
-                ></bayern-atlas>
-              </div>
-              <p data-map-fallback hidden class="p-card text-sm text-balance text-fg-muted">
-                Die Karte lädt gerade nicht. Nutze die Adresse oder einen der Links zur Anfahrt.
-              </p>
-            </div>
+            <EventMap lat={lat} lng={lng} title={event.location} />
           </div>
 
           <p class="mt-3 text-sm text-fg-muted">

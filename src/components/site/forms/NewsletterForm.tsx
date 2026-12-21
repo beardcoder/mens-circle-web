@@ -1,14 +1,14 @@
-import { control, cx, fieldError, fieldLabel } from '@lib/ui'
-
-import FormStatus from '@components/site/forms/FormStatus'
-import Honeypot from '@components/site/forms/Honeypot'
-import Button from '@components/site/ui/Button'
-
 /**
- * One address into the listmonk list. lib/form.ts sends it by fetch to its POST handler
- * (`/api/newsletter`) and shows the answer in place: the message under the button, or
- * what is wrong with the address under the field.
+ * One address into the listmonk list, a client component sent by fetch to its POST
+ * handler (`/api/newsletter`): the message under the button, or what is wrong with the
+ * address under the field.
  */
+import { button, control, cx, fieldLabel } from '@lib/ui'
+
+import Form, { FieldError, FormStatus, Submit } from '@components/shared/Form'
+import { island } from '@components/shared/island'
+import Honeypot from '@components/site/forms/Honeypot'
+
 interface Props {
   /** Analytics context sent with the Umami events. */
   context?: Record<string, string>
@@ -17,17 +17,9 @@ interface Props {
   class?: string
 }
 
-export default function NewsletterForm({ context = {}, id = 'newsletter-form', class: className }: Props) {
+function NewsletterForm({ context = {}, id = 'newsletter-form', class: className }: Props) {
   return (
-    <form
-      id={id}
-      method="post"
-      action="/api/newsletter"
-      data-form="newsletter"
-      data-track="newsletter"
-      data-track-context={JSON.stringify(context)}
-      class={cx('@container grid max-w-xl gap-4', className)}
-    >
+    <Form id={id} action="/api/newsletter" name="newsletter" track="newsletter" context={context} class={cx('@container grid max-w-xl gap-4', className)}>
       <Honeypot />
 
       {/* Side by side only where the form itself has the room (a container query), not where the screen has it. */}
@@ -49,12 +41,12 @@ export default function NewsletterForm({ context = {}, id = 'newsletter-form', c
             class={control()}
           />
         </div>
-        <Button type="submit" variant="secondary" class="shrink-0">
-          Für neue Termine eintragen
-        </Button>
+        <Submit class={cx(button({ variant: 'secondary' }), 'shrink-0')}>Für neue Termine eintragen</Submit>
       </div>
-      <span class={fieldError} id={`${id}-email-error`} hidden></span>
-      <FormStatus form={id} />
-    </form>
+      <FieldError name="email" />
+      <FormStatus />
+    </Form>
   )
 }
+
+export default island('NewsletterForm', NewsletterForm)

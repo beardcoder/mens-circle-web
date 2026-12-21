@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 import type { EventRecord } from '@lib/event'
-import { checkbox, id, required, text } from '@lib/fields'
+import { checkbox, id, required, text } from './fields'
 import { addDays, parseClockTime } from '@lib/time'
 import { db } from '@server/db/client'
 import { deleteUnlistedParticipants, findEvent } from '@server/db/queries'

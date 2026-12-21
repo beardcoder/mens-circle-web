@@ -4,13 +4,15 @@ Website for the Männerkreis, a [Hono](https://hono.dev) app on Bun with its own
 office (`/admin`): events, registrations, people and voices live in one SQLite file
 (drizzle-orm on `bun:sqlite`, migrations in `drizzle/`). `src/app.tsx` mounts every area
 as a Hono app of its own: a page in `src/routes/` reads from the database and renders
-with Hono's JSX (`c.render`) on the server; every write is a POST route with Hono's
-validator (`@hono/zod-validator`), its handlers in `src/actions/` (one file per type),
-sent by fetch and answered with JSON. The back office sits behind Hono's basic auth and
+with Hono's JSX (`c.render`) on the server; what moves in the browser (the menu, the
+display option, every form) is a Hono client component (`hono/jsx/dom`), rendered again
+in the browser as an island. Every write is a POST route with Hono's validator
+middleware, its handlers in `src/actions/` (one file per type), sent by fetch and
+answered with JSON. The back office sits behind Hono's basic auth and
 is built from the site's own components; the site renders its mails itself and sends
 them through listmonk (confirmation, reminder, the host's messages to an evening). The
 newsletter list lives in an external listmonk. Vite serves the app in development and
-builds the stylesheet, the client script, fonts and images; in production one Bun
+builds the stylesheet, the client scripts (site and back office), fonts and images; in production one Bun
 process serves everything (`server.ts`), one executable compiled to machine code with
 `bun compile`, in one Docker image deployed with Coolify.
 
@@ -99,11 +101,12 @@ running server for `/health`.
 - Page content and section order: directly in `src/routes/*.tsx`
 - Section markup: `src/components/site/blocks/`; content arrives as explicit props and children at its page location
 - Home, `/event` and event pages: server-rendered dates, seats and approved voices from the database
-  (`src/server/db/queries.ts`); no content hydration
+  (`src/server/db/queries.ts`); only the client components render again in the browser
+  (`src/client/`)
 - Page cache: Hono's cache middleware on the public paths (`src/app.tsx`), keyed by path,
   kept in memory (`src/server/cache-storage.ts`, 64 entries, 5 minutes), emptied by every
   accepted write
-- Security headers, CSP, the CSRF check and the default `Cache-Control`: `src/app.tsx`, `src/security.ts`, `src/lib/cache-policy.ts`
+- Security headers, CSP, the CSRF check and the default `Cache-Control`: `src/app.tsx`, `src/security.ts`
 - Participant mails: `src/server/mail/`, sent through listmonk's `/api/tx` (`src/server/mailer.ts`)
 - Design rules: `CLAUDE.md` ("Design")
 - Live seats: `/api/public/events/<slug>` (no address details, no participant data, `no-store` on errors)

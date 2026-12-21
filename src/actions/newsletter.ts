@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { visitorEmail, website } from '@lib/fields'
+import { visitorEmail, website } from './fields'
 import { config, listmonkConfigured } from '@server/config'
 
 import { refuse } from './guards'

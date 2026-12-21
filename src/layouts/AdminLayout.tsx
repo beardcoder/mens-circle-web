@@ -4,6 +4,7 @@ import type { PropsWithChildren } from 'hono/jsx'
 import site from '@data/site.json'
 import { assets } from '@lib/assets'
 
+import PageNote from '@components/admin/PageNote'
 import Container from '@components/shared/Container'
 
 import { bootScript, fontScript } from '../scripts/inline'
@@ -21,10 +22,9 @@ export interface AdminPageProps {
 /**
  * The back office's frame, rendered by its jsxRenderer and built from the site's own
  * tokens and components: the bar with the sections (from `md`), on phones the same
- * sections as a bar at the thumb, and the note line: the last write's note (`?ok=`),
- * or, empty and hidden until then, where lib/form.ts shows a refusal of a form
- * without a line of its own (`data-form-note`). It loads the site's script, which
- * sends every form by fetch. Behind basic auth; never indexed, never cached.
+ * sections as a bar at the thumb, and the note line (PageNote). Its script renders the
+ * client components, every form among them. Behind basic auth; never indexed, never
+ * cached.
  */
 
 const SECTIONS = [
@@ -36,10 +36,8 @@ const SECTIONS = [
 
 const [name] = site.siteName.split(' ')
 
-const noteLine = 'mb-6 border-l-6 border-fg bg-ground-alt px-4 py-3 text-base font-bold text-fg data-[tone=error]:border-danger data-[tone=error]:text-danger'
-
 export default function AdminLayout({ title, current, back, note, children }: PropsWithChildren<AdminPageProps>) {
-  const { stylesheet, script, fonts, dev } = assets()
+  const { stylesheet, script, chunks, fonts, dev } = assets('admin')
 
   return (
     <html lang="de" dir="ltr">
@@ -60,6 +58,9 @@ export default function AdminLayout({ title, current, back, note, children }: Pr
         <script>{raw(fontScript)}</script>
         {dev && <script type="module" src="/@vite/client" />}
         <script type="module" src={script} />
+        {chunks.map((href) => (
+          <link rel="modulepreload" href={href} />
+        ))}
       </head>
       <body>
         <header class="border-b-2 border-line-bold bg-ground">
@@ -97,13 +98,7 @@ export default function AdminLayout({ title, current, back, note, children }: Pr
                 {back.label}
               </a>
             )}
-            {note ? (
-              <p data-form-note role="status" data-tone={note.tone} class={noteLine}>
-                {note.text}
-              </p>
-            ) : (
-              <p data-form-note aria-live="polite" hidden class={noteLine}></p>
-            )}
+            <PageNote note={note ?? null} />
             {children}
           </Container>
         </main>

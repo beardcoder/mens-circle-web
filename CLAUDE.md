@@ -2,7 +2,8 @@
 
 Website and back office for the Männerkreis. One [Hono](https://hono.dev) app on Bun:
 every area a Hono app of its own, mounted with `app.route`; views in Hono's JSX rendered
-on the server (`c.render`), Tailwind CSS v4 built by Vite, SQLite through drizzle-orm,
+on the server (`c.render`), what moves in the browser as Hono client components
+(`hono/jsx/dom`, islands), Tailwind CSS v4 built by Vite, SQLite through drizzle-orm,
 every write a POST route with Hono's validator middleware, sent by fetch, the back office
 behind Hono's basic auth, newsletter and mail delivery in an external listmonk. Stay
 with Hono's own middleware and helpers; do not build around them. Production runs one
@@ -48,17 +49,20 @@ src/routes/             one Hono app per page or file, routes relative to its mo
 src/routes/admin/       the back office app (index.tsx: rate limit, basicAuth, AdminLayout), its
                         pages, and api.ts: the host's writes
 src/actions/            the writes: one file per type with its forms' Zod schemas and plain functions
-                        (validated input → answer) doing the drizzle writes; guards.ts: form(schema)
-                        (hono/validator), limit(), refuse(), answerWrite (onError), done()
+                        (validated input → answer) doing the drizzle writes; fields.ts: the shared
+                        field rules; guards.ts: form(schema) (hono/validator), limit(), refuse(),
+                        answerWrite (onError), done()
 src/server/             db (client, schema, queries: the reads several routes share), auth (the
                         password), back-office (?ok notes), cache-storage (the page cache's store),
                         cancel-link, config, flyer, mailer + mail/, ratelimit (clientIp), scheduler
-src/components/         site/, admin/, shared/: JSX components, render props only; `*.client.ts` beside
-                        a component is its browser code, bundled by src/client/site.ts
+src/components/         site/, admin/, shared/: JSX components, render props only; a client component
+                        is `island(name, Component)` (shared/island.tsx); shared/Form.tsx: the forms
+                        (Form, Submit, FormStatus, FieldError), shared/Icon.tsx: every icon
+src/client/             site.ts and admin.ts: the islands of the site and of the back office, each
+                        rendered by mount.tsx (hono/jsx/dom); built by Vite
 src/layouts/            SiteLayout, AdminLayout
-src/lib/                pure code for everyone (event, registration, seats, ics, event-seo, time, format,
-                        text, html, fields, assets, ui recipes + cx, brand) and the page context (page.ts)
-src/icons/index.tsx     the SVG icons as components
+src/lib/                pure code for everyone (event, registration, ics, event-seo, time, format,
+                        text, html, assets, ui recipes + cx, brand) and the page context (page.ts)
 scripts/compile.ts      `bun compile` of server.ts with every file it reads at run time (`--asset`)
 ```
 
@@ -91,15 +95,30 @@ path without one (`trimTrailingSlash`). More than one replica is not supported
 
 **Views.** JSX compiles against `hono/jsx` (`jsxImportSource`). Hono escapes every text
 child and attribute value; markup that is already safe goes in with `raw()` from
-`hono/html`: the inline scripts, JSON-LD (escape `<`), the noscript style and the HTML
-`lib/text.ts` makes from a description. `c.render(content, props)` puts a page into its
+`hono/html`: the inline scripts, JSON-LD (escape `<`) and the noscript style.
+`c.render(content, props)` puts a page into its
 layout (the `jsxRenderer` of `src/app.tsx` for the site, of `routes/admin/index.tsx` for
 the back office; the props are typed in `src/types/hono.d.ts`). `currentPage()`
 (`lib/page.ts`, Hono's context storage) gives the URL being rendered, also after an
 `await`. `true` renders an attribute bare (`data-x="true"` for `data-*`) and `false`
 drops it, so an `aria-*` that must read "false" is the string; numbers are numbers
 (`tabindex={-1}`). JSX drops the line break between text and an element: write `{' '}`
-where a space must stay. Classes with `cx()` (`lib/ui.ts`).
+where a space must stay. Classes with `cx()` (`lib/ui.ts`). Icons are `<Icon name>`.
+
+**Client components.** What moves in the browser is a component with hooks
+(`useState`, `useEffect`, `useRef`, `useSyncExternalStore`, `onClick` …), exported as
+`island('Name', Component)`: the server renders it like any other inside
+`<div data-island data-props class="contents">`, and the browser renders it again there
+with `hono/jsx/dom` (`src/client/mount.tsx`); there is no hydration, the client's render
+replaces the server's identical markup (CLS 0). Its props are plain JSON (no children,
+no functions, nothing from `currentPage()`); it reads nothing from the server. A new
+island goes into `src/client/site.ts` or `src/client/admin.ts`. `inBrowser`
+(`shared/island.tsx`) marks what only works with the script (shown, `novalidate`); the
+server's copy stays inert. A boolean `data-*` the CSS keys on by presence is
+`value || undefined` (the server writes `"false"`). Effects may reach outside the island
+only by `data-*` (the dock observes `[data-event-title]`). The client build aliases
+`hono/jsx` to `hono/jsx/dom` (`vite.config.ts`), the server and `bun run dev` use
+`hono/jsx`.
 
 **Routes.** Each module under `src/routes` default-exports a `new Hono<AppEnv>()` whose
 paths are relative to where `src/app.tsx` mounts it (`app.route('/event', event)`, then
@@ -128,7 +147,7 @@ in these tables is its middleware and an inline handler:
 with the Zod schema on the posted form: validation only there; the write is a plain
 function in `src/actions` that takes the validated input and returns the answer. The
 form arrives as text: an empty field is `''`, an unticked box is missing (`checkbox`,
-`z.coerce.number`, shared rules in `lib/fields.ts`; a form that only names its row is
+`z.coerce.number`, shared rules in `actions/fields.ts`; a form that only names its row is
 `ref`). Every answer is JSON, never stored: `{ to }` where the browser goes next, `{ message }`,
 or `{ error, fields }` (the first message per field) with the refusal's status. A refusal
 is `throw refuse(status, message)` or `gone(what)`; `answerWrite` (the URL tables'
@@ -139,13 +158,18 @@ the page reads the note with `backOfficeNote(c)` from `server/back-office.ts`,
 address and hour, only accepted writes count; the address from `CF-Connecting-IP` with
 `TRUSTED_PROXY=cloudflare`, else the peer, never `X-Forwarded-For`) and the honeypot
 `website`, answered with a fake success. Every accepted write empties the page cache
-(`src/app.tsx`). Every form is `<form method="post" action="<handler>"
-data-form="<name>" id>`; `lib/form.ts` (in the one client bundle) sends it by fetch,
-follows `{ to }`, and shows messages in `<form id>-status` and `<form id>-<field>-error`
-(else in the page's `[data-form-note]`). Forms need JavaScript.
+(`src/app.tsx`). Every form is `<Form action="<handler>" name="<name>" id>`
+(`components/shared/Form.tsx`) inside an island: it sends itself by fetch, follows
+`{ to }`, empties itself after a `{ message }` (`onSuccess` for more), and shows the
+answer in its `<FormStatus>` and each field's `<FieldError>` (in `Field`,
+`PrivacyConsent`), marking the refused controls `aria-invalid` and focusing the topmost;
+a back-office form without a line of its own (`note`) answers in the page's `PageNote`.
+`<Submit>` is its button. A one-button host write is `<Action>`
+(`components/admin/Action.tsx`). Forms need JavaScript.
 
-**Back office.** `/admin`, German, server-rendered, with the site's one script for its
-forms; every write is a form to its handler under `/admin/api/…`. Behind Hono's
+**Back office.** `/admin`, German, server-rendered, with its own script
+(`src/client/admin.ts`) for its forms; every write is a form to its handler under
+`/admin/api/…`. Behind Hono's
 `basicAuth`: any user name and `ADMIN_PASSWORD` (`server/auth.ts`); the browser keeps
 them until it closes, so there is no sign-out. Failed attempts are rate-limited (20 per
 quarter hour and address). Without the password a page answers 401 with the browser's
@@ -164,12 +188,13 @@ sha256 of every inline script, which all come from `src/scripts/inline.ts`; neve
 stands (`overwrite: false`). New third-party hosts go into the CSP there. JSON-LD
 escapes `<`. Logs never carry an address.
 
-**Rendering and caching.** Every page is rendered on request; nothing hydrates. The
+**Rendering and caching.** Every page is rendered on request; only the islands render
+again in the browser. The
 public pages and files (`cachedPaths` in `src/app.tsx`) go through Hono's cache
 middleware (`hono/cache`), keyed by path: a 200 without `private`/`no-store` is kept,
 in memory (`server/cache-storage.ts`, the `caches` Bun lacks: 64 entries, five minutes),
 and every accepted write empties it. A failed read is a 503 with `no-store` and never
-kept; an empty schedule shows "in Planung". `lib/cache-policy.ts` sets the default
+kept; an empty schedule shows "in Planung". `cacheControlForRoute` (`src/app.tsx`) sets the default
 `Cache-Control` (`/admin`, `/anmeldung` `private, no-store`, else `public, max-age=0,
 must-revalidate`); an answer to a POST is `private, no-store`. Hono's `etag` on every
 GET. No `s-maxage`. Images are prepared files in `src/assets/images` (sized and encoded
@@ -178,7 +203,8 @@ transformed on request.
 
 **Assets.** `vite build` (`vite.config.ts`) writes `dist/assets`: the stylesheet
 (`@tailwindcss/vite` scanning `src`, then Lightning CSS lowering for the targets there,
-`light-dark()` included), `src/client/site.ts`, the fonts the CSS names (relative
+`light-dark()` included), `src/client/site.ts` and `src/client/admin.ts` (their shared
+chunk, the client runtime, is preloaded by the layouts), the fonts the CSS names (relative
 `url()`) and the images, all with a hash in the name (served `immutable`), and
 `dist/.vite/manifest.json`, which `server.ts` reads at start (`lib/assets.ts` maps a
 source path to its built file). Without a manifest (development) the layouts link the
@@ -240,7 +266,8 @@ are plain files: replace by hand and bump `?v=`.
 - Motifs, each one component: `FireCircle`, `BreathPacer`, `SeatBar`, `Lockup`, the
   strike (`data-strike`). Never: mandalas, lotus, chakras, pastel, mountains, stock photos.
 - Use the shared components (`EventSummary`, `SeatBar`, `PageIntro`, `Fact`, `Button`,
-  `Field` + `FormStatus`, `PrivacyConsent`, `Prose`); do not restyle a copy.
+  `Icon`, `Form` + `Field` + `Submit` + `FormStatus`, `PrivacyConsent`, `Prose`); do not
+  restyle a copy.
 - Motion: physical and slow, CSS only (keyframes in `theme.css`, scroll/view timelines),
   transforms and opacity, CLS 0, no forced reflow, no layout reads at load, nothing
   invisible on the first screen, no scroll-jacking or pointer-following. Reduced motion
@@ -256,12 +283,12 @@ are plain files: replace by hand and bump `?v=`.
 - Page content and section order live in `src/routes/*.tsx`; sections in
   `components/site/blocks/` get content as props and `children` (a named part is a prop
   of type `Child`). No content collections.
-- Brand name from `site.siteName`, canonical URLs from `lib/canonical.ts`, JSON-LD ids
+- Brand name from `site.siteName`, canonical URLs from `canonicalUrl` (`SeoHead`), JSON-LD ids
   (`#organization`, `#markus`, `#website`, `#series`) defined once.
 - Prefetch: one Speculation Rules block in `SiteLayout`, never `/admin` or `/api`.
 - Search: every public page indexed and in the sitemap; `/admin`, the cancel page and the
   404 stay out. An event outside Straubing names its place in the `<title>` (≤ 60 chars).
-- Browser code lives beside its component (`Header.client.ts`), finds its markup by
-  `data-*`, and is imported once by `src/client/site.ts`, the one client bundle.
+- Browser code lives in its component (a client component, `island()`); a page's islands
+  are listed once in `src/client/site.ts` or `src/client/admin.ts`.
 - ESLint layout: blank line after declarations, around blocks, before `return`; imports
   grouped (side effects, `node:`/`bun:`, packages, aliases, relative).

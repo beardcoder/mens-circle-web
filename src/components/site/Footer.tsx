@@ -5,7 +5,7 @@ import Container from '@components/shared/Container'
 import Lockup from '@components/site/brand/Lockup'
 import ModeToggle from '@components/site/ModeToggle'
 
-import { Calendar, type Icon, SocialEmail, SocialGoogle, SocialPhone, SocialWhatsapp } from '../../icons'
+import Icon, { type IconName } from '@components/shared/Icon'
 
 /**
  * The compact footer on the dark ground, the same on every page: the word mark
@@ -18,13 +18,13 @@ import { Calendar, type Icon, SocialEmail, SocialGoogle, SocialPhone, SocialWhat
 
 // `mailto:` and `tel:` stay in place; external profiles open in a new tab,
 // announced as part of the accessible name.
-const icons: Record<string, Icon> = { email: SocialEmail, google: SocialGoogle, phone: SocialPhone, whatsapp: SocialWhatsapp }
+const icons: Record<string, IconName> = { email: 'email', google: 'place', phone: 'phone', whatsapp: 'whatsapp' }
 const socialLinks = site.socialLinks.map((link) => {
   const internal = link.type === 'email' || link.type === 'phone'
   const scheme = link.type === 'email' ? 'mailto:' : link.type === 'phone' ? 'tel:' : ''
   const text = link.type === 'email' ? site.contactEmail : link.type === 'phone' ? site.contactPhone : link.label
 
-  return { ...link, href: `${scheme}${link.value}`, internal, text, Icon: icons[link.type] }
+  return { ...link, href: `${scheme}${link.value}`, internal, text, icon: icons[link.type] }
 })
 
 const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg hover:underline'
@@ -68,7 +68,7 @@ export default function Footer() {
                     data-umami-event-platform={link.type}
                     class={footerLink}
                   >
-                    <link.Icon aria-hidden="true" class="size-4.5 shrink-0 text-fg-muted" />
+                    <Icon name={link.icon} class="size-4.5 shrink-0 text-fg-muted" />
                     <span>
                       {link.text}
                       {!link.internal && <span class="sr-only"> (öffnet in neuem Tab)</span>}
@@ -79,7 +79,7 @@ export default function Footer() {
               {nav.footerContact.map((item) => (
                 <li>
                   <a href={item.url} class={footerLink} data-umami-event="footer-link">
-                    <Calendar aria-hidden="true" class="size-4.5 shrink-0 text-fg-muted" />
+                    <Icon name="calendar" class="size-4.5 shrink-0 text-fg-muted" />
                     {item.label}
                   </a>
                 </li>

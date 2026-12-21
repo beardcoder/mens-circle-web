@@ -1,8 +1,8 @@
 /**
  * `/anmeldung/absagen`: the signed cancel link from the participant mails. A visit only
- * shows what would be cancelled (mail scanners open links); the button posts the token
- * by fetch to `/api/absage`, which frees the seat and sends the browser back here with
- * `abgesagt` (a refusal, such as the rate limit, shows under the button). Private:
+ * shows what would be cancelled (mail scanners open links); the button (CancelForm)
+ * posts the token to `/api/absage`, which frees the seat and sends the browser back
+ * here with `abgesagt`. Private:
  * never cached, never indexed, and the token is not sent on as a referrer.
  */
 import { Hono } from 'hono'
@@ -17,7 +17,7 @@ import { link } from '@lib/ui'
 import { readCancelToken } from '@server/cancel-link'
 import { findEvent, findRegistration } from '@server/db/queries'
 
-import FormStatus from '@components/site/forms/FormStatus'
+import CancelForm from '@components/site/forms/CancelForm'
 import PageIntro from '@components/site/PageIntro'
 import Button from '@components/site/ui/Button'
 
@@ -96,19 +96,7 @@ const Answer = ({ state, token, firstName, event }: Shown) => {
         }
       >
         {state === 'confirm' ? (
-          <form id="cancel" method="post" action="/api/absage" data-form="cancel" class="contents">
-            <input type="hidden" name="token" value={token} />
-            <Button type="submit" size="lg" class="max-sm:w-full">
-              Ja, ich sage ab
-            </Button>
-            {event && (
-              <Button href={`/event/${event.slug}`} variant="secondary" size="lg" class="max-sm:w-full">
-                Zum Termin
-              </Button>
-            )}
-            {/* Its own line under the buttons: a refusal (too many requests) shows here. */}
-            <FormStatus form="cancel" class="basis-full" />
-          </form>
+          <CancelForm token={token} slug={event?.slug ?? null} />
         ) : (
           <Button href="/event" variant="secondary" size="lg" class="max-sm:w-full">
             Termine ansehen

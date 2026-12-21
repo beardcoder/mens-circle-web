@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { canonicalUrl } from '../src/lib/canonical'
+import PageIntro from '../src/components/site/PageIntro'
+import { canonicalUrl } from '../src/components/site/SeoHead'
 import { type EventDTO, eventView, splitFee } from '../src/lib/event'
-import { splitText, splitWords } from '../src/lib/words'
 
 const event = (over: Partial<EventDTO> = {}): EventDTO => ({
   id: 'e1',
@@ -71,14 +71,13 @@ test('eventView: open, full and past', () => {
   expect(eventView(event(), 'Termin', false).action).toBeNull()
 })
 
-test('words: each word its index, tags and no-break spaces left alone', () => {
-  const words = splitWords('Ein <em>ehrlicher</em> Abend – für dich')
+test('a page title: each word a box with its index, escaped; a no-break space binds', async () => {
+  const html = String(await PageIntro({ title: 'Ein ehrlicher Abend\u00a0– für <dich>' }))
 
-  expect(words.count).toBe(5)
-  expect(words.html).toContain('<em><span data-word class="inline-block" style="--i: 1">ehrlicher</span></em>')
-  expect(words.html).toContain('Abend –</span>')
-  expect(splitText('A & <b>').html).toContain('&amp;')
-  expect(splitText('A & <b>').html).not.toContain('<b>')
+  expect(html).toContain('<span data-word="true" class="inline-block" style="--i: 1">ehrlicher</span>')
+  expect(html).toContain('Abend\u00a0–</span>')
+  expect(html).toContain('&lt;dich&gt;')
+  expect(html).not.toContain('<dich>')
 })
 
 test('canonical URLs drop trailing slashes, except the root', () => {

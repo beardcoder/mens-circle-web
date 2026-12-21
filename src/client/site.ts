@@ -1,17 +1,17 @@
 /**
- * The one script of the site and the back office, built by Vite (vite.config.ts) and loaded
- * by SiteLayout and AdminLayout. Every form is sent by fetch (lib/form.ts). Each
- * component with a behaviour keeps it beside itself (`<Component>.client.ts`); each
- * finds its elements by `data-*` and does nothing on a page without them.
+ * The site's script, built by Vite (vite.config.ts) and loaded by SiteLayout: it renders
+ * the page's client components (islands) in the browser. A page without one does nothing.
  */
-import { enhanceForms } from '@lib/form'
+import EventDock from '@components/site/event/EventDock'
+import EventMap from '@components/site/event/EventMap'
+import EventSignUp from '@components/site/event/EventSignUp'
+import BackToTop from '@components/site/BackToTop'
+import CancelForm from '@components/site/forms/CancelForm'
+import NewsletterForm from '@components/site/forms/NewsletterForm'
+import TestimonialForm from '@components/site/forms/TestimonialForm'
+import ModeToggle from '@components/site/ModeToggle'
+import PhoneMenu from '@components/site/PhoneMenu'
 
-import '../components/site/Header.client'
-import '../components/site/ModeToggle.client'
-import '../components/site/BackToTop.client'
-import '../components/site/event/EventDock.client'
-import '../components/site/event/EventMapSection.client'
-import '../components/site/event/EventRegister.client'
-import '../components/site/forms/TestimonialForm.client'
+import { mount } from './mount'
 
-enhanceForms()
+mount([PhoneMenu, ModeToggle, BackToTop, EventDock, EventMap, EventSignUp, NewsletterForm, TestimonialForm, CancelForm])

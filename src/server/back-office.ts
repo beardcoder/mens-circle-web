@@ -1,6 +1,6 @@
 /**
  * The note above a back-office page after a write (`?ok=`, shown by `AdminLayout`). A
- * refused write is shown at its form (lib/form.ts). Who may reach the back office is
+ * refused write is shown at its form (components/shared/Form.tsx). Who may reach the back office is
  * checked by its basic auth (routes/admin/index.tsx); the form rules sit in each write
  * (`src/actions/<type>.ts`).
  */

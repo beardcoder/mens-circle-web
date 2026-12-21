@@ -1,17 +1,16 @@
 import type { PropsWithChildren } from 'hono/jsx'
-import { checkbox, fieldError, link } from '@lib/ui'
+import { checkbox, link } from '@lib/ui'
+
+import { FieldError, useFormId } from '@components/shared/Form'
 
 /** The required consent box of a public form: the link to the privacy policy, what is agreed to (children), and its error line. */
-interface Props extends PropsWithChildren {
-  /** The error line's id, `<form id>-privacy-error`, where lib/form.ts writes. */
-  errorId: string
-}
+export default function PrivacyConsent({ children }: PropsWithChildren) {
+  const form = useFormId()
 
-export default function PrivacyConsent({ errorId, children }: Props) {
   return (
     <div>
       <label class="flex cursor-pointer items-start gap-3">
-        <input type="checkbox" name="privacy" value="on" required class={checkbox} aria-describedby={errorId} />
+        <input type="checkbox" name="privacy" value="on" required class={checkbox} aria-describedby={`${form}-privacy-error`} />
         <span class="text-base text-fg">
           Ich habe die{' '}
           <a href="/datenschutz" target="_blank" rel="noopener" class={link}>
@@ -21,7 +20,7 @@ export default function PrivacyConsent({ errorId, children }: Props) {
           {children}
         </span>
       </label>
-      <span id={errorId} class={fieldError} hidden></span>
+      <FieldError name="privacy" />
     </div>
   )
 }

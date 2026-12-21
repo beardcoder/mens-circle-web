@@ -2,7 +2,7 @@ import { cx, rowDisc } from '@lib/ui'
 
 import Section from '@components/site/ui/Section'
 
-import { Arrow } from '../../../icons'
+import Icon from '@components/shared/Icon'
 
 /**
  * A page's exit, as a compact band: where someone who has read it goes next. From
@@ -33,7 +33,7 @@ export default function LinkBand({ title, titleId, items, ground = 'alt' }: Prop
                 <a href={item.href} class="group/row grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-4">
                   <span class="text-xl font-bold text-fg transition-colors duration-180">{item.title}</span>
                   <span aria-hidden="true" class={cx(rowDisc, 'col-start-2 row-span-2 row-start-1')}>
-                    <Arrow class="size-4 motion-safe:transition-transform motion-safe:group-hover/row:translate-x-0.5" />
+                    <Icon name="arrow" class="size-4 motion-safe:transition-transform motion-safe:group-hover/row:translate-x-0.5" />
                   </span>
                   {item.text && <span class="text-base text-fg-muted">{item.text}</span>}
                 </a>

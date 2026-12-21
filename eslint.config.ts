@@ -28,7 +28,7 @@ export default defineConfig([
   {
     // Components, browser code and pure code never reach the database or the server lib:
     // a page (src/routes) reads and passes the data in as props.
-    files: ['src/components/**', 'src/layouts/**', 'src/lib/**', 'src/scripts/**', 'src/client/**', 'src/icons/**'],
+    files: ['src/components/**', 'src/layouts/**', 'src/lib/**', 'src/scripts/**', 'src/client/**'],
     // The page context holds the URL being rendered across awaits (AsyncLocalStorage).
     ignores: ['src/lib/page.ts'],
     rules: {

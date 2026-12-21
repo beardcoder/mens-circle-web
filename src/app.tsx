@@ -19,7 +19,6 @@ import { jsxRenderer } from 'hono/jsx-renderer'
 import { secureHeaders } from 'hono/secure-headers'
 import { trimTrailingSlash } from 'hono/trailing-slash'
 
-import { cacheControlForRoute, IMMUTABLE, NO_STORE, REVALIDATE } from '@lib/cache-policy'
 import type { AppEnv } from '@lib/page'
 import { provideCaches } from '@server/cache-storage'
 import { analytics, config } from '@server/config'
@@ -44,6 +43,18 @@ import nextFlyer from './routes/next-flyer'
 import notFound from './routes/not-found'
 import share from './routes/share'
 import sitemaps from './routes/sitemaps'
+
+/**
+ * The `Cache-Control` of every answer unless a route sets its own: the build's hashed
+ * files are immutable, public pages and files are revalidated (ETag) before reuse, the
+ * back office and the signed cancel links are never stored, nor is an answer to a write.
+ */
+const IMMUTABLE = 'public, max-age=31536000, immutable'
+const REVALIDATE = 'public, max-age=0, must-revalidate'
+const NO_STORE = 'private, no-store'
+const PRIVATE = /^\/(?:admin|anmeldung)(?:\/|$)/
+
+export const cacheControlForRoute = (pathname: string): string => (PRIVATE.test(pathname) ? NO_STORE : REVALIDATE)
 
 /** The public pages a crawler may index, in the sitemap. */
 export const sitemapPaths = ['/', '/event', '/warum-ich-den-maennerkreis-leite', '/teile-deine-erfahrung', '/impressum', '/datenschutz']

@@ -1,5 +1,5 @@
 /**
- * Field rules every form shares, read by Hono's defineHandler from the posted form:
+ * Field rules every form shares, read by `form()` (guards.ts, Hono's validator) from the posted form:
  * an empty field arrives as `''`, a missing one (an unticked checkbox) as `undefined`.
  */
 import { z } from 'zod'

@@ -19,8 +19,11 @@ const version = (major: number, minor = 0): number => (major << 16) | (minor << 
 /** The photos, entries of their own so the manifest names their hashed files. */
 const images = readdirSync('src/assets/images').map((name) => `src/assets/images/${name}`)
 
-export default defineConfig({
-  resolve: { tsconfigPaths: true },
+export default defineConfig(({ command }) => ({
+  resolve: {
+    tsconfigPaths: true,
+    alias: command === 'build' ? [{ find: /^hono\/jsx(\/jsx-runtime|\/jsx-dev-runtime)?$/, replacement: 'hono/jsx/dom$1' }] : [],
+  },
   server: { port: 4321 },
   plugins: [
     tailwindcss(),
@@ -44,6 +47,6 @@ export default defineConfig({
   build: {
     manifest: true,
     cssMinify: 'lightningcss',
-    rollupOptions: { input: ['src/client/site.ts', 'src/styles/global.css', ...images] },
+    rollupOptions: { input: ['src/client/site.ts', 'src/client/admin.ts', 'src/styles/global.css', ...images] },
   },
-})
+}))

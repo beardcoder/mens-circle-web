@@ -260,7 +260,7 @@
     color-scheme: dark;
   }
 
-  /* The page holds still behind the open phone menu (Header.client.ts sets the flag once
+  /* The page holds still behind the open phone menu (PhoneMenu.tsx sets the flag once
      on open and close, never while the page moves; no `:has()` on the root). */
   :root[data-menu-open] {
     overflow: hidden;

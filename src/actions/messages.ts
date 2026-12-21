@@ -4,7 +4,7 @@
  */
 import { z } from 'zod'
 
-import { id, required } from '@lib/fields'
+import { id, required } from './fields'
 import { personOf } from '@lib/registration'
 import { cancelUrlFor } from '@server/cancel-link'
 import { db } from '@server/db/client'

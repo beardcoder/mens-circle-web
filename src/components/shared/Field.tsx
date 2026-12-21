@@ -1,10 +1,12 @@
 import type { PropsWithChildren } from 'hono/jsx'
-import { fieldError, fieldHint, fieldLabel } from '@lib/ui'
+import { fieldHint, fieldLabel } from '@lib/ui'
+
+import { FieldError } from '@components/shared/Form'
 
 /**
- * A form field: the visible label, the control (children), an optional hint and the
- * error line (`errorId`, `<form id>-<name>-error`), empty and hidden until lib/form.ts
- * writes the handler's message for the field into it. The same family on every form.
+ * A form field: the visible label, the control (children), an optional hint and, for a
+ * control the handler checks (`name`), its error line (`<form id>-<name>-error`), empty
+ * and hidden until the handler refuses the field. The same family on every form.
  */
 interface Props extends PropsWithChildren {
   /** The control's id. */
@@ -13,11 +15,12 @@ interface Props extends PropsWithChildren {
   optional?: boolean
   hint?: string
   hintId?: string
-  errorId?: string
+  /** The control's name: its error line. */
+  name?: string
   class?: string
 }
 
-export default function Field({ for: htmlFor, label, optional = false, hint, hintId, errorId, class: className, children }: Props) {
+export default function Field({ for: htmlFor, label, optional = false, hint, hintId, name, class: className, children }: Props) {
   return (
     <div class={className}>
       <label for={htmlFor} class={fieldLabel}>
@@ -30,7 +33,7 @@ export default function Field({ for: htmlFor, label, optional = false, hint, hin
           {hint}
         </span>
       )}
-      {errorId && <span id={errorId} class={fieldError} hidden></span>}
+      {name && <FieldError name={name} />}
     </div>
   )
 }

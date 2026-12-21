@@ -1,17 +1,15 @@
 import type { PropsWithChildren } from 'hono/jsx'
 import { cx } from '@lib/ui'
 import { type EventDTO, eventView } from '@lib/event'
-import { formatTimeRange } from '@lib/time'
-import { accentLastWord } from '@lib/words'
+import { eventDay, formatTimeRange } from '@lib/time'
 
 import Container from '@components/shared/Container'
+import Icon from '@components/shared/Icon'
 import Fact from '@components/site/blocks/Fact'
 import FireCircle from '@components/site/brand/FireCircle'
 import CalendarButton from '@components/site/event/CalendarButton'
 import EventDock from '@components/site/event/EventDock'
 import Button from '@components/site/ui/Button'
-
-import { Arrow } from '../../../icons'
 
 /** The opening of an event page; the registration comes in as children. */
 interface Props extends PropsWithChildren {
@@ -45,6 +43,18 @@ const factsOf = (hours: string, where: string) => [
     linkLabel: 'Was dich erwartet',
   },
 ]
+
+/**
+ * A title as its lead and its last word, which pages set in the accent, the way an
+ * `<em>` does in the home opening ("Männerkreis in" / "Straubing"). A one-word title
+ * has no accent. Content never decides layout: every title is set the same way.
+ */
+export const accentLastWord = (title: string): { lead: string; accent: string } => {
+  const text = title.trim()
+  const at = text.lastIndexOf(' ')
+
+  return at < 0 ? { lead: text, accent: '' } : { lead: text.slice(0, at), accent: text.slice(at + 1) }
+}
 
 export default function EventIntro({ event, children }: Props) {
   const view = eventView(event, 'Dieser Abend', false)
@@ -130,7 +140,7 @@ export default function EventIntro({ event, children }: Props) {
                     {fact.href && (
                       <a href={fact.href} class={textLink}>
                         {fact.linkLabel}
-                        <Arrow aria-hidden="true" class={arrow} />
+                        <Icon name="arrow" class={arrow} />
                       </a>
                     )}
                   </Fact>
@@ -141,7 +151,7 @@ export default function EventIntro({ event, children }: Props) {
                   <CalendarButton event={event} />
                   <a href={`/event/${event.slug}/flyer.pdf`} data-umami-event="flyer-download" class={textLink}>
                     Flyer als PDF
-                    <Arrow aria-hidden="true" class={arrow} />
+                    <Icon name="arrow" class={arrow} />
                   </a>
                 </div>
               )}
@@ -165,7 +175,7 @@ export default function EventIntro({ event, children }: Props) {
         </div>
       )}
 
-      <EventDock event={event} dateLabel={dateLabel} hours={hours} />
+      <EventDock title={title} day={eventDay(event.event_date)} dateLabel={dateLabel} hours={hours} />
     </>
   )
 }

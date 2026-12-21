@@ -22,7 +22,7 @@ export type SitePageProps = SeoProps & {
  * and footer.
  */
 export default function SiteLayout({ headerAction, headerEventTime, children, ...seo }: PropsWithChildren<SitePageProps>) {
-  const { stylesheet, script, fonts, dev } = assets()
+  const { stylesheet, script, chunks, fonts, dev } = assets()
 
   return (
     <html lang="de" dir="ltr">
@@ -40,6 +40,9 @@ export default function SiteLayout({ headerAction, headerEventTime, children, ..
         <script type="speculationrules">{raw(speculationRules)}</script>
         {dev && <script type="module" src="/@vite/client" />}
         <script type="module" src={script} />
+        {chunks.map((href) => (
+          <link rel="modulepreload" href={href} />
+        ))}
       </head>
       <body>
         {/* Top sentinel: a static, in-flow target at position 0 for scroll-to-top; it

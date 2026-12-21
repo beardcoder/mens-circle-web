@@ -165,6 +165,14 @@ async function interactions(browser: Browser): Promise<void> {
   await axe(page, 'calendar popover')
   await page.keyboard.press('Escape')
 
+  // A refused registration marks its fields, focuses the topmost and keeps what was typed.
+  await page.fill('#register-email', 'nicht-gueltig')
+  await page.click('#register button[type="submit"]')
+  await page.waitForSelector('#register-status[data-tone="error"]')
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('name')), 'first_name', 'the topmost refused field takes the focus')
+  assert.equal(await page.locator('#register-first_name').getAttribute('aria-invalid'), 'true')
+  assert.equal(await page.inputValue('#register-email'), 'nicht-gueltig', 'what was typed stays')
+
   // Registration with JavaScript: answered in place.
   assert.equal(await page.locator('#anmeldung [data-seat-text]').innerText(), 'Noch 2 Plätze frei')
   await page.fill('#register-first_name', 'Erik')
@@ -185,6 +193,7 @@ async function interactions(browser: Browser): Promise<void> {
   await page.waitForSelector('[data-form-status][data-tone="success"]')
   await page.goto(`${origin}/teile-deine-erfahrung`, { waitUntil: 'networkidle' })
   await page.fill('#quote', 'Ein Abend, an dem ich einfach zuhören durfte.')
+  assert.equal(await page.locator('#testimonial [data-char-count]').innerText(), '45/1000', 'the count follows the typing')
   await page.check('#testimonial input[name="privacy"]')
   await page.click('#testimonial button[type="submit"]')
   await page.waitForSelector('#testimonial-status[data-tone="success"]')

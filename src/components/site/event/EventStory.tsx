@@ -1,6 +1,6 @@
 import site from '@data/site.json'
 import type { EventRecord } from '@lib/event'
-import { textToHtml } from '@lib/text'
+import { textBlocks } from '@lib/text'
 import { link } from '@lib/ui'
 
 import Prose from '@components/site/ui/Prose'
@@ -28,7 +28,26 @@ export default function EventStory({ event }: Props) {
       </div>
       <div class="min-w-0 lg:col-span-6 lg:col-start-7">
         {event.description ? (
-          <Prose html={textToHtml(event.description)} />
+          <Prose>
+            {textBlocks(event.description).map((block) =>
+              block.list ? (
+                <ul>
+                  {block.lines.map((line) => (
+                    <li>{line}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>
+                  {block.lines.map((line, i) => (
+                    <>
+                      {i > 0 && <br />}
+                      {line}
+                    </>
+                  ))}
+                </p>
+              ),
+            )}
+          </Prose>
         ) : (
           <Prose>
             <p>

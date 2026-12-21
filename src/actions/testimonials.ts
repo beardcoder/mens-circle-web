@@ -2,7 +2,7 @@
 import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { id, privacy, required, text, website } from '@lib/fields'
+import { id, privacy, required, text, website } from './fields'
 import { db } from '@server/db/client'
 import { nowIso, testimonials } from '@server/db/schema'
 

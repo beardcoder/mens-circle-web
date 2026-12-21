@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { cacheControlForRoute } from '../src/lib/cache-policy'
+import { cacheControlForRoute } from '../src/app'
 
 // Pure string assertions: no server, no database, no build output.
 

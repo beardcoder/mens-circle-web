@@ -4,7 +4,7 @@ import { calendarEventFrom, googleCalendarUrl } from '@lib/ics'
 
 import Button from '@components/site/ui/Button'
 
-import { Close } from '../../../icons'
+import Icon from '@components/shared/Icon'
 
 interface Props {
   event: EventDTO
@@ -41,7 +41,7 @@ export default function CalendarButton({ event }: Props) {
             popovertargetaction="hide"
             class="absolute top-2 right-2 grid size-11 place-items-center text-fg-muted transition-colors duration-180 hover:bg-fg/6 hover:text-fg"
           >
-            <Close aria-hidden="true" class="size-5" />
+            <Icon name="close" class="size-5" />
           </button>
 
           <h2 id="calendar-modal-title" class="pr-10 text-sub text-fg">

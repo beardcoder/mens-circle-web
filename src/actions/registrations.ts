@@ -8,7 +8,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import type { EventRecord } from '@lib/event'
-import { checkbox, id, privacy, required, text, visitorEmail, website } from '@lib/fields'
+import { checkbox, id, privacy, required, text, visitorEmail, website } from './fields'
 import { holdsASeat, type Person, personOf, type RegistrationRecord } from '@lib/registration'
 import { cancelUrlFor, readCancelToken } from '@server/cancel-link'
 import { db } from '@server/db/client'

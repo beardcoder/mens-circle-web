@@ -2,7 +2,7 @@
  * The parts every write is built from, all Hono's own. A write is a POST route in a URL
  * table (src/routes/api.ts for the visitors, src/routes/admin/api.ts for the host):
  * its middleware, then a handler that reads `c.req.valid('form')` and answers with
- * what the write in src/actions returns. Sent by fetch (lib/form.ts), answered with
+ * what the write in src/actions returns. Sent by fetch (components/shared/Form.tsx), answered with
  * JSON: `{ to }` where the browser goes next, `{ message }` for the visitor, or
  * `{ error, fields }` (the first message per field) with the refusal's status.
  *
@@ -21,7 +21,7 @@ import { validator } from 'hono/validator'
 import { rateLimiter } from 'hono-rate-limiter'
 import { flattenError, z } from 'zod'
 
-import { id } from '@lib/fields'
+import { id } from './fields'
 import type { AppEnv } from '@lib/page'
 import { config } from '@server/config'
 import { clientIp } from '@server/ratelimit'

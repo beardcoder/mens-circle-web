@@ -16,7 +16,7 @@ export default function Button({ href, variant = 'primary', size = 'md', type = 
 
   return (
     <Tag href={href} type={href ? undefined : type} class={cx(button({ variant, size }), className)} {...(attributes as Record<string, string>)}>
-      <span data-label>{children}</span>
+      <span>{children}</span>
     </Tag>
   )
 }

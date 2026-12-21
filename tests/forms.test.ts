@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { answerWrite, form } from '../src/actions/guards'
-import { checkbox, privacy, text } from '../src/lib/fields'
+import { checkbox, privacy, text } from '../src/actions/fields'
 
 const schema = z.object({
   title: z.string({ error: 'Bitte gib einen Titel an.' }).trim().min(1, { error: 'Bitte gib einen Titel an.' }),

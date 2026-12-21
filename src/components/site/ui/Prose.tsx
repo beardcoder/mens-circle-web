@@ -1,16 +1,12 @@
-import { raw } from 'hono/html'
 import type { PropsWithChildren } from 'hono/jsx'
 
 import { cx } from '@lib/ui'
 
 /**
- * Shared typography for inline page content and HTML from the admin: paragraphs, links, lists,
- * subheadings, quotes and tables, on the reading measure. Element styles are
- * descendant variants, for both children and HTML strings.
+ * Shared typography for running text (children): paragraphs, links, lists, subheadings,
+ * quotes and tables, on the reading measure. Element styles are descendant variants.
  */
 interface Props extends PropsWithChildren {
-  /** Markup made here from plain text (`textToHtml`, lib/text.ts), already escaped. */
-  html?: string
   /** `measure` a line of running text (~62 characters); `column` the wider reading column of the legal pages. */
   width?: 'measure' | 'column'
   class?: string
@@ -30,8 +26,8 @@ const PROSE = [
   '[&_table]:my-6 [&_table]:w-full [&_td]:border-b [&_td]:border-line [&_td]:px-3 [&_td]:py-2 [&_td]:text-sm [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-sm [&_th]:font-bold [&_th]:text-fg',
 ]
 
-export default function Prose({ html, width = 'measure', class: className, children }: Props) {
+export default function Prose({ width = 'measure', class: className, children }: Props) {
   const classes = cx(WIDTHS[width], PROSE, className)
 
-  return <div class={classes}>{html === undefined ? children : raw(html)}</div>
+  return <div class={classes}>{children}</div>
 }

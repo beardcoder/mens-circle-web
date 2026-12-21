@@ -19,7 +19,7 @@ const HOST = `Basic ${btoa(`host:${ADMIN_PASSWORD}`)}`
 // The links this script signs must verify on the server it starts.
 config.CANCEL_LINK_SECRET = CANCEL_LINK_SECRET
 
-/** A form sent to its write's handler by fetch (lib/form.ts), as a browser of the site sends it; redirects are read, not followed. */
+/** A form sent to its write's handler by fetch (components/shared/Form.tsx), as a browser of the site sends it; redirects are read, not followed. */
 const formPost = (origin: string, body: Record<string, string>, authorization?: string): RequestInit => ({
   method: 'POST',
   redirect: 'manual',
@@ -438,7 +438,11 @@ try {
     assert.match(events, /\/event\/testabend</)
     assert.doesNotMatch(events, /\/event\/private</)
 
-    console.info(`Public HTML: home ${Buffer.byteLength(home)} bytes, overview ${Buffer.byteLength(overview)} bytes; zero hydrated islands.`)
+    const islands = (html: string): number => html.match(/data-island=/g)?.length ?? 0
+
+    console.info(
+      `Public HTML: home ${Buffer.byteLength(home)} bytes (${islands(home)} client components), overview ${Buffer.byteLength(overview)} bytes (${islands(overview)}).`,
+    )
   })
 
   // A malformed disposable database exercises unavailable-data states on a fresh server/cache.

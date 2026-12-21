@@ -1,7 +1,6 @@
 import { raw } from 'hono/html'
 import { currentPage } from '@lib/page'
 import site from '@data/site.json'
-import { canonicalUrl } from '@lib/canonical'
 
 /** The page's head: title, description, canonical URL, social cards, robots, icons, analytics and the JSON-LD. */
 interface Props {
@@ -142,6 +141,13 @@ function ArticleMeta({ publishedTime, modifiedTime }: Pick<Props, 'publishedTime
       <meta property="article:author" content="Markus Sommer" />
     </>
   )
+}
+
+/** A page's canonical URL, also where a page embeds the same string in structured data. */
+export function canonicalUrl(site: URL, pathname: string): string {
+  const normalised = pathname.replace(/(.)\/+$/, '$1')
+
+  return new URL(normalised, site).href
 }
 
 export default function SeoHead({

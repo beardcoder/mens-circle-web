@@ -11,7 +11,7 @@ import { config } from '@server/config'
 import { db } from '@server/db/client'
 import { byName, events, participants, registrations, seatHeld } from '@server/db/schema'
 
-import { Arrow } from '../../icons'
+import Icon from '@components/shared/Icon'
 
 /** Everyone, by name, with the evenings they held a seat on (among those still stored) and the day of the latest; `search` matches name, address or phone. */
 const listParticipants = (search = '') => {
@@ -77,7 +77,7 @@ export default new Hono<AppEnv>().get('/', (c) => {
                   </span>
                 </span>
                 <span aria-hidden="true" class={rowDisc}>
-                  <Arrow class="size-4" />
+                  <Icon name="arrow" class="size-4" />
                 </span>
               </a>
             </li>

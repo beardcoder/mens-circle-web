@@ -7,14 +7,14 @@ import { phoneLinks } from '@lib/format'
 import type { AppEnv } from '@lib/page'
 import { holdsASeat, type RegistrationRecord } from '@lib/registration'
 import { formatDateLong } from '@lib/time'
-import { button, control, cx } from '@lib/ui'
+import { button, cx } from '@lib/ui'
 import { backOfficeNote } from '@server/back-office'
 import { db } from '@server/db/client'
 import { registrationColumns } from '@server/db/queries'
 import { events, participants, registrations } from '@server/db/schema'
 
-import Field from '@components/shared/Field'
-import FormStatus from '@components/site/forms/FormStatus'
+import Action from '@components/admin/Action'
+import PersonForm from '@components/admin/PersonForm'
 
 const findParticipant = (id: string) => db().select().from(participants).where(eq(participants.id, id)).get() ?? null
 
@@ -39,14 +39,6 @@ export default new Hono<AppEnv>().get('/:id', (c) => {
 
   const evenings = listRegistrationsOfParticipant(person.id)
   const phone = phoneLinks(person.phone)
-
-  const input = (name: 'first_name' | 'last_name' | 'email' | 'phone') => ({
-    id: `person-${name}`,
-    name,
-    value: person[name],
-    class: control('sm'),
-    'aria-describedby': `person-${name}-error`,
-  })
 
   return c.render(
     <>
@@ -92,35 +84,20 @@ export default new Hono<AppEnv>().get('/:id', (c) => {
           <h2 id="data-title" class="border-b-2 border-line-bold pb-2 font-display text-xl font-extrabold text-fg">
             Angaben
           </h2>
-          <form id="person" method="post" action="/admin/api/teilnehmer/speichern" data-form="person" class="mt-4 grid gap-4">
-            <input type="hidden" name="id" value={person.id} />
-            <Field for="person-first_name" label="Vorname" errorId="person-first_name-error">
-              <input type="text" required maxlength={100} {...input('first_name')} />
-            </Field>
-            <Field for="person-last_name" label="Nachname" optional errorId="person-last_name-error">
-              <input type="text" maxlength={100} {...input('last_name')} />
-            </Field>
-            <Field for="person-email" label="E-Mail" errorId="person-email-error">
-              <input type="email" required maxlength={200} {...input('email')} />
-            </Field>
-            <Field for="person-phone" label="Telefon" optional errorId="person-phone-error">
-              <input type="tel" maxlength={50} {...input('phone')} />
-            </Field>
-            <button type="submit" class={cx(button({ size: 'sm' }), 'w-fit')}>
-              Speichern
-            </button>
-            <FormStatus form="person" />
-          </form>
+          <PersonForm person={{ id: person.id, first_name: person.first_name, last_name: person.last_name, email: person.email, phone: person.phone }} />
 
           <details class="mt-8 border-t-2 border-line-bold pt-4">
             <summary class="min-h-11 text-base font-bold text-danger">Person löschen …</summary>
-            <form method="post" action="/admin/api/teilnehmer/loeschen" data-form="person-remove" class="mt-2 grid gap-3">
-              <input type="hidden" name="id" value={person.id} />
+            <div class="mt-2 grid gap-3">
               <p class="text-base text-fg-soft">Löscht alle Angaben und jede Anmeldung dieser Person, auch für kommende Abende. Niemand wird benachrichtigt.</p>
-              <button type="submit" class={cx(button({ variant: 'secondary', size: 'sm' }), 'w-fit')}>
-                Endgültig löschen
-              </button>
-            </form>
+              <Action
+                action="/admin/api/teilnehmer/loeschen"
+                name="person-remove"
+                record={person.id}
+                label="Endgültig löschen"
+                look={cx(button({ variant: 'secondary', size: 'sm' }), 'w-fit')}
+              />
+            </div>
           </details>
         </section>
       </div>
