@@ -1,4 +1,4 @@
-import type { Children, PropsWithChildren } from '@kitajs/html'
+import type { Child, PropsWithChildren } from 'hono/jsx'
 import Section from '@components/site/ui/Section'
 
 /**
@@ -11,7 +11,7 @@ interface Props extends PropsWithChildren {
   anchor: string
   title: string
   intro: string
-  terms?: Children
+  terms?: Child
 }
 
 export default function Agreements({ anchor, title, intro, terms, children }: Props) {

@@ -1,57 +1,28 @@
-/** In-process fixed-window rate limiting. */
-type Bucket = { count: number; resetAt: number }
-
-const buckets = new Map<string, Bucket>()
-
-/** Sweep at most this often. Never affects the limit: an unswept expired bucket
- *  is still treated as expired below. */
-const SWEEP_INTERVAL_MS = 60_000
-let nextSweepAt = 0
-
-export const rateLimit = (key: string, ip: string, maxRequests: number, windowSeconds: number): boolean => {
-  const id = `${key}:${ip}`
-  const now = Date.now()
-
-  if (now >= nextSweepAt) {
-    for (const [bucketId, bucket] of buckets) {
-      if (bucket.resetAt < now) buckets.delete(bucketId)
-    }
-
-    nextSweepAt = now + SWEEP_INTERVAL_MS
-  }
-
-  const bucket = buckets.get(id)
-
-  if (!bucket || bucket.resetAt < now) {
-    buckets.set(id, { count: 1, resetAt: now + windowSeconds * 1000 })
-
-    return true
-  }
-
-  if (bucket.count >= maxRequests) return false
-
-  bucket.count++
-
-  return true
-}
-
 /**
- * Who sits in front of the app and may name the visitor's address. `cloudflare`:
- * trust `CF-Connecting-IP`, which Cloudflare sets and overwrites (only true while the
- * origin is reachable through Cloudflare alone). `none`: the socket's peer address.
- * `X-Forwarded-For` is never read: its first entry is whatever the client sent.
+ * Whose address a rate limit counts (hono-rate-limiter in actions/guards.ts).
+ * `cloudflare`: trust `CF-Connecting-IP`, which Cloudflare sets and overwrites (only
+ * true while the origin is reachable through Cloudflare alone). `none`: the socket's
+ * peer address. `X-Forwarded-For` is never read: its first entry is whatever the
+ * client sent.
  */
+import { getConnInfo } from '@hono/bun'
+import type { Context } from 'hono'
+
 export type TrustedProxy = 'cloudflare' | 'none'
 
 export const parseTrustedProxy = (value: string): TrustedProxy => (value === 'cloudflare' ? 'cloudflare' : 'none')
 
-/** The address a rate-limit bucket is keyed by. */
-export const clientIp = (request: Request, clientAddress: string | undefined, trust: TrustedProxy): string => {
+/** The address a rate limit is keyed by; `unknown` where the runtime names none (Vite's dev server, tests). */
+export const clientIp = (c: Context, trust: TrustedProxy): string => {
   if (trust === 'cloudflare') {
-    const cf = request.headers.get('cf-connecting-ip')?.trim()
+    const cf = c.req.header('cf-connecting-ip')?.trim()
 
     if (cf) return cf
   }
 
-  return clientAddress || 'unknown'
+  try {
+    return getConnInfo(c).remote.address || 'unknown'
+  } catch {
+    return 'unknown'
+  }
 }

@@ -6,9 +6,8 @@ import { id, required, text } from '@lib/fields'
 import type { Person } from '@lib/registration'
 import { db } from '@server/db/client'
 import { participants } from '@server/db/schema'
-import { Refusal } from '@server/refusal'
 
-import { byId, gone, host } from './guards'
+import { byId, done, gone, refuse, write } from './guards'
 
 /** A person as the host types them in: seated by hand (`registration.add`) or corrected (`participant.update`). */
 export const personFields = z.object({
@@ -31,7 +30,8 @@ export const toPerson = (fields: z.output<typeof personFields>): Person => ({
 
 export const participant = {
   /** The host corrects a person's details; refused when the address belongs to someone else. */
-  update: host(personFields.extend({ id }), ({ id: personId, ...fields }) => {
+  update: write(personFields.extend({ id }))((_c, { form }) => {
+    const { id: personId, ...fields } = form
     const person = toPerson(fields)
 
     if (!db().select({ id: participants.id }).from(participants).where(eq(participants.id, personId)).get()) throw gone('Diese Person')
@@ -42,7 +42,7 @@ export const participant = {
       .where(and(eq(participants.email, person.email), ne(participants.id, personId)))
       .get()
 
-    if (taken) throw new Refusal('Diese E-Mail-Adresse gehört schon zu einer anderen Person.', 409)
+    if (taken) throw refuse(409, 'Diese E-Mail-Adresse gehört schon zu einer anderen Person.')
 
     db()
       .update(participants)
@@ -50,7 +50,7 @@ export const participant = {
       .where(eq(participants.id, personId))
       .run()
 
-    return { to: `/admin/teilnehmer/${personId}`, ok: 'saved' }
+    return done(`/admin/teilnehmer/${personId}`, 'saved')
   }),
 
   /** Every detail and every registration of the person (the foreign key cascades), also for coming evenings; nobody is told. */

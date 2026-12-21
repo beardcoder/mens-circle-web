@@ -1,25 +1,34 @@
 /**
- * The build's files as the pages link them (`scripts/build.ts` writes the manifest,
- * the server hands it in at start): the stylesheet, the site's script, the fonts to
- * preload and every hashed file by its source path under `src/assets/`. Without a
- * build (in-process tests) the links are plain paths.
+ * What the pages link from the browser's build. `vite build` writes the files with
+ * hashed names and `dist/.vite/manifest.json`, which the server hands in at start
+ * (`useAssets`); without it (the Vite dev server, in-process tests) every link is the
+ * source path, which Vite serves itself.
  */
-export interface AssetManifest {
-  stylesheet: string
-  script: string
-  /** The fonts every page preloads. */
-  fonts: string[]
-  /** `images/markus-kreis-480.avif` → `/assets/markus-kreis-480.<hash>.avif` */
-  files: Record<string, string>
-}
 
-let manifest: AssetManifest = { stylesheet: '/assets/site.css', script: '/assets/site.js', fonts: [], files: {} }
+/** Vite's manifest: source path → built file. */
+export type ViteManifest = Record<string, { file: string }>
 
-export const useAssets = (built: AssetManifest): void => {
+const STYLESHEET = 'src/styles/global.css'
+const SCRIPT = 'src/client/site.ts'
+/** The faces every page preloads. */
+const FONTS = ['src/assets/fonts/big-shoulders-display.woff2', 'src/assets/fonts/public-sans.woff2']
+
+let manifest: ViteManifest | null = null
+
+export const useAssets = (built: ViteManifest): void => {
   manifest = built
 }
 
-export const assets = (): AssetManifest => manifest
+/** A source file as the page links it: its built file, or (without a build) the source itself. */
+const linked = (source: string): string => `/${manifest?.[source]?.file ?? source}`
 
-/** A file under `src/assets/` as the page links it. */
-export const assetUrl = (source: string): string => manifest.files[source] ?? `/assets/${source}`
+export const assets = (): { stylesheet: string; script: string; fonts: string[]; dev: boolean } => ({
+  stylesheet: linked(STYLESHEET),
+  script: linked(SCRIPT),
+  fonts: FONTS.map(linked),
+  // Vite's own client (hot reload) loads only without a build.
+  dev: manifest === null,
+})
+
+/** A file under `src/assets/` (`images/markus-kreis-480.avif`) as the page links it. */
+export const assetUrl = (source: string): string => linked(`src/assets/${source}`)

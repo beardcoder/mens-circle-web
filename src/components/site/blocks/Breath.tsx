@@ -1,4 +1,4 @@
-import type { Children, PropsWithChildren } from '@kitajs/html'
+import type { Child, PropsWithChildren } from 'hono/jsx'
 import BreathPacer from '@components/site/brand/BreathPacer'
 import Section from '@components/site/ui/Section'
 
@@ -13,8 +13,8 @@ interface Props extends PropsWithChildren {
   title: string
   note: string
   byline: string
-  points?: Children
-  quote?: Children
+  points?: Child
+  quote?: Child
 }
 
 const curve = '0,90 80,10 200,90 280,10 400,90 480,10 600,90 680,10 800,90 880,10 1000,90'

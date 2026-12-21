@@ -4,10 +4,11 @@
  */
 import { readFileSync } from 'node:fs'
 
+import { Hono } from 'hono'
+
+import type { AppEnv } from '@lib/page'
 import { readPublishedEvent } from '@server/db/queries'
 import { type FlyerFonts, renderFlyer } from '@server/flyer'
-
-import type { Route } from '../http/route'
 
 let fonts: FlyerFonts | undefined
 
@@ -20,24 +21,19 @@ const flyerFonts = (): FlyerFonts => {
   return fonts
 }
 
-export default {
-  async GET(ctx) {
-    const { status, event } = readPublishedEvent(ctx.params.slug)
+export default new Hono<AppEnv>().get('/:slug/flyer.pdf', async (c) => {
+  const { status, event } = readPublishedEvent(c.req.param('slug'))
 
-    if (!event) {
-      return new Response(status === 'not-found' ? 'Zu diesem Termin gibt es keinen Flyer.' : 'Der Termin konnte gerade nicht geladen werden.', {
-        status: status === 'not-found' ? 404 : 503,
-        headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
-      })
-    }
+  if (!event) {
+    return status === 'not-found'
+      ? c.text('Zu diesem Termin gibt es keinen Flyer.', 404, { 'Cache-Control': 'no-store' })
+      : c.text('Der Termin konnte gerade nicht geladen werden.', 503, { 'Cache-Control': 'no-store' })
+  }
 
-    const pdf = await renderFlyer(event, String(ctx.site), flyerFonts())
+  const pdf = await renderFlyer(event, String(c.var.site), flyerFonts())
 
-    return new Response(new Uint8Array(pdf), {
-      headers: {
-        'content-type': 'application/pdf',
-        'content-disposition': `inline; filename="maennerkreis-${event.slug}.pdf"`,
-      },
-    })
-  },
-} satisfies Route
+  return c.body(new Uint8Array(pdf), 200, {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `inline; filename="maennerkreis-${event.slug}.pdf"`,
+  })
+})

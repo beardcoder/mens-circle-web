@@ -3,10 +3,10 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Website of the Männerkreis — server-rendered JSX on Bun.serve with its own back office on SQLite (events, registrations, voices), listmonk for the newsletter.",
+  "description": "Website of the Männerkreis: a Hono app with Hono's JSX on Bun, built with Vite, with its own back office on SQLite (events, registrations, voices), listmonk for the newsletter.",
   "scripts": {
-    "dev": "bun scripts/dev.ts",
-    "build": "bun scripts/build.ts",
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
     "start": "bun server.ts",
     "preview": "bun run build && bun run start",
     "compile": "bun scripts/compile.ts",
@@ -23,9 +23,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@hono/vite-dev-server": "^0.26.1",
     "@stylistic/eslint-plugin": "^6.0.1",
-    "@tailwindcss/node": "^4.3.5",
-    "@tailwindcss/oxide": "^4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.6",
     "@types/pdfkit": "^0.17.7",
@@ -41,14 +41,17 @@
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.2"
+    "typescript-eslint": "^8.72.2",
+    "vite": "^8.4.5"
   },
   "overrides": {
     "@emnapi/runtime": "1.11.3"
   },
   "dependencies": {
-    "@kitajs/html": "^4.2.13",
+    "@hono/bun": "^1.0.2",
     "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.4",
+    "hono-rate-limiter": "^0.5.5",
     "pdfkit": "^0.21.0",
     "zod": "^4.6.7"
   }

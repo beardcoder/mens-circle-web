@@ -5,10 +5,12 @@
  * `abgesagt` (a refusal, such as the rate limit, shows under the button). Private:
  * never cached, never indexed, and the token is not sent on as a referrer.
  */
-import { escapeHtml } from '@kitajs/html'
+import { Hono } from 'hono'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 import site from '@data/site.json'
 import type { EventRecord } from '@lib/event'
+import type { AppEnv } from '@lib/page'
 import { holdsASeat } from '@lib/registration'
 import { formatDateLong } from '@lib/time'
 import { link } from '@lib/ui'
@@ -18,9 +20,6 @@ import { findEvent, findRegistration } from '@server/db/queries'
 import FormStatus from '@components/site/forms/FormStatus'
 import PageIntro from '@components/site/PageIntro'
 import Button from '@components/site/ui/Button'
-import SiteLayout from '@layouts/SiteLayout'
-
-import { page } from '../http/route'
 
 type State = 'confirm' | 'done' | 'already' | 'invalid'
 
@@ -52,7 +51,7 @@ const titles: Record<State, string> = {
 }
 
 /** The answer's status where it is not 200. */
-const statuses: Partial<Record<State, number>> = { invalid: 404 }
+const statuses: Partial<Record<State, ContentfulStatusCode>> = { invalid: 404 }
 
 interface Shown {
   state: State
@@ -61,12 +60,12 @@ interface Shown {
   event: EventRecord | null
 }
 
-/** What the link would cancel, or what came of it. The first name is the visitor's own typing, so it is escaped. */
+/** What the link would cancel, or what came of it. The first name is the visitor's own typing; JSX escapes it as text. */
 const Answer = ({ state, token, firstName, event }: Shown) => {
   const when = event ? formatDateLong(event.event_date) : ''
 
   return (
-    <SiteLayout title={`${titles[state]} – ${site.siteName}`} robots="noindex, nofollow">
+    <>
       <PageIntro
         eyebrow="Deine Anmeldung"
         title={titles[state]}
@@ -75,7 +74,7 @@ const Answer = ({ state, token, firstName, event }: Shown) => {
           <>
             {state === 'confirm' && event && (
               <>
-                Hallo {escapeHtml(firstName)}, du bist für „{event.title}“ am {when} angemeldet. Wenn du hier absagst, wird dein Platz wieder frei.
+                Hallo {firstName}, du bist für „{event.title}“ am {when} angemeldet. Wenn du hier absagst, wird dein Platz wieder frei.
               </>
             )}
             {state === 'done' && <>Danke fürs Bescheidgeben. Dein Platz ist wieder frei.</>}
@@ -117,19 +116,22 @@ const Answer = ({ state, token, firstName, event }: Shown) => {
         )}
       </PageIntro>
       <div class="pb-section"></div>
-    </SiteLayout>
+    </>
   )
 }
 
-export default page(async (ctx) => {
-  ctx.headers.set('Cache-Control', 'private, no-store')
-  ctx.headers.set('Referrer-Policy', 'no-referrer')
+export default new Hono<AppEnv>().get('/', async (c) => {
+  c.header('Cache-Control', 'private, no-store')
+  c.header('Referrer-Policy', 'no-referrer')
 
-  const token = ctx.url.searchParams.get('token') ?? ''
+  const token = c.req.query('token') ?? ''
   const found = await findCancellation(token)
-  const state = stateOf(found, ctx.url.searchParams.has('abgesagt'))
+  const state = stateOf(found, c.req.query('abgesagt') !== undefined)
 
-  ctx.status = statuses[state] ?? 200
+  c.status(statuses[state] ?? 200)
 
-  return <Answer state={state} token={token} firstName={found?.firstName || 'du'} event={found?.event ?? null} />
+  return c.render(<Answer state={state} token={token} firstName={found?.firstName || 'du'} event={found?.event ?? null} />, {
+    title: `${titles[state]} – ${site.siteName}`,
+    robots: 'noindex, nofollow',
+  })
 })

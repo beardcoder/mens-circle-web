@@ -1,26 +1,33 @@
 /**
  * The page being rendered: its URL as requested, the site's public origin, and
- * analytics when it is on. The server sets it around each render (`withPage`); a view
- * or component reads it with `currentPage()`, also after an `await`.
+ * analytics when it is on. The app puts `site` and `analytics` on every request's
+ * context (src/app.tsx); a view or component reads them with `currentPage()`, also
+ * after an `await` (hono/context-storage).
  */
-import { AsyncLocalStorage } from 'node:async_hooks'
+import { getContext } from 'hono/context-storage'
+
+export interface Analytics {
+  origin: string
+  websiteId: string
+}
+
+/** The app's Hono env: what every request's context carries. */
+export interface AppEnv {
+  Variables: {
+    site: URL
+    analytics: Analytics | null
+  }
+}
 
 export interface PageContext {
   url: URL
   site: URL
-  analytics: { origin: string; websiteId: string } | null
+  analytics: Analytics | null
 }
 
-const page = new AsyncLocalStorage<PageContext>()
-
-/** The page being rendered; only inside `withPage`. */
+/** The page being rendered; only while a request is handled. */
 export const currentPage = (): PageContext => {
-  const context = page.getStore()
+  const c = getContext<AppEnv>()
 
-  if (!context) throw new Error('currentPage() outside of a page render')
-
-  return context
+  return { url: new URL(c.req.url), site: c.var.site, analytics: c.var.analytics }
 }
-
-/** Runs a render with its page context. */
-export const withPage = <T>(context: PageContext, render: () => T): T => page.run(context, render)

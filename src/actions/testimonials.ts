@@ -2,12 +2,11 @@
 import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
-import type { Handler } from '../http/route'
 import { id, privacy, required, text, website } from '@lib/fields'
 import { db } from '@server/db/client'
 import { nowIso, testimonials } from '@server/db/schema'
 
-import { byId, type Done, host, visitor } from './guards'
+import { byId, done, limit, write } from './guards'
 
 const submissionFields = z.object({
   quote: required(1000, 'Bitte schreib ein paar Sätze über deinen Abend.')
@@ -43,44 +42,42 @@ const setPublished = (voiceId: string, published: boolean): void => {
     .run()
 }
 
-const toVoices = (ok: string): Done => ({ to: '/admin/stimmen', ok })
+const VOICES = '/admin/stimmen'
 
 /** A host action on one voice that only names it; back to the voices with the note `ok`. */
-const onVoice = (write: (voiceId: string) => void, ok: string): Handler =>
+const onVoice = (change: (voiceId: string) => void, ok: string) =>
   byId((voiceId) => {
-    write(voiceId)
+    change(voiceId)
 
-    return toVoices(ok)
+    return { to: VOICES, ok }
   })
 
 export const testimonial = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
 
   /** Stored unpublished: the voice appears once the host publishes it. */
-  submit: visitor({
-    input: submissionFields,
-    key: 'testimonial',
-    maxPerHour: 3,
-    fakeSuccess: () => SUBMITTED,
-    run: async (input) => {
-      insert({ quote: input.quote, name: input.author_name, role: input.role }, false)
+  submit: write(submissionFields)(limit('testimonial', 3), (_c, { form: input }) => {
+    if (input.website?.trim()) return { message: SUBMITTED }
 
-      return SUBMITTED
-    },
+    insert({ quote: input.quote, name: input.author_name, role: input.role }, false)
+
+    return { message: SUBMITTED }
   }),
 
   /* ── The host ────────────────────────────────────────────────────────────── */
 
-  create: host(voiceFields, (voice) => {
-    insert(voice, true)
+  create: write(voiceFields)((_c, { form }) => {
+    insert(form, true)
 
-    return toVoices('saved')
+    return done(VOICES, 'saved')
   }),
 
-  update: host(voiceFields.extend({ id }), ({ id: voiceId, ...voice }) => {
+  update: write(voiceFields.extend({ id }))((_c, { form }) => {
+    const { id: voiceId, ...voice } = form
+
     db().update(testimonials).set({ quote: voice.quote, author_name: voice.name, role: voice.role }).where(eq(testimonials.id, voiceId)).run()
 
-    return toVoices('saved')
+    return done(VOICES, 'saved')
   }),
 
   publish: onVoice((voiceId) => setPublished(voiceId, true), 'published-voice'),

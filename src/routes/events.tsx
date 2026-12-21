@@ -1,6 +1,9 @@
 /** `/event`: every coming evening, the questions around a sign-up and where to read on. */
+import { Hono } from 'hono'
+
 import site from '@data/site.json'
 import { breadcrumbSchema, eventSeriesSchema } from '@lib/event-seo'
+import type { AppEnv } from '@lib/page'
 import { link } from '@lib/ui'
 import { readSchedule } from '@server/db/queries'
 
@@ -9,29 +12,20 @@ import LinkBand from '@components/site/blocks/LinkBand'
 import EventList from '@components/site/event/EventList'
 import PageIntro from '@components/site/PageIntro'
 import AccordionItem from '@components/site/ui/AccordionItem'
-import SiteLayout from '@layouts/SiteLayout'
 
-import { page } from '../http/route'
-
-export default page((ctx) => {
+export default new Hono<AppEnv>().get('/', (c) => {
   const events = readSchedule()
 
-  if (events) {
-    ctx.publicCache = true
-  } else {
-    ctx.status = 503
-    ctx.headers.set('Cache-Control', 'no-store')
+  if (!events) {
+    c.status(503)
+    c.header('Cache-Control', 'no-store')
   }
 
-  const siteUrl = ctx.site
+  const siteUrl = c.var.site
   const canonical = new URL('/event', siteUrl).href
 
-  return (
-    <SiteLayout
-      title="Männerkreis Straubing | Termine und Anmeldung"
-      description="Wann trifft sich der Männerkreis im Raum Straubing? Hier findest du die Termine mit Treffpunkt, freien Plätzen und Anmeldung. Teilnahme auf Spendenbasis."
-      schemas={[eventSeriesSchema(siteUrl), breadcrumbSchema(siteUrl, [['Termine', canonical]])]}
-    >
+  return c.render(
+    <>
       <PageIntro
         eyebrow="Männerkreis im Raum Straubing"
         title="Termine und Anmeldung"
@@ -81,6 +75,12 @@ export default page((ctx) => {
           { href: '/#stimmen', title: 'Erfahrungen aus dem Männerkreis', text: 'Was Teilnehmer nach einem Treffen geschrieben haben.' },
         ]}
       />
-    </SiteLayout>
+    </>,
+    {
+      title: 'Männerkreis Straubing | Termine und Anmeldung',
+      description:
+        'Wann trifft sich der Männerkreis im Raum Straubing? Hier findest du die Termine mit Treffpunkt, freien Plätzen und Anmeldung. Teilnahme auf Spendenbasis.',
+      schemas: [eventSeriesSchema(siteUrl), breadcrumbSchema(siteUrl, [['Termine', canonical]])],
+    },
   )
 })

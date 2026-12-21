@@ -1,7 +1,9 @@
 /** `/admin/teilnehmer`: everyone on a list, now or before; `?q=` searches name, address and phone. */
 import { and, count, eq, like, max, or, sql } from 'drizzle-orm'
+import { Hono } from 'hono'
 
 import site from '@data/site.json'
+import type { AppEnv } from '@lib/page'
 import { formatDateShort } from '@lib/time'
 import { button, control, rowDisc } from '@lib/ui'
 import { backOfficeNote } from '@server/back-office'
@@ -9,9 +11,6 @@ import { config } from '@server/config'
 import { db } from '@server/db/client'
 import { byName, events, participants, registrations, seatHeld } from '@server/db/schema'
 
-import AdminLayout from '@layouts/AdminLayout'
-
-import { page } from '../../http/route'
 import { Arrow } from '../../icons'
 
 /** Everyone, by name, with the evenings they held a seat on (among those still stored) and the day of the latest; `search` matches name, address or phone. */
@@ -36,12 +35,12 @@ const listParticipants = (search = '') => {
     .all()
 }
 
-export default page((ctx) => {
-  const search = (ctx.url.searchParams.get('q') ?? '').trim().slice(0, 100)
+export default new Hono<AppEnv>().get('/', (c) => {
+  const search = (c.req.query('q') ?? '').trim().slice(0, 100)
   const people = listParticipants(search)
 
-  return (
-    <AdminLayout title="Teilnehmer" current="teilnehmer" note={backOfficeNote(ctx)}>
+  return c.render(
+    <>
       <h1 class="text-sub text-fg">Teilnehmer</h1>
       <p class="mt-3 max-w-measure text-base text-fg-muted">
         Wer für einen Abend auf der Liste steht oder stand. {config.RETENTION_DAYS} Tage nach einem Abend löscht {site.siteName} die Anmeldungen von selbst, und
@@ -64,10 +63,10 @@ export default page((ctx) => {
             <li class="border-b border-line-strong">
               <a href={`/admin/teilnehmer/${person.id}`} class="group/row grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3">
                 <span class="min-w-0">
-                  <span safe class="block text-md font-bold wrap-anywhere text-fg">
+                  <span class="block text-md font-bold wrap-anywhere text-fg">
                     {person.first_name} {person.last_name}
                   </span>
-                  <span safe class="block text-sm wrap-anywhere text-fg-muted">
+                  <span class="block text-sm wrap-anywhere text-fg-muted">
                     {[
                       person.email,
                       person.evenings === 1 ? '1 Abend' : `${person.evenings} Abende`,
@@ -87,6 +86,7 @@ export default page((ctx) => {
       ) : (
         <p class="mt-6 border-t-2 border-line-bold pt-4 text-md text-fg-soft">{search ? 'Niemand gefunden.' : 'Noch niemand.'}</p>
       )}
-    </AdminLayout>
+    </>,
+    { title: 'Teilnehmer', current: 'teilnehmer', note: backOfficeNote(c) },
   )
 })

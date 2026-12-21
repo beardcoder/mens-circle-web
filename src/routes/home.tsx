@@ -1,8 +1,10 @@
 /** `/`: the circle in one page, from the statement and the next evening to the questions and the dates by mail. */
 import { asc, desc, eq, sql } from 'drizzle-orm'
+import { Hono } from 'hono'
 
 import site from '@data/site.json'
 import { eventSeriesSchema } from '@lib/event-seo'
+import type { AppEnv } from '@lib/page'
 import { db } from '@server/db/client'
 import { readSchedule } from '@server/db/queries'
 import { testimonials } from '@server/db/schema'
@@ -24,13 +26,10 @@ import NotRequiredItem from '@components/site/blocks/NotRequiredItem'
 import Term from '@components/site/blocks/Term'
 import Testimonials, { type TestimonialDTO } from '@components/site/blocks/Testimonials'
 import AccordionItem from '@components/site/ui/AccordionItem'
-import SiteLayout from '@layouts/SiteLayout'
-
-import { page } from '../http/route'
 
 /**
  * Published voices in curated order, newest first; null when they cannot be read (the
- * page then renders without them and is not cached).
+ * page then renders without them and is not stored).
  */
 const readPublishedTestimonials = (): TestimonialDTO[] | null => {
   try {
@@ -50,26 +49,18 @@ const readPublishedTestimonials = (): TestimonialDTO[] | null => {
   }
 }
 
-export default page((ctx) => {
-  // Rendered on a route-cache miss; actions purge the cache when the data changes.
+export default new Hono<AppEnv>().get('/', (c) => {
+  // Rendered on a page-cache miss; every accepted write empties the cache.
   const events = readSchedule()
   const voices = readPublishedTestimonials()
 
-  if (!events) ctx.status = 503
+  if (!events) c.status(503)
 
-  // A partial page is shown, but never stored.
-  if (events && voices) {
-    ctx.publicCache = true
-  } else {
-    ctx.headers.set('Cache-Control', 'no-store')
-  }
+  // A partial page is shown, but never stored (the page cache skips `no-store`).
+  if (!events || !voices) c.header('Cache-Control', 'no-store')
 
-  return (
-    <SiteLayout
-      title="Männerkreis in Straubing | Männerkreis Niederbayern"
-      description="Beim Männerkreis in Straubing sprechen wir über das, was uns gerade beschäftigt. Du kannst erst mal zuhören. Alle zwei bis vier Wochen auf Spendenbasis."
-      schemas={[eventSeriesSchema(ctx.site)]}
-    >
+  return c.render(
+    <>
       <Hero
         primary={{ href: '/event', label: 'Termine ansehen' }}
         secondary={{ href: '#abend', label: 'So läuft ein Abend' }}
@@ -240,6 +231,12 @@ export default page((ctx) => {
         whatsappLink={site.whatsappCommunityLink}
         location="home-newsletter"
       />
-    </SiteLayout>
+    </>,
+    {
+      title: 'Männerkreis in Straubing | Männerkreis Niederbayern',
+      description:
+        'Beim Männerkreis in Straubing sprechen wir über das, was uns gerade beschäftigt. Du kannst erst mal zuhören. Alle zwei bis vier Wochen auf Spendenbasis.',
+      schemas: [eventSeriesSchema(c.var.site)],
+    },
   )
 })

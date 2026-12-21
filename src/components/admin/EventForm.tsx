@@ -51,13 +51,13 @@ export default function EventForm({ action, values, submit, id }: Props) {
       <div class={group}>
         <h2 class={legend}>Was</h2>
         <Field for="event-title" label="Titel" errorId="event-title-error" class="sm:col-span-2">
-          <input type="text" required maxlength="120" {...input('title')} />
+          <input type="text" required maxlength={120} {...input('title')} />
         </Field>
         <Field for="event-max_participants" label="Plätze" errorId="event-max_participants-error">
           <input type="number" inputmode="numeric" min="1" max="200" required {...input('max_participants')} />
         </Field>
         <Field for="event-cost_basis" label="Beitrag" optional hint="Leer heißt: auf Spendenbasis." errorId="event-cost_basis-error">
-          <input type="text" maxlength="120" {...input('cost_basis')} />
+          <input type="text" maxlength={120} {...input('cost_basis')} />
         </Field>
         <Field
           for="event-description"
@@ -67,7 +67,7 @@ export default function EventForm({ action, values, submit, id }: Props) {
           errorId="event-description-error"
           class="sm:col-span-2"
         >
-          <textarea id="event-description" name="description" rows="8" maxlength="5000" class={control('sm', 'multiline')}>
+          <textarea id="event-description" name="description" rows={8} maxlength={5000} class={control('sm', 'multiline')}>
             {values.description ?? ''}
           </textarea>
         </Field>
@@ -76,16 +76,16 @@ export default function EventForm({ action, values, submit, id }: Props) {
       <div class={group}>
         <h2 class={legend}>Wo</h2>
         <Field for="event-location" label="Ort" optional hint="Der Name des Hauses oder Raums." errorId="event-location-error" class="sm:col-span-2">
-          <input type="text" maxlength="120" {...input('location')} />
+          <input type="text" maxlength={120} {...input('location')} />
         </Field>
         <Field for="event-street" label="Straße und Hausnummer" optional errorId="event-street-error" class="sm:col-span-2">
-          <input type="text" maxlength="120" autocomplete="off" {...input('street')} />
+          <input type="text" maxlength={120} autocomplete="off" {...input('street')} />
         </Field>
         <Field for="event-postal_code" label="PLZ" optional errorId="event-postal_code-error">
-          <input type="text" inputmode="numeric" maxlength="10" autocomplete="off" {...input('postal_code')} />
+          <input type="text" inputmode="numeric" maxlength={10} autocomplete="off" {...input('postal_code')} />
         </Field>
         <Field for="event-city" label="Stadt" optional errorId="event-city-error">
-          <input type="text" maxlength="80" autocomplete="off" {...input('city')} />
+          <input type="text" maxlength={80} autocomplete="off" {...input('city')} />
         </Field>
         <Field
           for="event-location_details"
@@ -95,7 +95,7 @@ export default function EventForm({ action, values, submit, id }: Props) {
           errorId="event-location_details-error"
           class="sm:col-span-2"
         >
-          <input type="text" maxlength="300" {...input('location_details')} />
+          <input type="text" maxlength={300} {...input('location_details')} />
         </Field>
         <Field
           for="event-coordinates"
@@ -105,7 +105,7 @@ export default function EventForm({ action, values, submit, id }: Props) {
           errorId="event-coordinates-error"
           class="sm:col-span-2"
         >
-          <input type="text" inputmode="decimal" maxlength="60" autocomplete="off" {...input('coordinates')} />
+          <input type="text" inputmode="decimal" maxlength={60} autocomplete="off" {...input('coordinates')} />
         </Field>
       </div>
 

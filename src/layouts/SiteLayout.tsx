@@ -1,4 +1,6 @@
-import type { PropsWithChildren } from '@kitajs/html'
+import { raw } from 'hono/html'
+import type { PropsWithChildren } from 'hono/jsx'
+
 import { assets } from '@lib/assets'
 
 import BackToTop from '@components/site/BackToTop'
@@ -8,15 +10,19 @@ import SeoHead, { type SeoProps } from '@components/site/SeoHead'
 
 import { bootScript, fontScript, speculationRules } from '../scripts/inline'
 
-/** The frame of every public page: the head (SeoHead, the inline scripts, fonts, stylesheet and the site's script), header, main and footer. */
-type Props = SeoProps &
-  PropsWithChildren & {
-    headerEventTime?: HeaderProps['eventTime']
-    headerAction?: HeaderProps['action']
-  }
+/** What a public page hands its frame (`c.render(content, props)`, src/app.tsx): its head and the header's call to action. */
+export type SitePageProps = SeoProps & {
+  headerEventTime?: HeaderProps['eventTime']
+  headerAction?: HeaderProps['action']
+}
 
-export default function SiteLayout({ headerAction, headerEventTime, children, ...seo }: Props) {
-  const { stylesheet, script, fonts } = assets()
+/**
+ * The frame of every public page, rendered by the site's jsxRenderer: the head
+ * (SeoHead, the inline scripts, fonts, stylesheet and the site's script), header, main
+ * and footer.
+ */
+export default function SiteLayout({ headerAction, headerEventTime, children, ...seo }: PropsWithChildren<SitePageProps>) {
+  const { stylesheet, script, fonts, dev } = assets()
 
   return (
     <html lang="de" dir="ltr">
@@ -24,20 +30,21 @@ export default function SiteLayout({ headerAction, headerEventTime, children, ..
         <meta charset="UTF-8" />
         {/* Viewport and title first, then the scripts that must run before the first paint. */}
         <SeoHead {...seo} />
-        <script>{bootScript}</script>
+        <script>{raw(bootScript)}</script>
         {/* Both faces are in the first viewport. */}
         {fonts.map((href) => (
           <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="" />
         ))}
         <link rel="stylesheet" href={stylesheet} />
-        <script>{fontScript}</script>
-        <script type="speculationrules">{speculationRules}</script>
+        <script>{raw(fontScript)}</script>
+        <script type="speculationrules">{raw(speculationRules)}</script>
+        {dev && <script type="module" src="/@vite/client" />}
         <script type="module" src={script} />
       </head>
       <body>
         {/* Top sentinel: a static, in-flow target at position 0 for scroll-to-top; it
             takes the focus there, so the next Tab starts at the top (BackToTop). */}
-        <span id="top" tabindex="-1"></span>
+        <span id="top" tabindex={-1}></span>
 
         <a
           href="#main"
@@ -55,7 +62,7 @@ export default function SiteLayout({ headerAction, headerEventTime, children, ..
 
         <Header eventTime={headerEventTime} action={headerAction} />
 
-        <main id="main" tabindex="-1">
+        <main id="main" tabindex={-1}>
           {children}
 
           {/* Fixed to the corner, but inside a landmark, on the page's own colours. */}

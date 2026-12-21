@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from '@kitajs/html'
+import type { PropsWithChildren } from 'hono/jsx'
 import { assetUrl } from '@lib/assets'
 import { button } from '@lib/ui'
 

@@ -7,10 +7,11 @@
 import { $ } from 'bun'
 
 const assets = [
-  // Favicons, share images, robots.txt (http/static.ts).
+  // Favicons, share images, robots.txt (served by src/app.tsx).
   'public',
-  // The build's hashed assets and its manifest (scripts/build.ts, run first).
+  // The browser's build (`vite build`, run first); not the browser checks' screenshots in dist/.
   'dist/assets',
+  'dist/.vite/manifest.json',
   // The migrations, applied when the database opens (server.ts names the folder).
   'drizzle',
   // The flyer's and the mails' fonts (routes/event-flyer.ts, routes/mail-fonts.ts).
@@ -20,5 +21,5 @@ const assets = [
   'node_modules/unicode-properties/data.trie',
 ]
 
-await $`bun scripts/build.ts`
+await $`bun --bun vite build`
 await $`bun compile --no-script server.ts ${assets.flatMap((asset) => ['--asset', asset])} --outfile build/mens-circle`

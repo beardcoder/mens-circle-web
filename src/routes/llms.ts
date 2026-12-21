@@ -1,14 +1,14 @@
 /** `GET /llms.txt`: the site in a few lines for language models. */
+import { Hono } from 'hono'
+
 import site from '@data/site.json'
+import type { AppEnv } from '@lib/page'
 
-import type { Route } from '../http/route'
+export default new Hono<AppEnv>().get('/', (c) => {
+  const url = (path: string) => new URL(path, c.var.site).href
 
-export default {
-  GET(ctx) {
-    const url = (path: string) => new URL(path, ctx.site).href
-
-    return new Response(
-      `# ${site.siteName}
+  return c.text(
+    `# ${site.siteName}
 
 > ${site.description}
 
@@ -18,7 +18,7 @@ export default {
 - [Termine und Anmeldung](${url('/event')}): Hier stehen die nächsten Treffen, die Treffpunkte und die freien Plätze.
 - [Warum ich den Männerkreis leite](${url('/warum-ich-den-maennerkreis-leite')}): Markus Sommer über die Gründung des Kreises und seine Rolle in der Runde.
 `,
-      { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
-    )
-  },
-} satisfies Route
+    200,
+    { 'Content-Type': 'text/plain; charset=utf-8' },
+  )
+})

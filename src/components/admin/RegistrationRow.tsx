@@ -37,14 +37,10 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
       <details class="group/person">
         <summary class="flex min-h-14 list-none items-center justify-between gap-4 py-3 [&::-webkit-details-marker]:hidden">
           <span class="min-w-0">
-            <span safe class={cx('block text-md font-bold wrap-anywhere', seated ? 'text-fg' : 'text-fg-muted line-through')}>
+            <span class={cx('block text-md font-bold wrap-anywhere', seated ? 'text-fg' : 'text-fg-muted line-through')}>
               {r.first_name} {r.last_name}
             </span>
-            {(state || r.note) && (
-              <span safe class="block text-sm text-fg-muted">
-                {[state, r.note].filter(Boolean).join(' · ')}
-              </span>
-            )}
+            {(state || r.note) && <span class="block text-sm text-fg-muted">{[state, r.note].filter(Boolean).join(' · ')}</span>}
           </span>
           <span
             aria-hidden="true"
@@ -74,12 +70,12 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
           <dl class="grid gap-1 text-base text-fg-soft">
             <div class="wrap-anywhere">
               <dt class="sr-only">E-Mail</dt>
-              <dd safe>{r.email}</dd>
+              <dd>{r.email}</dd>
             </div>
             {r.phone && (
               <div>
                 <dt class="sr-only">Telefon</dt>
-                <dd safe>{r.phone}</dd>
+                <dd>{r.phone}</dd>
               </div>
             )}
             <div>
@@ -94,7 +90,7 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
               Notiz (nur für dich)
             </label>
             <div class="flex gap-2">
-              <input id={`note-${r.id}`} name="note" type="text" maxlength="1000" value={r.note} class={control('sm')} />
+              <input id={`note-${r.id}`} name="note" type="text" maxlength={1000} value={r.note} class={control('sm')} />
               <button type="submit" class={button({ variant: 'secondary', size: 'sm' })}>
                 Sichern
               </button>

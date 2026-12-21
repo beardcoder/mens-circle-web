@@ -12,10 +12,9 @@ import { listSeatedRegistrations } from '@server/db/queries'
 import { eventMessages } from '@server/db/schema'
 import { eventMessage } from '@server/mail'
 import { deliver } from '@server/mailer'
-import { Refusal } from '@server/refusal'
 
-import { eventOf, toEvening } from './events'
-import { host } from './guards'
+import { eveningPage, eventOf } from './events'
+import { done, refuse, write } from './guards'
 
 const messageFields = z.object({
   event: id,
@@ -25,7 +24,8 @@ const messageFields = z.object({
 
 export const message = {
   /** To everyone who holds a seat, each with their own cancel link. */
-  send: host(messageFields, async ({ event: eventId, subject, body }) => {
+  send: write(messageFields)(async (_c, { form }) => {
+    const { event: eventId, subject, body } = form
     const evening = eventOf(eventId)
     let sent = 0
     let failed = 0
@@ -39,10 +39,10 @@ export const message = {
 
     db().insert(eventMessages).values({ event_id: evening.id, subject, body, recipients: sent, failed }).run()
 
-    if (sent + failed === 0) throw new Refusal('Für diesen Abend ist niemand angemeldet.', 409)
+    if (sent + failed === 0) throw refuse(409, 'Für diesen Abend ist niemand angemeldet.')
 
-    if (failed > 0) throw new Refusal(`${failed} von ${sent + failed} E-Mails konnten nicht gesendet werden.`, 502)
+    if (failed > 0) throw refuse(502, `${failed} von ${sent + failed} E-Mails konnten nicht gesendet werden.`)
 
-    return toEvening(eventId, `sent-${sent}`)
+    return done(eveningPage(eventId), `sent-${sent}`)
   }),
 }

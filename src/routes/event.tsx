@@ -1,6 +1,9 @@
 /** `/event/<slug>`: one evening, its invitation, the sign-up beside the conversation, and the meeting place. */
+import { Hono } from 'hono'
+
 import { type EventRecord, splitFee, toPublicEvent } from '@lib/event'
 import { breadcrumbSchema, buildEventMeta, buildEventSchema } from '@lib/event-seo'
+import type { AppEnv } from '@lib/page'
 import { eventDay, formatDateShort, formatTimeRange } from '@lib/time'
 import { readPublishedEvent } from '@server/db/queries'
 
@@ -9,29 +12,21 @@ import EventIntro from '@components/site/event/EventIntro'
 import EventMapSection from '@components/site/event/EventMapSection'
 import EventRegister from '@components/site/event/EventRegister'
 import EventStory from '@components/site/event/EventStory'
-import SiteLayout from '@layouts/SiteLayout'
-
-import { page, redirect } from '../http/route'
 
 const hasPlace = (event: EventRecord): boolean => !!(event.location || event.street || event.city || (event.latitude !== null && event.longitude !== null))
 
-export default page((ctx) => {
-  // One page per event, read on a route-cache miss, so a new or edited event is live at once.
-  const { status, event } = readPublishedEvent(ctx.params.slug)
+export default new Hono<AppEnv>().get('/:slug', (c) => {
+  // One page per event, read on a page-cache miss, so a new or edited event is live at once;
+  // a sign-up (`/api/anmeldung`), like every accepted write, empties the cache.
+  const { status, event } = readPublishedEvent(c.req.param('slug'))
 
-  if (status === 'not-found') return redirect('/event')
+  if (status === 'not-found') return c.redirect('/event')
 
   if (!event) {
-    return new Response('Der Termin ist gerade nicht abrufbar. Bitte versuche es später erneut.', {
-      status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '30' },
-    })
+    return c.text('Der Termin ist gerade nicht abrufbar. Bitte versuche es später erneut.', 503, { 'Cache-Control': 'no-store', 'Retry-After': '30' })
   }
 
-  // Read completely, so it may enter the route cache; a sign-up (`/api/anmeldung`) empties it.
-  ctx.publicCache = true
-
-  const siteUrl = ctx.site
+  const siteUrl = c.var.site
 
   // This is the page people forward, so the preview answers "when, where, still a
   // seat?" without anyone opening the link.
@@ -48,21 +43,8 @@ export default page((ctx) => {
     [meta.ogTitle, new URL(`/event/${event.slug}`, siteUrl).href],
   ])
 
-  return (
-    <SiteLayout
-      title={meta.title}
-      description={meta.description}
-      ogTitle={meta.ogTitle}
-      ogImageAlt={meta.imageAlt}
-      socialDetails={meta.details}
-      schemas={[eventSchema, breadcrumbs]}
-      headerEventTime={{
-        day: eventDay(event.event_date),
-        date: formatDateShort(event.event_date),
-        hours: formatTimeRange(event.start_time, event.end_time),
-      }}
-      headerAction={event.is_past || event.is_full ? undefined : { href: '#anmeldung', label: 'Anmelden' }}
-    >
+  return c.render(
+    <>
       {/* Invitation and date, the conversation beside the signup, then the meeting place. */}
       <EventIntro event={event}>
         <EventRegister event={toPublicEvent(event)} contribution={splitFee(event.cost_basis)} />
@@ -79,6 +61,20 @@ export default page((ctx) => {
           { href: '/warum-ich-den-maennerkreis-leite', title: 'Warum ich den Männerkreis leite' },
         ]}
       />
-    </SiteLayout>
+    </>,
+    {
+      title: meta.title,
+      description: meta.description,
+      ogTitle: meta.ogTitle,
+      ogImageAlt: meta.imageAlt,
+      socialDetails: meta.details,
+      schemas: [eventSchema, breadcrumbs],
+      headerEventTime: {
+        day: eventDay(event.event_date),
+        date: formatDateShort(event.event_date),
+        hours: formatTimeRange(event.start_time, event.end_time),
+      },
+      headerAction: event.is_past || event.is_full ? undefined : { href: '#anmeldung', label: 'Anmelden' },
+    },
   )
 })

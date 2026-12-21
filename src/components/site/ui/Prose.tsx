@@ -1,4 +1,6 @@
-import type { PropsWithChildren } from '@kitajs/html'
+import { raw } from 'hono/html'
+import type { PropsWithChildren } from 'hono/jsx'
+
 import { cx } from '@lib/ui'
 
 /**
@@ -7,6 +9,7 @@ import { cx } from '@lib/ui'
  * descendant variants, for both children and HTML strings.
  */
 interface Props extends PropsWithChildren {
+  /** Markup made here from plain text (`textToHtml`, lib/text.ts), already escaped. */
   html?: string
   /** `measure` a line of running text (~62 characters); `column` the wider reading column of the legal pages. */
   width?: 'measure' | 'column'
@@ -30,5 +33,5 @@ const PROSE = [
 export default function Prose({ html, width = 'measure', class: className, children }: Props) {
   const classes = cx(WIDTHS[width], PROSE, className)
 
-  return <div class={classes}>{html ?? children}</div>
+  return <div class={classes}>{html === undefined ? children : raw(html)}</div>
 }

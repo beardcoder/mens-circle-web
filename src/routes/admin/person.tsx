@@ -1,8 +1,10 @@
 /** `/admin/teilnehmer/:id`: one person: how to reach him, his evenings, his details, and deleting him. */
 import { desc, eq, getTableColumns } from 'drizzle-orm'
+import { Hono } from 'hono'
 
 import { type EventRecord, eventFromRow } from '@lib/event'
 import { phoneLinks } from '@lib/format'
+import type { AppEnv } from '@lib/page'
 import { holdsASeat, type RegistrationRecord } from '@lib/registration'
 import { formatDateLong } from '@lib/time'
 import { button, control, cx } from '@lib/ui'
@@ -13,9 +15,6 @@ import { events, participants, registrations } from '@server/db/schema'
 
 import Field from '@components/shared/Field'
 import FormStatus from '@components/site/forms/FormStatus'
-import AdminLayout from '@layouts/AdminLayout'
-
-import { page, redirect } from '../../http/route'
 
 const findParticipant = (id: string) => db().select().from(participants).where(eq(participants.id, id)).get() ?? null
 
@@ -33,10 +32,10 @@ const listRegistrationsOfParticipant = (participantId: string): Array<{ registra
 
 const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 text-base font-bold text-fg hover:bg-fg hover:text-surface'
 
-export default page((ctx) => {
-  const person = findParticipant(ctx.params.id ?? '')
+export default new Hono<AppEnv>().get('/:id', (c) => {
+  const person = findParticipant(c.req.param('id'))
 
-  if (!person) return redirect('/admin/teilnehmer')
+  if (!person) return c.redirect('/admin/teilnehmer')
 
   const evenings = listRegistrationsOfParticipant(person.id)
   const phone = phoneLinks(person.phone)
@@ -49,14 +48,9 @@ export default page((ctx) => {
     'aria-describedby': `person-${name}-error`,
   })
 
-  return (
-    <AdminLayout
-      title={`${person.first_name} ${person.last_name}`}
-      current="teilnehmer"
-      back={{ href: '/admin/teilnehmer', label: 'Teilnehmer' }}
-      note={backOfficeNote(ctx)}
-    >
-      <h1 safe class="text-sub wrap-anywhere text-fg">
+  return c.render(
+    <>
+      <h1 class="text-sub wrap-anywhere text-fg">
         {person.first_name} {person.last_name}
       </h1>
       <div class="mt-4 flex flex-wrap gap-2">
@@ -85,7 +79,7 @@ export default page((ctx) => {
               <li class="border-b border-line-strong">
                 <a href={`/admin/termine/${event.id}`} class="grid min-h-14 content-center py-3">
                   <span class="text-md font-bold text-fg">{formatDateLong(event.event_date)}</span>
-                  <span safe class="text-sm text-fg-muted">
+                  <span class="text-sm text-fg-muted">
                     {[event.title, holdsASeat(registration.status) ? 'angemeldet' : 'abgesagt', registration.note].filter(Boolean).join(' · ')}
                   </span>
                 </a>
@@ -101,16 +95,16 @@ export default page((ctx) => {
           <form id="person" method="post" action="/admin/api/teilnehmer/speichern" data-form="person" class="mt-4 grid gap-4">
             <input type="hidden" name="id" value={person.id} />
             <Field for="person-first_name" label="Vorname" errorId="person-first_name-error">
-              <input type="text" required maxlength="100" {...input('first_name')} />
+              <input type="text" required maxlength={100} {...input('first_name')} />
             </Field>
             <Field for="person-last_name" label="Nachname" optional errorId="person-last_name-error">
-              <input type="text" maxlength="100" {...input('last_name')} />
+              <input type="text" maxlength={100} {...input('last_name')} />
             </Field>
             <Field for="person-email" label="E-Mail" errorId="person-email-error">
-              <input type="email" required maxlength="200" {...input('email')} />
+              <input type="email" required maxlength={200} {...input('email')} />
             </Field>
             <Field for="person-phone" label="Telefon" optional errorId="person-phone-error">
-              <input type="tel" maxlength="50" {...input('phone')} />
+              <input type="tel" maxlength={50} {...input('phone')} />
             </Field>
             <button type="submit" class={cx(button({ size: 'sm' }), 'w-fit')}>
               Speichern
@@ -130,6 +124,12 @@ export default page((ctx) => {
           </details>
         </section>
       </div>
-    </AdminLayout>
+    </>,
+    {
+      title: `${person.first_name} ${person.last_name}`,
+      current: 'teilnehmer',
+      back: { href: '/admin/teilnehmer', label: 'Teilnehmer' },
+      note: backOfficeNote(c),
+    },
   )
 })

@@ -1,4 +1,4 @@
-import type { Children } from '@kitajs/html'
+import type { Child } from 'hono/jsx'
 import Section from '@components/site/ui/Section'
 
 interface Props {
@@ -6,7 +6,7 @@ interface Props {
   title: string
   subtitle: string
   /** The steps, each a `JourneyStep`. */
-  steps: Children
+  steps: Child
 }
 
 export default function JourneySteps({ anchor, title, subtitle, steps }: Props) {

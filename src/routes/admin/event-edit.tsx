@@ -1,27 +1,23 @@
 /** `/admin/termine/:id/bearbeiten`: an evening's details, and deleting it. */
+import { Hono } from 'hono'
+
+import type { AppEnv } from '@lib/page'
 import { formatDateLong } from '@lib/time'
 import { button, cx } from '@lib/ui'
 import { backOfficeNote } from '@server/back-office'
 import { findEvent } from '@server/db/queries'
 
 import EventForm from '@components/admin/EventForm'
-import AdminLayout from '@layouts/AdminLayout'
 
 import { eventFormValues } from '../../actions/events'
-import { page, redirect } from '../../http/route'
 
-export default page((ctx) => {
-  const event = findEvent(ctx.params.id ?? '')
+export default new Hono<AppEnv>().get('/:id/bearbeiten', (c) => {
+  const event = findEvent(c.req.param('id'))
 
-  if (!event) return redirect('/admin/termine')
+  if (!event) return c.redirect('/admin/termine')
 
-  return (
-    <AdminLayout
-      title="Termin bearbeiten"
-      current="termine"
-      back={{ href: `/admin/termine/${event.id}`, label: formatDateLong(event.event_date) }}
-      note={backOfficeNote(ctx)}
-    >
+  return c.render(
+    <>
       <h1 class="text-sub text-fg">Termin bearbeiten</h1>
       <div class="mt-8">
         <EventForm action="/admin/api/termin/speichern" id={event.id} values={eventFormValues(event)} submit="Speichern" />
@@ -40,6 +36,12 @@ export default page((ctx) => {
           </button>
         </form>
       </details>
-    </AdminLayout>
+    </>,
+    {
+      title: 'Termin bearbeiten',
+      current: 'termine',
+      back: { href: `/admin/termine/${event.id}`, label: formatDateLong(event.event_date) },
+      note: backOfficeNote(c),
+    },
   )
 })

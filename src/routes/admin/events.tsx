@@ -1,21 +1,21 @@
 /** `/admin/termine`: the coming evenings, drafts included, and the last fifty past ones. */
+import { Hono } from 'hono'
+
+import type { AppEnv } from '@lib/page'
 import { todayBerlin } from '@lib/time'
 import { button, cx } from '@lib/ui'
 import { backOfficeNote } from '@server/back-office'
 import { listEvents } from '@server/db/queries'
 
 import EventRow from '@components/admin/EventRow'
-import AdminLayout from '@layouts/AdminLayout'
 
-import { page } from '../../http/route'
-
-export default page((ctx) => {
+export default new Hono<AppEnv>().get('/', (c) => {
   const today = todayBerlin()
   const upcoming = listEvents({ from: today })
   const past = listEvents({ before: today, newestFirst: true, limit: 50 })
 
-  return (
-    <AdminLayout title="Termine" current="termine" note={backOfficeNote(ctx)}>
+  return c.render(
+    <>
       <div class="flex flex-wrap items-end justify-between gap-4">
         <h1 class="text-sub text-fg">Termine</h1>
         <a href="/admin/termine/neu" class={cx(button({ size: 'sm' }), 'max-sm:w-full')}>
@@ -44,6 +44,7 @@ export default page((ctx) => {
           </ul>
         </>
       )}
-    </AdminLayout>
+    </>,
+    { title: 'Termine', current: 'termine', note: backOfficeNote(c) },
   )
 })

@@ -37,8 +37,22 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: ['@server/*', '**/server', '**/server/**', '**/actions', '**/http/*', 'pdfkit', 'drizzle-orm', 'drizzle-orm/*', 'bun:*', 'node:*'],
-              message: 'Server code stays in src/server, src/http, src/actions and src/routes; pass the data in as props or keep pure code beside it.',
+              group: [
+                '@server/*',
+                '**/server',
+                '**/server/**',
+                '**/actions',
+                '**/actions/*',
+                '**/routes/*',
+                '@hono/bun',
+                'hono-rate-limiter',
+                'pdfkit',
+                'drizzle-orm',
+                'drizzle-orm/*',
+                'bun:*',
+                'node:*',
+              ],
+              message: 'Server code stays in src/server, src/actions and src/routes; pass the data in as props or keep pure code beside it.',
               allowTypeImports: true,
             },
           ],

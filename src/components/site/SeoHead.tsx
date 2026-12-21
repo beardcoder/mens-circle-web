@@ -1,3 +1,4 @@
+import { raw } from 'hono/html'
 import { currentPage } from '@lib/page'
 import site from '@data/site.json'
 import { canonicalUrl } from '@lib/canonical'
@@ -238,7 +239,7 @@ export default function SeoHead({
 
       {/* Structured data; `<` escaped so no text can close the script element. */}
       {allSchemas.map((schema) => (
-        <script type="application/ld+json">{JSON.stringify(schema).replace(/</g, '\\u003c')}</script>
+        <script type="application/ld+json">{raw(JSON.stringify(schema).replace(/</g, '\\u003c'))}</script>
       ))}
     </>
   )

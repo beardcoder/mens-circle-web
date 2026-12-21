@@ -1,14 +1,14 @@
 {
-  "include": ["src", "scripts", "tests", "server.ts", "eslint.config.ts", "drizzle.config.ts"],
+  "include": ["src", "scripts", "tests", "server.ts", "vite.config.ts", "eslint.config.ts", "drizzle.config.ts"],
   "compilerOptions": {
     "target": "ESNext",
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["bun"],
-    // Views are JSX rendered to HTML strings on the server (src/lib/jsx).
+    "types": ["bun", "vite/client"],
+    // Views are Hono's JSX, rendered to HTML on the server (c.render, jsxRenderer).
     "jsx": "react-jsx",
-    "jsxImportSource": "@kitajs/html",
+    "jsxImportSource": "hono/jsx",
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,

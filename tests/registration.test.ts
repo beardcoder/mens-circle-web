@@ -1,15 +1,15 @@
 import { beforeEach, expect, test } from 'bun:test'
 import { asc, desc } from 'drizzle-orm'
+import { type Handler, Hono } from 'hono'
 
 import { event, eventFields, eventFormValues, toEventInput } from '../src/actions/events'
+import { answerWrite } from '../src/actions/guards'
 import { message } from '../src/actions/messages'
 import { participant } from '../src/actions/participants'
 import { registration } from '../src/actions/registrations'
-import type { Handler, RequestContext } from '../src/http/route'
 import { phoneLinks } from '../src/lib/format'
 import { textToHtml } from '../src/lib/text'
 import { suggestEvent } from '../src/routes/admin/event-new'
-import { signIn } from '../src/server/auth'
 import { cancelUrlFor } from '../src/server/cancel-link'
 import { config } from '../src/server/config'
 import { db, openDatabase, useDatabase } from '../src/server/db/client'
@@ -23,10 +23,8 @@ import { deleteOldRegistrations, sendDueReminders } from '../src/server/schedule
 
 config.CANCEL_LINK_SECRET = 'registration-test-secret-of-32-characters'
 config.MAIL_ADMIN_ADDRESS = 'admin@example.invalid'
-config.ADMIN_PASSWORD = 'registration-test-password'
 
 let sent: Message[]
-let hostCookie: string
 let visitors = 0
 
 const handlers = { event, registration, participant, message } as const
@@ -36,25 +34,18 @@ type Groups = typeof handlers
 type HandlerName = { [T in keyof Groups]: `${T}.${keyof Groups[T] & string}` }[keyof Groups]
 
 /**
- * A form posted to the write's handler from `path`: where the browser goes next, or the
- * message; a refusal throws its message. Every visitor comes from an address of his own,
- * so the rate limits stay out of the way.
+ * A form posted to the write's handler, mounted in a Hono app as the URL tables mount
+ * it: where the browser goes next, or the message; a refusal throws its message. Every
+ * visitor comes from an address of their own (Bun's server, as Hono sees it), so the
+ * rate limits stay out of the way.
  */
-const post = async (name: HandlerName, fields: Record<string, string>, path: string, cookie: string): Promise<string> => {
+const post = async (name: HandlerName, fields: Record<string, string>): Promise<string> => {
   const [type, write] = name.split('.') as [keyof Groups, string]
-  const handler = (handlers[type] as Record<string, Handler>)[write]
-  const ctx: RequestContext = {
-    request: new Request(`http://localhost${path}`, { method: 'POST', body: new URLSearchParams(fields) }),
-    url: new URL(`http://localhost${path}`),
-    params: {},
-    cookies: new Bun.CookieMap(cookie),
-    clientAddress: `10.0.${Math.floor(visitors / 250)}.${visitors++ % 250}`,
-    site: new URL('http://localhost'),
-    status: 200,
-    headers: new Headers(),
-    publicCache: false,
-  }
-  const response = await handler(ctx)
+  const handler = (handlers[type] as unknown as Record<string, Handler>)[write]
+  const app = new Hono().post('/', handler).onError(answerWrite)
+  const address = `10.0.${Math.floor(visitors / 250)}.${visitors++ % 250}`
+  const server = { requestIP: () => ({ address, family: 'IPv4', port: 40000 }) }
+  const response = await app.request('/', { method: 'POST', body: new URLSearchParams(fields) }, server)
   const answer = (await response.json()) as { to?: string; message?: string; error?: string }
 
   if (!response.ok) throw new Error(answer.error)
@@ -63,10 +54,10 @@ const post = async (name: HandlerName, fields: Record<string, string>, path: str
 }
 
 /** A public form: the message the visitor reads. */
-const visit = (name: HandlerName, fields: Record<string, string>) => post(name, fields, '/api/anmeldung', '')
+const visit = post
 
-/** A back-office form, signed in: where the browser goes next. */
-const act = (name: HandlerName, fields: Record<string, string>) => post(name, fields, '/admin/api', hostCookie)
+/** A back-office form (the host, past basic auth): where the browser goes next. */
+const act = post
 
 /** A published evening from 19:00 to 21:30 with two seats; its id. */
 const newEvening = async (day: string, fields: Record<string, string> = {}): Promise<string> => {
@@ -105,11 +96,6 @@ beforeEach(async () => {
   useDatabase(openDatabase(':memory:'))
   sent = []
   useMailTransport(async (message) => void sent.push(message))
-
-  const jar = new Bun.CookieMap()
-
-  signIn(jar, false)
-  hostCookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ')
   ev = await newEvening('2099-01-01')
 })
 
@@ -240,7 +226,8 @@ test('registrations of an evening past the retention are deleted, and people wit
 })
 
 test('the event form checks what was typed', async () => {
-  const typedEvent = { title: 'Kreis', event_date: '2099-05-07', start_time: '19:00', end_time: null, max_participants: 8, coordinates: '48,8817; 12,5731' }
+  // As the form posts it: text throughout, an empty field as ''.
+  const typedEvent = { title: 'Kreis', event_date: '2099-05-07', start_time: '19:00', end_time: '', max_participants: '8', coordinates: '48,8817; 12,5731' }
   const good = eventFields.safeParse(typedEvent)
 
   expect(good.success).toBe(true)
@@ -253,7 +240,7 @@ test('the event form checks what was typed', async () => {
     end_time: '',
   })
 
-  const bad = eventFields.safeParse({ ...typedEvent, title: '', event_date: '2099-02-30', start_time: '25:00', max_participants: 0, coordinates: 'hier' })
+  const bad = eventFields.safeParse({ ...typedEvent, title: '', event_date: '2099-02-30', start_time: '25:00', max_participants: '0', coordinates: 'hier' })
 
   expect(bad.success).toBe(false)
   expect(bad.error!.issues.map((issue) => issue.path.join('.')).toSorted()).toEqual(['coordinates', 'event_date', 'max_participants', 'start_time', 'title'])
@@ -271,7 +258,8 @@ test('the event form checks what was typed', async () => {
     }),
   )!
   const shown = eventFormValues(stored)
-  const again = eventFields.parse({ ...shown, max_participants: Number(shown.max_participants), is_published: !!shown.is_published })
+  // An unticked box is not sent at all.
+  const again = eventFields.parse(Object.fromEntries(Object.entries(shown).filter(([name, value]) => name !== 'is_published' || value)))
 
   expect(toEventInput(again)).toEqual(toEventInput(good.data!))
 })

@@ -1,14 +1,15 @@
 /** `/admin/termine/neu`: a new evening, prefilled from the latest one or a copied one (`?von=<id>`); it starts as a draft. */
+import { Hono } from 'hono'
+
 import type { EventRecord } from '@lib/event'
+import type { AppEnv } from '@lib/page'
 import { addDays, todayBerlin } from '@lib/time'
 import { backOfficeNote } from '@server/back-office'
 import { findEvent, listEvents } from '@server/db/queries'
 
 import EventForm from '@components/admin/EventForm'
-import AdminLayout from '@layouts/AdminLayout'
 
 import { eventFormValues } from '../../actions/events'
-import { page } from '../../http/route'
 
 /** The first day after `after` that falls on the weekday of `like`. */
 const nextSameWeekday = (like: string, after: string): string => {
@@ -38,14 +39,14 @@ export const suggestEvent = (from: EventRecord | null, today = todayBerlin()): R
   return { ...eventFormValues(template), event_date: nextSameWeekday(template.event_date, addDays(base, 11)), is_published: '' }
 }
 
-export default page((ctx) => {
+export default new Hono<AppEnv>().get('/neu', (c) => {
   /** `?von=<id>` copies that evening; without it the latest one is the template. */
-  const template = findEvent(ctx.url.searchParams.get('von') ?? '')
+  const template = findEvent(c.req.query('von') ?? '')
   const values = suggestEvent(template)
   const prefilled = Boolean(values.title)
 
-  return (
-    <AdminLayout title="Neuer Termin" current="termine" back={{ href: '/admin/termine', label: 'Termine' }} note={backOfficeNote(ctx)}>
+  return c.render(
+    <>
       <h1 class="text-sub text-fg">Neuer Termin</h1>
       {prefilled && (
         <p class="mt-3 max-w-measure text-md text-fg-soft">Vorausgefüllt mit den Angaben {template ? 'des kopierten' : 'des letzten'} Abends. Prüfe den Tag.</p>
@@ -53,6 +54,7 @@ export default page((ctx) => {
       <div class="mt-8">
         <EventForm action="/admin/api/termin/anlegen" values={values} submit="Termin anlegen" />
       </div>
-    </AdminLayout>
+    </>,
+    { title: 'Neuer Termin', current: 'termine', back: { href: '/admin/termine', label: 'Termine' }, note: backOfficeNote(c) },
   )
 })

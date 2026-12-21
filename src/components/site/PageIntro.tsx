@@ -1,4 +1,4 @@
-import type { Children, PropsWithChildren } from '@kitajs/html'
+import type { Child, PropsWithChildren } from 'hono/jsx'
 import { splitText } from '@lib/words'
 
 import Container from '@components/shared/Container'
@@ -13,7 +13,7 @@ interface Props extends PropsWithChildren {
   title: string
   id?: string
   titleId?: string
-  lead?: Children
+  lead?: Child
 }
 
 export default function PageIntro({ eyebrow, title, id, titleId, lead, children }: Props) {

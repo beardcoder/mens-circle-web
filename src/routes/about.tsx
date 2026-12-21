@@ -1,7 +1,10 @@
 /** `/warum-ich-den-maennerkreis-leite`: the host in his own words, why he started the circle and how he leads it. */
+import { Hono } from 'hono'
+
 import { breadcrumbSchema } from '@lib/event-seo'
 import { assetUrl } from '@lib/assets'
 import { canonicalUrl } from '@lib/canonical'
+import type { AppEnv } from '@lib/page'
 
 import Container from '@components/shared/Container'
 import Cta from '@components/site/blocks/Cta'
@@ -9,52 +12,20 @@ import Faq from '@components/site/blocks/Faq'
 import PageIntro from '@components/site/PageIntro'
 import AccordionItem from '@components/site/ui/AccordionItem'
 import Prose from '@components/site/ui/Prose'
-import SiteLayout from '@layouts/SiteLayout'
-
-import { page } from '../http/route'
 
 const headline = 'Warum ich den Männerkreis leite'
 const description = 'Warum Markus Sommer in Straubing einen Männerkreis gegründet hat und wie er dafür sorgt, dass jeder in der Runde ausreden kann.'
 const modifiedTime = '2026-12-03'
 
-export default page((ctx) => {
-  const siteUrl = ctx.site
-  const canonical = canonicalUrl(siteUrl, ctx.url.pathname)
+export default new Hono<AppEnv>().get('/', (c) => {
+  const siteUrl = c.var.site
+  const canonical = canonicalUrl(siteUrl, c.req.path)
 
   // Pre-sized files with a written `srcset` (no build-time image pipeline).
   const photo = (width: number): string => assetUrl(`images/markus-sommer-${width}.avif`)
 
-  return (
-    <SiteLayout
-      title={`${headline} | Markus Sommer, Straubing`}
-      description={description}
-      ogTitle={headline}
-      ogType="article"
-      ogImage="/images/og-markus.png?v=13"
-      ogImageAlt="Markus Sommer auf einem Felsen mit Blick über die Hügel"
-      publishedTime="2026-06-20"
-      modifiedTime={modifiedTime}
-      schemas={[
-        breadcrumbSchema(siteUrl, [[headline, canonical]]),
-        {
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          '@id': `${canonical}#article`,
-          url: canonical,
-          mainEntityOfPage: canonical,
-          headline,
-          description,
-          image: new URL('/images/og-markus.png?v=13', siteUrl).href,
-          inLanguage: 'de-DE',
-          datePublished: '2026-06-20',
-          dateModified: modifiedTime,
-          author: { '@id': `${siteUrl.origin}/#markus` },
-          publisher: { '@id': `${siteUrl.origin}/#organization` },
-          isPartOf: { '@id': `${siteUrl.origin}/#website` },
-          about: { '@id': `${siteUrl.origin}/#organization` },
-        },
-      ]}
-    >
+  return c.render(
+    <>
       <PageIntro
         id="anfang"
         titleId="anfang-title"
@@ -125,6 +96,36 @@ export default page((ctx) => {
         </AccordionItem>
       </Faq>
       <Cta title="Der nächste Männerkreis im Raum Straubing" buttonText="Termine ansehen" buttonLink="/event" />
-    </SiteLayout>
+    </>,
+    {
+      title: `${headline} | Markus Sommer, Straubing`,
+      description,
+      ogTitle: headline,
+      ogType: 'article',
+      ogImage: '/images/og-markus.png?v=13',
+      ogImageAlt: 'Markus Sommer auf einem Felsen mit Blick über die Hügel',
+      publishedTime: '2026-06-20',
+      modifiedTime,
+      schemas: [
+        breadcrumbSchema(siteUrl, [[headline, canonical]]),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Article',
+          '@id': `${canonical}#article`,
+          url: canonical,
+          mainEntityOfPage: canonical,
+          headline,
+          description,
+          image: new URL('/images/og-markus.png?v=13', siteUrl).href,
+          inLanguage: 'de-DE',
+          datePublished: '2026-06-20',
+          dateModified: modifiedTime,
+          author: { '@id': `${siteUrl.origin}/#markus` },
+          publisher: { '@id': `${siteUrl.origin}/#organization` },
+          isPartOf: { '@id': `${siteUrl.origin}/#website` },
+          about: { '@id': `${siteUrl.origin}/#organization` },
+        },
+      ],
+    },
   )
 })

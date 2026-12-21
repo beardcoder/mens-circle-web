@@ -103,13 +103,6 @@ export const testimonials = sqliteTable('testimonials', {
   updated_at: updated_at(),
 })
 
-/** The database keeps only the hash of a session's token. */
-export const adminSessions = sqliteTable('admin_sessions', {
-  token_hash: text('token_hash').primaryKey(),
-  expires_at: text('expires_at').notNull(),
-  created_at: created_at(),
-})
-
 /** The host's messages to an evening's list. */
 export const eventMessages = sqliteTable(
   'event_messages',

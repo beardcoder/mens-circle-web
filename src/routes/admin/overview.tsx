@@ -1,7 +1,9 @@
 /** `/admin`: the next evening with its list, what comes after it, and what waits for the host. */
 import { count, eq } from 'drizzle-orm'
+import { Hono } from 'hono'
 
 import { eventView } from '@lib/event'
+import type { AppEnv } from '@lib/page'
 import { todayBerlin } from '@lib/time'
 import { button, cx, link } from '@lib/ui'
 import { backOfficeNote } from '@server/back-office'
@@ -12,14 +14,11 @@ import { testimonials } from '@server/db/schema'
 
 import EventRow from '@components/admin/EventRow'
 import EventSummary from '@components/shared/EventSummary'
-import AdminLayout from '@layouts/AdminLayout'
-
-import { page } from '../../http/route'
 
 /** Voices waiting for the host. */
 const countWaitingTestimonials = (): number => db().select({ n: count() }).from(testimonials).where(eq(testimonials.is_published, false)).get()?.n ?? 0
 
-export default page((ctx) => {
+export default new Hono<AppEnv>().get('/', (c) => {
   const upcoming = listEvents({ from: todayBerlin() })
   const next = upcoming.find((event) => event.is_published) ?? null
   const seated = next ? listSeatedRegistrations(next.id) : []
@@ -31,8 +30,8 @@ export default page((ctx) => {
     !cancelLinksConfigured() && 'CANCEL_LINK_SECRET fehlt: Die Mails enthalten keinen Absagelink.',
   ].filter((warning) => warning !== false)
 
-  return (
-    <AdminLayout title="Übersicht" current="uebersicht" note={backOfficeNote(ctx)}>
+  return c.render(
+    <>
       {warnings.map((warning) => (
         <p class="mb-4 border-l-6 border-danger bg-ground-alt px-4 py-3 text-base font-bold text-danger">{warning}</p>
       ))}
@@ -49,7 +48,7 @@ export default page((ctx) => {
               {seated.length > 0 ? (
                 <ul role="list" class="mt-2">
                   {seated.map((registration) => (
-                    <li safe class="border-b border-line-strong py-2.5 text-md font-bold text-fg">
+                    <li class="border-b border-line-strong py-2.5 text-md font-bold text-fg">
                       {registration.first_name} {registration.last_name}
                     </li>
                   ))}
@@ -99,6 +98,7 @@ export default page((ctx) => {
           )}
         </section>
       </div>
-    </AdminLayout>
+    </>,
+    { title: 'Übersicht', current: 'uebersicht', note: backOfficeNote(c) },
   )
 })

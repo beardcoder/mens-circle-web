@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from '@kitajs/html'
+import type { PropsWithChildren } from 'hono/jsx'
 import { cx } from '@lib/ui'
 import Container from '@components/shared/Container'
 

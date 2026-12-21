@@ -208,18 +208,16 @@ async function interactions(browser: Browser): Promise<void> {
   await backOffice(browser)
 }
 
-/** The back office on a phone and on a desktop: sign in, every page clean, an evening created and filled. */
+/** The back office on a phone and on a desktop: basic auth, every page clean, an evening created and filled. */
 async function backOffice(browser: Browser): Promise<void> {
-  const admin = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' })
+  // The browser answers the server's basic-auth challenge, for the pages and for the writes sent by fetch.
+  const httpCredentials = { username: 'host', password: ADMIN_PASSWORD }
+  const admin = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce', httpCredentials })
   const page = await admin.newPage()
   const shot = (name: string) => page.screenshot({ path: join(shots, `admin-${name}.png`), fullPage: true })
 
   watch(page, 'admin')
   await page.goto(`${origin}/admin`)
-  assert.match(page.url(), /\/admin\/login\?weiter=/)
-  await axe(page, 'admin login')
-  await page.fill('#login-password', ADMIN_PASSWORD)
-  await Promise.all([page.waitForURL(`${origin}/admin`), page.click('button[type="submit"]')])
   await axe(page, 'admin overview')
   await shot('overview-phone')
 
@@ -261,13 +259,11 @@ async function backOffice(browser: Browser): Promise<void> {
   await shot('person-phone')
   await admin.close()
 
-  const wide = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce' })
+  const wide = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark', reducedMotion: 'reduce', httpCredentials })
   const desk = await wide.newPage()
 
   watch(desk, 'admin desktop')
-  await desk.goto(`${origin}/admin/login`)
-  await desk.fill('#login-password', ADMIN_PASSWORD)
-  await Promise.all([desk.waitForURL(`${origin}/admin`), desk.click('button[type="submit"]')])
+  await desk.goto(`${origin}/admin`)
   await axe(desk, 'admin overview dark')
   await desk.screenshot({ path: join(shots, 'admin-overview-desktop-dark.png'), fullPage: true })
   await desk.click('text=Teilnehmer und Nachrichten')

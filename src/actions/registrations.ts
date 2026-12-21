@@ -7,11 +7,8 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { purgePublicCache } from '../http/cache'
-import { parseForm } from '../http/forms'
-import type { Handler, RequestContext } from '../http/route'
 import type { EventRecord } from '@lib/event'
-import { id, privacy, required, visitorEmail, website } from '@lib/fields'
+import { checkbox, id, privacy, required, text, visitorEmail, website } from '@lib/fields'
 import { holdsASeat, type Person, personOf, type RegistrationRecord } from '@lib/registration'
 import { cancelUrlFor, readCancelToken } from '@server/cancel-link'
 import { db } from '@server/db/client'
@@ -19,10 +16,9 @@ import { deleteUnlistedParticipants, findEvent, findRegistration } from '@server
 import { nowIso, participants, registrations } from '@server/db/schema'
 import { adminNotification, registrationConfirmation } from '@server/mail'
 import { deliver } from '@server/mailer'
-import { Refusal } from '@server/refusal'
 
-import { eventOf, toEvening } from './events'
-import { byId, formOf, gone, host, rateLimited, ref, respond, visitor } from './guards'
+import { eveningPage, eventOf } from './events'
+import { byId, done, gone, limit, ref, refuse, write } from './guards'
 import { personFields, toPerson } from './participants'
 
 /** The public sign-up for an evening. */
@@ -31,12 +27,12 @@ const signUpFields = z.object({
   first_name: required(100, 'Bitte gib deinen Vornamen an.'),
   last_name: required(100, 'Bitte gib deinen Nachnamen an.'),
   email: visitorEmail,
-  phone_number: z.string().trim().nullish(),
+  phone_number: z.string().trim().optional(),
   privacy,
   website,
 })
 
-const cancelFields = z.object({ token: z.string().nullish() })
+const cancelFields = z.object({ token: z.string().optional() })
 
 type Seat = { ok: true; registration: RegistrationRecord; seatsTaken: number } | { ok: false; reason: 'duplicate' | 'full' }
 
@@ -119,13 +115,13 @@ const registrationOf = (registrationId: string): RegistrationRecord => {
 }
 
 /** A host action on one registration that only names it; back to its evening with the note `ok`. */
-const onRegistration = (write: (registrationId: string) => void, ok: string): Handler =>
+const onRegistration = (change: (registrationId: string) => void, ok: string) =>
   byId((registrationId) => {
     const { event_id } = registrationOf(registrationId)
 
-    write(registrationId)
+    change(registrationId)
 
-    return toEvening(event_id, ok)
+    return { to: eveningPage(event_id), ok }
   })
 
 /** Frees the seat; the row stays (cancelled). */
@@ -137,31 +133,26 @@ export const registration = {
   /* ── The visitor ─────────────────────────────────────────────────────────── */
 
   /** The sign-up on an evening's page: a published, upcoming evening with a free seat, one seat per address. */
-  register: visitor({
-    input: signUpFields,
-    key: 'event-register',
-    maxPerHour: 5,
-    changesPublicPages: true,
-    fakeSuccess: (input) => confirmationMessage(input.first_name),
-    run: async (input) => {
-      const event = findEvent(input.event_id)
+  register: write(signUpFields)(limit('event-register', 5), async (_c, { form: input }) => {
+    if (input.website?.trim()) return { message: confirmationMessage(input.first_name) }
 
-      if (!event?.is_published) throw new Refusal('Diesen Termin konnte ich nicht finden.', 404)
+    const event = findEvent(input.event_id)
 
-      if (event.is_past) throw new Refusal('Dieser Termin ist vorbei. Schau bei den kommenden Treffen nach einem freien Platz.', 410)
+    if (!event?.is_published) throw refuse(404, 'Diesen Termin konnte ich nicht finden.')
 
-      const person = { firstName: input.first_name, lastName: input.last_name, email: input.email, phone: input.phone_number ?? '' }
-      const seat = takeSeat(event, person, false)
+    if (event.is_past) throw refuse(410, 'Dieser Termin ist vorbei. Schau bei den kommenden Treffen nach einem freien Platz.')
 
-      if (!seat.ok) {
-        throw new Refusal(seat.reason === 'duplicate' ? 'Du bist für diesen Termin bereits angemeldet.' : 'Für diesen Termin sind alle Plätze vergeben.', 409)
-      }
+    const person = { firstName: input.first_name, lastName: input.last_name, email: input.email, phone: input.phone_number ?? '' }
+    const seat = takeSeat(event, person, false)
 
-      await sendConfirmation(event, seat.registration)
-      await deliver(adminNotification(event, personOf(seat.registration), seat.seatsTaken))
+    if (!seat.ok) {
+      throw refuse(409, seat.reason === 'duplicate' ? 'Du bist für diesen Termin bereits angemeldet.' : 'Für diesen Termin sind alle Plätze vergeben.')
+    }
 
-      return confirmationMessage(seat.registration.first_name)
-    },
+    await sendConfirmation(event, seat.registration)
+    await deliver(adminNotification(event, personOf(seat.registration), seat.seatsTaken))
+
+    return { message: confirmationMessage(seat.registration.first_name) }
   }),
 
   /**
@@ -169,36 +160,32 @@ export const registration = {
    * once. Back to the same page, which then says what came of it (`&abgesagt` after
    * this cancel, else what the link shows now).
    */
-  cancelByLink: (ctx: RequestContext) =>
-    respond(async () => {
-      const { token } = parseForm(await formOf(ctx), cancelFields)
+  cancelByLink: write(cancelFields)(limit('cancel', 10), async (_c, { form }) => {
+    const { token } = form
+    const registrationId = await readCancelToken(token)
+    const found = registrationId ? findRegistration(registrationId) : null
+    const page = `/anmeldung/absagen?token=${encodeURIComponent(token ?? '')}`
 
-      rateLimited('cancel', 10, ctx)
+    if (!found || !holdsASeat(found.status)) return { to: page }
 
-      const registrationId = await readCancelToken(token)
-      const found = registrationId ? findRegistration(registrationId) : null
-      const page = `/anmeldung/absagen?token=${encodeURIComponent(token ?? '')}`
+    cancelSeat(found.id)
 
-      if (!found || !holdsASeat(found.status)) return { to: page }
-
-      cancelSeat(found.id)
-      purgePublicCache()
-
-      return { to: `${page}&abgesagt` }
-    }),
+    return { to: `${page}&abgesagt` }
+  }),
 
   /* ── The host ────────────────────────────────────────────────────────────── */
 
   /** Seats someone by hand, also on a full evening; `notify` sends the confirmation as for a sign-up. */
-  add: host(personFields.extend({ event: id, notify: z.boolean().default(false) }), async ({ event: eventId, notify, ...fields }) => {
+  add: write(personFields.extend({ event: id, notify: checkbox }))(async (_c, { form }) => {
+    const { event: eventId, notify, ...fields } = form
     const evening = eventOf(eventId)
     const seat = takeSeat(evening, toPerson(fields), true)
 
-    if (!seat.ok) throw new Refusal('Diese Adresse ist für den Abend schon angemeldet.', 409)
+    if (!seat.ok) throw refuse(409, 'Diese Adresse ist für den Abend schon angemeldet.')
 
     if (notify) await sendConfirmation(evening, seat.registration)
 
-    return toEvening(eventId, 'seated')
+    return done(eveningPage(eventId), 'seated')
   }),
 
   cancel: onRegistration(cancelSeat, 'cancelled'),
@@ -213,16 +200,13 @@ export const registration = {
   }, 'restored'),
 
   /** The host's private note on a registration. */
-  note: host(ref.extend({ note: z.string().trim().max(1000).nullish() }), ({ id: registrationId, note }) => {
+  note: write(ref.extend({ note: text(1000) }))((_c, { form }) => {
+    const { id: registrationId, note } = form
     const { event_id } = registrationOf(registrationId)
 
-    db()
-      .update(registrations)
-      .set({ note: note ?? '' })
-      .where(eq(registrations.id, registrationId))
-      .run()
+    db().update(registrations).set({ note }).where(eq(registrations.id, registrationId)).run()
 
-    return toEvening(event_id, 'saved')
+    return done(eveningPage(event_id), 'saved')
   }),
 
   /** Sends the confirmation again (and stamps it). */
@@ -230,10 +214,10 @@ export const registration = {
     const found = registrationOf(registrationId)
 
     if (!(await sendConfirmation(eventOf(found.event_id), found))) {
-      throw new Refusal('Die E-Mail konnte nicht gesendet werden. Sieh im Protokoll des Servers nach.', 502)
+      throw refuse(502, 'Die E-Mail konnte nicht gesendet werden. Sieh im Protokoll des Servers nach.')
     }
 
-    return toEvening(found.event_id, 'resent')
+    return { to: eveningPage(found.event_id), ok: 'resent' }
   }),
 
   /** Gone for good, without a word to them (cancelling is enough to free the seat); a person on no other list goes with it. */

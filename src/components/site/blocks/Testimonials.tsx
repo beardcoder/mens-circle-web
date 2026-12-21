@@ -40,16 +40,12 @@ export default function Testimonials({ items, anchor, title, errorText, linkUrl,
               <figure
                 class={cx('border-t-4 border-accent pt-5', single ? 'grid gap-x-grid gap-y-4 lg:grid-cols-12 lg:items-baseline' : 'flex h-full flex-col')}
               >
-                <blockquote safe class={cx('whitespace-pre-line wrap-anywhere', single ? 'font-display text-quote font-extrabold lg:col-span-9' : 'text-lg')}>
+                <blockquote class={cx('whitespace-pre-line wrap-anywhere', single ? 'font-display text-quote font-extrabold lg:col-span-9' : 'text-lg')}>
                   „{item.quote}“
                 </blockquote>
                 <figcaption class={cx('text-base', single ? 'lg:col-span-3' : 'mt-5')}>
-                  <strong safe>{item.author}</strong>
-                  {item.role && (
-                    <span safe class="text-fg-muted">
-                      , {item.role}
-                    </span>
-                  )}
+                  <strong>{item.author}</strong>
+                  {item.role && <span class="text-fg-muted">, {item.role}</span>}
                 </figcaption>
               </figure>
             </li>

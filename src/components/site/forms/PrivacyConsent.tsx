@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from '@kitajs/html'
+import type { PropsWithChildren } from 'hono/jsx'
 import { checkbox, fieldError, link } from '@lib/ui'
 
 /** The required consent box of a public form: the link to the privacy policy, what is agreed to (children), and its error line. */

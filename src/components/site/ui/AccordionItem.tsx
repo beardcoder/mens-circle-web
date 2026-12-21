@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from '@kitajs/html'
+import type { PropsWithChildren } from 'hono/jsx'
 
 /**
  * One FAQ item: a native `<details>`, so keyboard and screen readers work as

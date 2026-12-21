@@ -94,12 +94,17 @@ export async function createSandbox(name: string) {
       })
     },
 
+    /** A statement run on the database, also while a server reads it (WAL). */
+    exec(statement: string): void {
+      withDb((db) => db.$client.run(statement))
+    },
+
     /**
      * A failed read: the table is gone (renamed). Renaming a column is not enough:
      * SQLite reads an unknown double-quoted column name as a string literal.
      */
     breakTable(table: 'events' | 'testimonials'): void {
-      withDb((db) => db.$client.run(`ALTER TABLE ${table} RENAME TO ${table}_gone`))
+      this.exec(`ALTER TABLE ${table} RENAME TO ${table}_gone`)
     },
 
     /**

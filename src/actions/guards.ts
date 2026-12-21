@@ -1,124 +1,102 @@
 /**
- * Who may write, and how a write answers. Every write is a POST handler at a URL of
- * its own (the route table in src/app.ts), sent by fetch (lib/form.ts) and answered
- * with JSON: `{ to }` where the browser goes next, `{ message }` for the visitor, or
- * `{ error, fields }` (the first message per field) with the refusal's status. Two kinds:
+ * The parts every write is built from, all Hono's own. A write is a POST route
+ * (src/routes/api.ts for the visitors, src/routes/admin/api.ts for the host) with a
+ * handler made by `defineHandler`, sent by fetch (lib/form.ts) and answered with JSON:
+ * `{ to }` where the browser goes next, `{ message }` for the visitor, or
+ * `{ error, fields }` (the first message per field) with the refusal's status.
  *
- * - `host()`: the back office. Only with a session (the server's door refuses
- *   without one too); answers where to go next with its note (`?ok=`), and every
- *   write empties the public route cache.
- * - `visitor()`: the public forms. Rate-limited per IP, a filled honeypot gets a
- *   fake success, a `Refusal` reaches the visitor in its own words, and no internal
- *   error is ever shown.
+ * - `write(schema)`: Hono's `defineHandler` with the schema on the posted form (a
+ *   Standard Schema, Zod here). An empty field arrives as `''`, a missing one (an
+ *   unticked checkbox) as `undefined`. The handler gets the parsed form and returns
+ *   its answer as a value.
+ * - `limit(key, max)`: hono-rate-limiter, per address and hour; only accepted writes count.
+ * - A refusal is an `HTTPException` with the words for whoever sent the form;
+ *   `answerWrite` (the write routes' `onError`) turns it and a refused form into JSON
+ *   and hides every other error behind a plain German sentence.
+ * - `done(to, ok)`: the back office's next page with its note (`?ok=`).
  */
-import { z, type ZodObject } from 'zod'
+import type { ErrorHandler } from 'hono'
+import { createFactory } from 'hono/factory'
+import { HTTPException } from 'hono/http-exception'
+import { rateLimiter } from 'hono-rate-limiter'
+import { z } from 'zod'
 
-import { purgePublicCache } from '../http/cache'
-import { InputError, parseForm } from '../http/forms'
-import { type Handler, json, type RequestContext } from '../http/route'
 import { id } from '@lib/fields'
-import { signedIn } from '@server/auth'
+import type { AppEnv } from '@lib/page'
 import { config } from '@server/config'
-import { clientIp, rateLimit } from '@server/ratelimit'
-import { Refusal } from '@server/refusal'
+import { clientIp } from '@server/ratelimit'
 
-/** What a back-office write answers: the page to show next and its note. */
-export interface Done {
-  to: string
-  /** A key of NOTES in `server/back-office.ts` (or `sent-<n>`); empty for no note. */
-  ok: string
+const { defineHandler } = createFactory<AppEnv>()
+
+const CHECK = 'Bitte prüfe die markierten Angaben.'
+const TOO_MANY = 'Zu viele Anfragen. Versuch es in einer Stunde noch einmal.'
+const FAILED = 'Das Formular konnte nicht verarbeitet werden. Versuch es später noch einmal.'
+
+/** A write whose handler gets the posted form as `schema` reads it; a refused form answers 400. */
+export const write = <S extends z.ZodType>(schema: S) => defineHandler({ form: schema })
+
+/** At most `max` accepted writes of this kind per address within the window (an hour unless given). */
+export const limit = (key: string, max: number, windowMinutes = 60, message = TOO_MANY) =>
+  rateLimiter<AppEnv>({
+    windowMs: windowMinutes * 60_000,
+    limit: max,
+    standardHeaders: false,
+    skipFailedRequests: true,
+    keyGenerator: (c) => `${key}:${clientIp(c, config.TRUSTED_PROXY)}`,
+    handler: (c) => c.json({ error: message, fields: {} }, 429),
+  })
+
+/** A refusal in the words of whoever sent the form, with its status. */
+export const refuse = (status: 400 | 401 | 404 | 409 | 410 | 429 | 502, message: string): HTTPException => new HTTPException(status, { message })
+
+/** A row that is gone by the time the form arrives. */
+export const gone = (what: string): HTTPException => refuse(404, `${what} gibt es nicht mehr.`)
+
+/** What `defineHandler` names as the cause of a refused form: the schema's issues per target. */
+interface RefusedForm {
+  issues: Array<{ issues: ReadonlyArray<{ message: string; path?: ReadonlyArray<PropertyKey | { key: PropertyKey }> }> }>
 }
 
-/** The posted form; a body that is no form reads as an empty one. */
-export const formOf = (ctx: RequestContext): Promise<FormData> => ctx.request.formData().catch(() => new FormData())
+/** The first message per field of a refused form. */
+const fieldsOf = ({ issues }: RefusedForm): Record<string, string> => {
+  const fields: Record<string, string> = {}
 
-/** Runs a write and answers with JSON: its result, or the refusal worded for whoever sent it. */
-export const respond = async (write: () => Promise<Record<string, string>>): Promise<Response> => {
-  try {
-    return json(await write())
-  } catch (err) {
-    if (err instanceof InputError) return json({ error: err.message, fields: err.fields }, 400)
+  for (const { message, path } of issues.flatMap((target) => target.issues)) {
+    const [first] = path ?? []
+    const name = typeof first === 'object' ? String(first.key) : String(first ?? '')
 
-    if (err instanceof Refusal) return json({ error: err.message, fields: {} }, err.status)
-
-    throw err
+    if (name && !(name in fields)) fields[name] = message
   }
+
+  return fields
+}
+
+/** The write routes' error handler: a refusal as JSON, anything else logged and never shown. */
+export const answerWrite: ErrorHandler<AppEnv> = (err, c) => {
+  if (err instanceof HTTPException) {
+    const cause = err.cause as RefusedForm | undefined
+
+    if (err.status === 400 && cause?.issues) return c.json({ error: CHECK, fields: fieldsOf(cause) }, 400)
+
+    return err.res ? err.getResponse() : c.json({ error: err.message, fields: {} }, err.status)
+  }
+
+  // eslint-disable-next-line no-console
+  console.error(`[actions] ${c.req.method} ${c.req.path} failed`, String(err))
+
+  return c.json({ error: FAILED, fields: {} }, 500)
 }
 
 /** Where a back-office write sends the browser: the page it names, with its note. */
-export const destination = ({ to, ok }: Done): { to: string } => ({ to: ok ? `${to}?ok=${ok}` : to })
-
-/* ── The back office ──────────────────────────────────────────────────────── */
-
-/** Only for the signed-in host; every write empties the public route cache. Hiding a button is never the check. */
-export const host =
-  <S extends ZodObject>(input: S, run: (input: z.output<S>, ctx: RequestContext) => Done | Promise<Done>): Handler =>
-  (ctx) =>
-    respond(async () => {
-      if (!signedIn(ctx.cookies)) throw new Refusal('Bitte melde dich an.', 401)
-
-      const done = await run(parseForm(await formOf(ctx), input), ctx)
-
-      purgePublicCache()
-
-      return destination(done)
-    })
+export const done = (to: string, ok = '') => ({ to: ok ? `${to}?ok=${ok}` : to })
 
 /** The input of a form that only names its row. */
 export const ref = z.object({ id })
 
-/** A host write whose form only names its row (`id`). */
-export const byId = (run: (rowId: string) => Done | Promise<Done>): Handler => host(ref, ({ id: rowId }) => run(rowId))
+/** A host write whose form only names its row (`id`): `run` returns the next page and its note. */
+export const byId = (run: (rowId: string) => { to: string; ok: string } | Promise<{ to: string; ok: string }>) =>
+  write(ref)(async (_c, { form }) => {
+    const { to, ok } = await run(form.id)
 
-/** A row that is gone by the time the form arrives. */
-export const gone = (what: string): Refusal => new Refusal(`${what} gibt es nicht mehr.`, 404)
-
-/* ── The public forms ─────────────────────────────────────────────────────── */
-
-const TOO_MANY = 'Zu viele Anfragen. Versuch es in einer Stunde noch einmal.'
-
-/** Refuses once this address has sent `max` requests of this kind within the window (an hour unless given). */
-export const rateLimited = (key: string, max: number, ctx: RequestContext, windowSeconds = 3600, message = TOO_MANY): void => {
-  if (!rateLimit(key, clientIp(ctx.request, ctx.clientAddress, config.TRUSTED_PROXY), max, windowSeconds)) throw new Refusal(message, 429)
-}
-
-interface VisitorForm<S extends ZodObject> {
-  input: S
-  /** The rate limit's bucket. */
-  key: string
-  maxPerHour: number
-  /** Returns the message for the visitor, or throws a `Refusal` worded for him. */
-  run: (input: z.output<S>) => Promise<string>
-  /** What a filled honeypot reads. */
-  fakeSuccess: (input: z.output<S>) => string
-  /** After an accepted submission that changes what the public pages show. */
-  changesPublicPages?: boolean
-}
-
-/** A public form. */
-export const visitor =
-  <S extends ZodObject>(form: VisitorForm<S>): Handler =>
-  (ctx) =>
-    respond(async () => {
-      const input = parseForm(await formOf(ctx), form.input)
-
-      if ((input as { website?: string | null }).website?.trim()) return { message: form.fakeSuccess(input) }
-
-      rateLimited(form.key, form.maxPerHour, ctx)
-
-      let message: string
-
-      try {
-        message = await form.run(input)
-      } catch (err) {
-        if (err instanceof Refusal) throw err
-
-        // eslint-disable-next-line no-console
-        console.error(`[actions] ${form.key} failed`, String(err))
-        throw new Refusal('Das Formular konnte nicht verarbeitet werden. Versuch es später noch einmal.', 500)
-      }
-
-      if (form.changesPublicPages) purgePublicCache()
-
-      return { message }
-    })
+    return done(to, ok)
+  })

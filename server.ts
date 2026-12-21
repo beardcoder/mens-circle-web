@@ -1,14 +1,17 @@
 /**
- * The production server: the site (src/app.ts) on Bun.serve. One process: the route
- * cache, the rate limit and the scheduler live in it, so more than one replica is not
- * supported. No compression here (the proxy and Cloudflare do it).
+ * The production server: the Hono app (src/app.tsx) on Bun.serve, with the build's
+ * manifest (`vite build`) and the scheduler. One process: the page cache, the rate
+ * limits and the scheduler live in it, so more than one replica is not supported. No
+ * compression here (the proxy and Cloudflare do it). In development `vite` serves the
+ * app instead (vite.config.ts).
  */
 import './src/zod'
 
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { createSite } from './src/app'
-import { staticFiles } from './src/http/static'
+import app from './src/app'
+import { useAssets, type ViteManifest } from './src/lib/assets'
 import { useMigrations } from './src/server/db/client'
 import { startScheduler } from './src/server/scheduler'
 
@@ -25,13 +28,15 @@ if (process.argv.includes('--health')) {
   process.exit(healthy ? 0 : 1)
 }
 
-// The project, /app in the image, or the files embedded in the compiled executable
-// (`bun run compile`): public/, dist/assets and drizzle/ sit beside this file.
+// The project, or the files embedded in the compiled executable (`bun run compile`):
+// dist/ (with .vite/manifest.json) and drizzle/ sit beside this file.
 const root = import.meta.dir
+const manifest = join(root, 'dist', '.vite', 'manifest.json')
 
 useMigrations(join(root, 'drizzle'))
 
-const site = createSite(staticFiles(root, { development: process.env.NODE_ENV === 'development' }))
+if (existsSync(manifest)) useAssets(JSON.parse(readFileSync(manifest, 'utf8')) as ViteManifest)
+
 const hostname = process.env.HOST ?? 'localhost'
 
 const server = Bun.serve({
@@ -39,7 +44,7 @@ const server = Bun.serve({
   port,
   // A form posts at most a few kilobytes.
   maxRequestBodySize: 1_048_576,
-  ...site,
+  fetch: app.fetch,
 })
 
 console.info(`Server listening on http://${hostname}:${server.port}`)

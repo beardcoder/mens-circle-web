@@ -6,9 +6,8 @@ import { z } from 'zod'
 
 import { visitorEmail, website } from '@lib/fields'
 import { config, listmonkConfigured } from '@server/config'
-import { Refusal } from '@server/refusal'
 
-import { visitor } from './guards'
+import { limit, refuse, write } from './guards'
 
 const SUBSCRIBED = 'Schau in dein Postfach und klicke auf den Bestätigungslink. Dann bekommst du die neuen Termine per E-Mail.'
 const FAILED = 'Ich konnte deine Adresse gerade nicht in den Verteiler aufnehmen. Versuch es später noch einmal.'
@@ -38,26 +37,24 @@ const addSubscriber = async (email: string): Promise<number | null> => {
 }
 
 export const newsletter = {
-  subscribe: visitor({
-    input: z.object({ email: visitorEmail, website }),
-    key: 'newsletter',
-    maxPerHour: 5,
-    fakeSuccess: () => SUBSCRIBED,
-    run: async ({ email }) => {
-      if (!listmonkConfigured()) {
-        console.error('[listmonk] not configured — set LISTMONK_URL / API_USER / API_TOKEN / LIST_IDS')
+  subscribe: write(z.object({ email: visitorEmail, website }))(limit('newsletter', 5), async (_c, { form }) => {
+    const { email, website: honeypot } = form
 
-        throw new Refusal(FAILED, 502)
-      }
+    if (honeypot?.trim()) return { message: SUBSCRIBED }
 
-      const status = await addSubscriber(email)
+    if (!listmonkConfigured()) {
+      console.error('[listmonk] not configured — set LISTMONK_URL / API_USER / API_TOKEN / LIST_IDS')
 
-      // An address already on the list (409) reads the same: the form never tells who subscribed.
-      if (status !== null && ((status >= 200 && status < 300) || status === 409)) return SUBSCRIBED
+      throw refuse(502, FAILED)
+    }
 
-      if (status !== null) console.error('[listmonk] subscribe rejected', logId(email), status)
+    const status = await addSubscriber(email)
 
-      throw new Refusal(FAILED, 502)
-    },
+    // An address already on the list (409) reads the same: the form never tells who subscribed.
+    if (status !== null && ((status >= 200 && status < 300) || status === 409)) return { message: SUBSCRIBED }
+
+    if (status !== null) console.error('[listmonk] subscribe rejected', logId(email), status)
+
+    throw refuse(502, FAILED)
   }),
 }

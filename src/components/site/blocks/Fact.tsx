@@ -1,9 +1,9 @@
 import { cx } from '@lib/ui'
-import type { Children, PropsWithChildren } from '@kitajs/html'
+import type { Child, PropsWithChildren } from 'hono/jsx'
 
 interface Props extends PropsWithChildren {
   label: string
-  value: Children
+  value: Child
   /** `column`: one of a row of facts across the window, under a thick rule. `row`: one line of a list, the label in front. */
   layout?: 'column' | 'row'
   /** Shown from `lg` only: where a narrow page already says the fact elsewhere. */

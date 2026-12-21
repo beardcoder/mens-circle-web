@@ -1,17 +1,20 @@
 # CLAUDE.md
 
-Website and back office for the Männerkreis. Bun only: `Bun.serve` and its router with a
-thin wrapper (`src/http`), views in JSX rendered to HTML strings on the server
-(`@kitajs/html`), Tailwind CSS v4, SQLite through drizzle-orm, every write a POST handler
-sent by fetch, newsletter and mail delivery in an external listmonk. Production runs one
+Website and back office for the Männerkreis. One [Hono](https://hono.dev) app on Bun:
+every area a Hono app of its own, mounted with `app.route`; views in Hono's JSX rendered
+on the server (`c.render`), Tailwind CSS v4 built by Vite, SQLite through drizzle-orm,
+every write a POST route with Hono's `defineHandler` sent by fetch, the back office
+behind Hono's basic auth, newsletter and mail delivery in an external listmonk. Stay
+with Hono's own middleware and helpers; do not build around them. Production runs one
 executable compiled to machine code (`bun compile`). Code, comments and docs are
 English; user-facing content is German. Commits follow Conventional Commits (`fix(seo): …`).
 
 ## Commands
 
 ```bash
-bun run dev            # assets (readable, rebuilt on change) + server on :4321 with --watch
-bun run build          # dist/assets: hashed CSS, client JS, fonts, images, manifest.json
+bun run dev            # Vite + @hono/vite-dev-server on :4321 (app, CSS and client script reload)
+bun run build          # vite build: dist/assets (hashed CSS, client JS, fonts, images), dist/.vite/manifest.json
+bun run preview        # build + server.ts as production runs it
 bun run compile        # build + build/mens-circle: the server compiled ahead of time (AOT)
 bun run check          # tsc --noEmit
 bun run lint           # eslint (complexity ≤ 12, max-depth ≤ 4, blank lines, import order)
@@ -32,28 +35,30 @@ Dependabot auto-merges minor/patch bumps.
 ## Structure
 
 ```
-server.ts               Bun.serve() with the site's routes (src/app.ts), `--health`, scheduler start,
-                        graceful shutdown; the entry `bun compile` compiles (scripts/compile.ts)
-src/app.ts              the route table (URL → GET/POST handlers), retired URLs, the site (assets,
-                        CSP, analytics)
-src/http/               app (wraps every handler: origin check, admin door, route cache, headers;
-                        static files as Bun static routes; the fallback for unmatched paths),
-                        route (page(view), json, redirect), cache, security (CSP, headers, origin
-                        check), static, forms (FormData → Zod)
-src/routes/             one module per page or file: `page((ctx) => …)` reads (drizzle) and renders;
-                        or `{ GET }` for files, JSON, XML
-src/actions/            every write as POST handlers: one file per type with its Zod schemas and the
-                        drizzle writes; guards.ts: host() / visitor(), respond() (JSON)
-src/server/             db (client, schema, queries: the reads several routes share), auth, back-office
-                        (?ok notes), cancel-link, config, flyer, mailer + mail/, ratelimit, refusal,
-                        scheduler (reminders, retention)
+server.ts               production: the app (src/app.tsx) on Bun.serve, the build's manifest,
+                        `--health`, scheduler start, graceful shutdown; the entry `bun compile` compiles
+vite.config.ts          development (@hono/vite-dev-server serves src/app.tsx) and the asset build
+src/app.tsx             the Hono app: middleware (context, secureHeaders, csrf, trailing slash,
+                        Cache-Control, ETag, page cache, jsxRenderer with SiteLayout), static files,
+                        retired URLs, every area mounted with app.route, notFound, onError
+src/security.ts         the CSP directives and the CSRF check (hono/csrf)
+src/routes/             one Hono app per page or file, routes relative to its mount:
+                        `.get('/:slug', (c) => c.render(<>…</>, props))` reads (drizzle) and renders;
+                        api.ts: the visitors' writes (URL → handler); not-found.tsx
+src/routes/admin/       the back office app (index.tsx: rate limit, basicAuth, AdminLayout), its
+                        pages, and api.ts: the host's writes
+src/actions/            every write's handler: one file per type with its Zod schemas and the
+                        drizzle writes; guards.ts: write(schema) (defineHandler), limit(), refuse(),
+                        answerWrite (onError), done()
+src/server/             db (client, schema, queries: the reads several routes share), auth (the
+                        password), back-office (?ok notes), cache-storage (the page cache's store),
+                        cancel-link, config, flyer, mailer + mail/, ratelimit (clientIp), scheduler
 src/components/         site/, admin/, shared/: JSX components, render props only; `*.client.ts` beside
                         a component is its browser code, bundled by src/client/site.ts
 src/layouts/            SiteLayout, AdminLayout
 src/lib/                pure code for everyone (event, registration, seats, ics, event-seo, time, format,
-                        text, html, fields, ui recipes + cx, brand) and the page context (page.ts)
-src/icons/              SVG files, imported as text, wrapped as components in icons/index.ts
-scripts/build.ts        the asset build (Tailwind + Lightning CSS, Bun.build, hashed copies)
+                        text, html, fields, assets, ui recipes + cx, brand) and the page context (page.ts)
+src/icons/index.tsx     the SVG icons as components
 scripts/compile.ts      `bun compile` of server.ts with every file it reads at run time (`--asset`)
 ```
 
@@ -61,43 +66,49 @@ Types of record: events, registrations, participants, testimonials, messages, ne
 A read lives in the page that shows it; only reads several pages, writes or the scheduler
 share go into `server/db/queries.ts`. A write lives in its handler (`src/actions`). Name functions for what
 they do (`findEvent`, `readSchedule`, `takeSeat`). ESLint (`no-restricted-imports`) keeps
-components, layouts, `lib` and client code away from `@server/*`, `src/http`,
-`src/actions`, drizzle and Node/Bun modules (type imports pass): pages read and pass
+components, layouts, `lib` and client code away from `@server/*`, `src/actions`,
+`src/routes`, drizzle and Node/Bun modules (type imports pass): pages read and pass
 props. Aliases: `@server`, `@lib`, `@components`, `@layouts`, `@data`.
 
 ## Rules
 
-**Runtime.** One Bun process (`server.ts`); no framework. No compression in the app
+**Runtime.** One Bun process (`server.ts`) serving the Hono app; Vite only in
+development and for the assets, never bundling the server. No compression in the app
 (Coolify proxy and Cloudflare do it). Production is `build/mens-circle` from
 `bun run compile`: Bun's ahead-of-time compiler (experimental, Bun 1.5) turns
 `server.ts` into machine code and embeds every file read at run time (`--asset`, list in
-`scripts/compile.ts`; a new file read from disk goes there). It needs types that check,
-no macros, and reads no `.env`; `process.env.NODE_ENV` is `production` in it. Zod runs
-`jitless` (`src/zod.ts`, imported first). A package that reads its own folder at run time
-fails in it: pdfkit gets `font: ''` (no Helvetica) and every text sets its own font. The
-Docker image builds it in `oven/bun:1.5-slim` and runs it alone on `debian:trixie-slim`
-(no Bun, no node_modules): `PORT` 8090, SQLite on `/data`, runs as `bun`; the health
-check is `mens-circle --health` (reads the same `PORT`). `/health` answers 503 when the database does not. Retired URLs
-redirect in `src/app.ts` (301); a trailing slash redirects to the path without one.
-More than one replica is not supported (in-process rate limit, scheduler, SQLite,
-route cache).
+`scripts/compile.ts`; a new file read from disk goes there; files are read through
+`new URL(…, import.meta.url)`). It needs types that check, no macros, and reads no
+`.env`; `process.env.NODE_ENV` is `production` in it. Zod runs `jitless` (`src/zod.ts`,
+imported first). A package that reads its own folder at run time fails in it: pdfkit
+gets `font: ''` (no Helvetica) and every text sets its own font. The Docker image builds
+it in `oven/bun:1.5-slim` and runs it alone on `debian:trixie-slim` (no Bun, no
+node_modules): `PORT` 8090, SQLite on `/data`, runs as `bun`; the health check is
+`mens-circle --health` (reads the same `PORT`). `/health` answers 503 when the database
+does not. Retired URLs redirect in `src/app.tsx` (301); a trailing slash redirects to the
+path without one (`trimTrailingSlash`). More than one replica is not supported
+(in-process rate limits, scheduler, SQLite, page cache). `bun run dev` starts no scheduler.
 
-**Views.** JSX compiles against `@kitajs/html` (`jsxImportSource`) to a string, or a
-promise of one when a child awaits. Children are not escaped (the content is curated,
-markup and JSON-LD go straight in); attribute values are. Text a visitor typed that is
-shown as element content (participant names, addresses, notes, voices) carries
-Kita's `safe` attribute. `currentPage()` (`lib/page.ts`,
-AsyncLocalStorage) gives the URL being rendered, also after an `await`. `true` renders
-an attribute bare and `false` drops it, so an `aria-*` that must read "false" is the
-string. JSX drops the line break between text and an element: write `{' '}` where a
-space must stay. Classes with `cx()` (`lib/ui.ts`).
+**Views.** JSX compiles against `hono/jsx` (`jsxImportSource`). Hono escapes every text
+child and attribute value; markup that is already safe goes in with `raw()` from
+`hono/html`: the inline scripts, JSON-LD (escape `<`), the noscript style and the HTML
+`lib/text.ts` makes from a description. `c.render(content, props)` puts a page into its
+layout (the `jsxRenderer` of `src/app.tsx` for the site, of `routes/admin/index.tsx` for
+the back office; the props are typed in `src/types/hono.d.ts`). `currentPage()`
+(`lib/page.ts`, Hono's context storage) gives the URL being rendered, also after an
+`await`. `true` renders an attribute bare (`data-x="true"` for `data-*`) and `false`
+drops it, so an `aria-*` that must read "false" is the string; numbers are numbers
+(`tabindex={-1}`). JSX drops the line break between text and an element: write `{' '}`
+where a space must stay. Classes with `cx()` (`lib/ui.ts`).
 
-**Routes.** `src/app.ts` maps every URL to its handlers by method (`{ GET, POST }`);
-Bun.serve matches the paths (`:param`, an exact path wins) and answers HEAD from GET.
-A page is `page((ctx) => …)`: the view reads what the page shows (params, query,
-cookies, the database) and returns its JSX, or a `Response` (redirect, 404); a failed
-read sets `ctx.status = 503` and `no-store`. Pages are GET only. Files, JSON and XML are
-`{ GET(ctx) {…} } satisfies Route`. The sitemap lists `sitemapPaths` in `src/app.ts`.
+**Routes.** Each module under `src/routes` default-exports a `new Hono<AppEnv>()` whose
+paths are relative to where `src/app.tsx` mounts it (`app.route('/event', event)`, then
+`.get('/:slug', …)`). Hono runs matching routes in the order they are registered, so a
+fixed path is mounted before a pattern that would take it (`/termine/neu` before
+`/termine/:id`). A page reads what it shows (`c.req.param`, `c.req.query`, the database)
+and returns `c.render(…)`, or `c.redirect`, `c.notFound()`, a file with `c.body`; a
+failed read sets `c.status(503)` and `Cache-Control: no-store`. Hono answers HEAD from
+GET. The sitemap lists `sitemapPaths` in `src/app.tsx`.
 
 **Data.** `DATABASE_PATH` (default `./data/mens-circle.db`), opened on first use with
 WAL and foreign keys; opening applies `drizzle/`. A schema change is: edit `schema.ts`,
@@ -109,55 +120,68 @@ plus `HH:MM`; every label, comparison, `.ics` and JSON-LD time comes from `lib/t
 never `getUTC*`. Slugs are set once on creation. Event descriptions are plain text
 (`lib/text.ts`).
 
-**Writes.** Every write is a POST handler at a URL of its own: the visitors' under
-`/api/…`, the host's under `/admin/api/…` (sign-in and sign-out are `POST /admin/login`
-and `/admin/logout`). Validation only in the handler's Zod schema (read from the form by
-`http/forms.ts`), then the write in the handler itself. Every answer is JSON, never
-stored: `{ to }` where the browser goes next, `{ message }`, or `{ error, fields }` (the
-first message per field) with the refusal's status. `host()` (`actions/guards.ts`): with
-a session only, answers `{ to: '<page>?ok=<code>' }` (`server/back-office.ts`; the page
-reads the note with `backOfficeNote`, `AdminLayout` shows it) and purges the public route
-cache. `visitor()`: per-IP rate limit (IP from `CF-Connecting-IP` with
-`TRUSTED_PROXY=cloudflare`, else the peer, never `X-Forwarded-For`), honeypot `website`
-answered with a fake success, German messages, never an internal error; a `Refusal` is
-worded for the visitor. Every form is `<form method="post" action="<handler>"
+**Writes.** Every write is a POST route at a URL of its own: the visitors' under `/api/…`
+(`routes/api.ts`), the host's under `/admin/api/…` (`routes/admin/api.ts`); the tables
+map a URL to its handler in `src/actions`. A handler is `write(schema)(…middleware,
+(c, { form }) => …)` (`actions/guards.ts`, Hono's `defineHandler` with the Zod schema on
+the posted form): validation only in the schema, then the write in the handler, which
+returns its answer as a value. The form arrives as text: an empty field is `''`, an
+unticked box is missing (`checkbox`, `z.coerce.number`, shared rules in `lib/fields.ts`).
+Every answer is JSON, never stored: `{ to }` where the browser goes next, `{ message }`,
+or `{ error, fields }` (the first message per field) with the refusal's status. A refusal
+is `throw refuse(status, message)` or `gone(what)`; `answerWrite` (the write routes'
+`onError`) answers it, a refused form, and any other error as a plain German sentence,
+never the error itself. A host write answers `done(page, ok)` (`{ to: '<page>?ok=<code>' }`;
+the page reads the note with `backOfficeNote(c)` from `server/back-office.ts`,
+`AdminLayout` shows it). A visitor write has `limit(key, max)` (hono-rate-limiter per
+address and hour, only accepted writes count; the address from `CF-Connecting-IP` with
+`TRUSTED_PROXY=cloudflare`, else the peer, never `X-Forwarded-For`) and the honeypot
+`website`, answered with a fake success. Every accepted write empties the page cache
+(`src/app.tsx`). Every form is `<form method="post" action="<handler>"
 data-form="<name>" id>`; `lib/form.ts` (in the one client bundle) sends it by fetch,
 follows `{ to }`, and shows messages in `<form id>-status` and `<form id>-<field>-error`
 (else in the page's `[data-form-note]`). Forms need JavaScript.
 
 **Back office.** `/admin`, German, server-rendered, with the site's one script for its
-forms; every write is a form to its handler under `/admin/api/…`. Destructive writes sit
-behind `<details>`. Phones first. A new evening is prefilled from the latest
-(`suggestEvent`) or copied (`?von=<id>`) and starts as a draft.
+forms; every write is a form to its handler under `/admin/api/…`. Behind Hono's
+`basicAuth`: any user name and `ADMIN_PASSWORD` (`server/auth.ts`); the browser keeps
+them until it closes, so there is no sign-out. Failed attempts are rate-limited (20 per
+quarter hour and address). Without the password a page answers 401 with the browser's
+sign-in, a write 401 JSON. Destructive writes sit behind `<details>`. Phones first. A new
+evening is prefilled from the latest (`suggestEvent`) or copied (`?von=<id>`) and starts
+as a draft.
 
 **Security.** `ADMIN_PASSWORD` (≥ 12, plain or `Bun.password` hash) and
-`CANCEL_LINK_SECRET` (≥ 32) have no fallback; never add one. Sessions: random token in
-an `HttpOnly`, `SameSite=Lax` cookie on `/admin`, 30 days, only its hash stored. The
-kernel (`http/security.ts`, `crossSiteWrite`) refuses every write whose `Origin` is
-neither the public origin nor the host; never remove it. The admin door answers a page
-without a session with the sign-in, a write with 401. CSP (`http/security.ts`):
-`script-src` lists the sha256 of every inline script, which all come from
-`src/scripts/inline.ts`; never `'unsafe-inline'` for scripts. Every response carries
-`frame-ancestors`, `object-src`, `base-uri`, `nosniff`, `Referrer-Policy`,
-`Permissions-Policy`. New third-party hosts go into the CSP there. JSON-LD escapes `<`.
-Logs never carry an address.
+`CANCEL_LINK_SECRET` (≥ 32) have no fallback; never add one. Hono's `csrf`
+(`sameSiteWrites` in `src/security.ts`) refuses every form write that is neither
+`Sec-Fetch-Site: same-origin` nor from the public origin or the host; never remove it.
+`secureHeaders` (`src/app.tsx`) sets the CSP (`src/security.ts`): `script-src` lists the
+sha256 of every inline script, which all come from `src/scripts/inline.ts`; never
+`'unsafe-inline'` for scripts. Every response carries `frame-ancestors`, `object-src`,
+`base-uri`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; a route's own header
+stands (`overwrite: false`). New third-party hosts go into the CSP there. JSON-LD
+escapes `<`. Logs never carry an address.
 
-**Rendering and caching.** Every page is rendered on request; nothing hydrates. Home,
-`/event`, event pages and the other public pages sit in the route cache (`http/cache.ts`:
-path-keyed, 64 entries, five minutes plus five of stale-while-revalidate, `X-Cache`) only
-when the view set `ctx.publicCache` after complete reads; every write purges it. A failed
-read is a 503 with `no-store`; an empty schedule shows "in Planung".
-`lib/cache-policy.ts` sets the default `Cache-Control` (`/admin`, `/anmeldung`
-`private, no-store`, else `public, max-age=0, must-revalidate`); an answer to a POST is
-`private, no-store`. No `s-maxage`. Images are prepared files in `src/assets/images`
-(sized and encoded beforehand), copied with a hashed name by the build (`assetUrl()`);
-nothing is transformed on request.
+**Rendering and caching.** Every page is rendered on request; nothing hydrates. The
+public pages and files (`cachedPaths` in `src/app.tsx`) go through Hono's cache
+middleware (`hono/cache`), keyed by path: a 200 without `private`/`no-store` is kept,
+in memory (`server/cache-storage.ts`, the `caches` Bun lacks: 64 entries, five minutes),
+and every accepted write empties it. A failed read is a 503 with `no-store` and never
+kept; an empty schedule shows "in Planung". `lib/cache-policy.ts` sets the default
+`Cache-Control` (`/admin`, `/anmeldung` `private, no-store`, else `public, max-age=0,
+must-revalidate`); an answer to a POST is `private, no-store`. Hono's `etag` on every
+GET. No `s-maxage`. Images are prepared files in `src/assets/images` (sized and encoded
+beforehand), copied with a hashed name by the build (`assetUrl()`); nothing is
+transformed on request.
 
-**Assets.** `scripts/build.ts` writes `dist/assets`: the stylesheet (Tailwind v4
-scanning `src`, then Lightning CSS lowering for the targets there, `light-dark()`
-included), `src/client/site.ts` bundled by `Bun.build`, fonts and images, all with a hash
-in the name (`immutable`), and `manifest.json`, which the server reads at start
-(`lib/assets.ts`). `public/` is served as it is, revalidated by ETag.
+**Assets.** `vite build` (`vite.config.ts`) writes `dist/assets`: the stylesheet
+(`@tailwindcss/vite` scanning `src`, then Lightning CSS lowering for the targets there,
+`light-dark()` included), `src/client/site.ts`, the fonts the CSS names (relative
+`url()`) and the images, all with a hash in the name (served `immutable`), and
+`dist/.vite/manifest.json`, which `server.ts` reads at start (`lib/assets.ts` maps a
+source path to its built file). Without a manifest (development) the layouts link the
+sources and Vite's client. `public/` is served as it is (`serveStatic`), revalidated by
+ETag.
 
 **Scheduler.** Plain timers started by `server.ts`: reminders every 15 min
 (18:00–22:00 the evening before, else from 10:00 on the day, once per registration),
@@ -178,7 +202,9 @@ templates live in `listmonk-templates/`.
 are plain files: replace by hand and bump `?v=`.
 
 **Tests.** Nothing opens or reads on import. In-process tests pass their own env to
-`loadConfig`, use `useDatabase(openDatabase(':memory:'))` and `useMailTransport`.
+`loadConfig` or set `config`, use `useDatabase(openDatabase(':memory:'))` and
+`useMailTransport`, and send requests with `app.request()` (basic auth as an
+`Authorization` header; Bun's server as the env for the peer address).
 `test:pages`/`test:browser` run the built server on a sandbox database
 (`scripts/sandbox.ts`). To simulate a failed read, rename the table (`breakTable`).
 

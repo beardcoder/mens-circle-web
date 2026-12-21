@@ -7,13 +7,13 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 
 import type { EventRecord } from '@lib/event'
-import { id, required, text } from '@lib/fields'
+import { checkbox, id, required, text } from '@lib/fields'
 import { addDays, parseClockTime } from '@lib/time'
 import { db } from '@server/db/client'
 import { deleteUnlistedParticipants, findEvent } from '@server/db/queries'
 import { events } from '@server/db/schema'
 
-import { byId, type Done, gone, host } from './guards'
+import { byId, done, gone, write } from './guards'
 
 /** "48.8817, 12.5731" (latitude, longitude, as map apps copy it), or null. */
 const parseCoordinates = (value: string): { latitude: number; longitude: number } | null => {
@@ -41,7 +41,7 @@ export const eventFields = z.object({
   event_date: z.string({ error: 'Bitte wähle einen Tag.' }).trim().refine(isCalendarDay, { error: 'Bitte wähle einen Tag.' }),
   start_time: z.string({ error: 'Bitte gib den Beginn als Uhrzeit an.' }).trim().refine(isClockTime, { error: 'Bitte gib den Beginn als Uhrzeit an.' }),
   end_time: text(5).refine((value) => !value || isClockTime(value), { error: 'Bitte gib das Ende als Uhrzeit an.' }),
-  max_participants: z.number({ error: SEATS }).int({ error: SEATS }).min(1, { error: SEATS }).max(200, { error: SEATS }),
+  max_participants: z.coerce.number({ error: SEATS }).int({ error: SEATS }).min(1, { error: SEATS }).max(200, { error: SEATS }),
   cost_basis: text(120),
   description: text(5000),
   location: text(120),
@@ -50,7 +50,7 @@ export const eventFields = z.object({
   city: text(80),
   location_details: text(300),
   coordinates: text(60).refine((value) => !value || parseCoordinates(value), { error: 'Zum Beispiel: 48.8817, 12.5731' }),
-  is_published: z.boolean().default(false),
+  is_published: checkbox,
 })
 
 /** What the host edits of an event, as it is stored. */
@@ -112,8 +112,8 @@ export const eventOf = (eventId: string): EventRecord => {
   return found
 }
 
-/** Back to an evening's page with a note. */
-export const toEvening = (eventId: string, ok: string): Done => ({ to: `/admin/termine/${eventId}`, ok })
+/** An evening's page in the back office. */
+export const eveningPage = (eventId: string): string => `/admin/termine/${eventId}`
 
 /** An evening goes public, or back to a draft nobody but the host sees. */
 const setPublished = (eventId: string, is_published: boolean): void => {
@@ -126,37 +126,39 @@ const setPublished = (eventId: string, is_published: boolean): void => {
 
 export const event = {
   /** A new evening, a draft unless ticked public. */
-  create: host(eventFields, (fields) => {
-    const input = toEventInput(fields)
+  create: write(eventFields)((_c, { form }) => {
+    const input = toEventInput(form)
     const created = db()
       .insert(events)
       .values({ ...input, slug: freeSlug(input.title, input.event_date) })
       .returning({ id: events.id })
       .get()
 
-    return toEvening(created.id, 'created')
+    return done(eveningPage(created.id), 'created')
   }),
 
-  update: host(eventFields.extend({ id }), ({ id: eventId, ...fields }) => {
+  update: write(eventFields.extend({ id }))((_c, { form }) => {
+    const { id: eventId, ...fields } = form
+
     db()
       .update(events)
       .set(toEventInput(fields))
       .where(eq(events.id, eventOf(eventId).id))
       .run()
 
-    return toEvening(eventId, 'saved')
+    return done(eveningPage(eventId), 'saved')
   }),
 
   publish: byId((eventId) => {
     setPublished(eventId, true)
 
-    return toEvening(eventId, 'published')
+    return { to: eveningPage(eventId), ok: 'published' }
   }),
 
   unpublish: byId((eventId) => {
     setPublished(eventId, false)
 
-    return toEvening(eventId, 'unpublished')
+    return { to: eveningPage(eventId), ok: 'unpublished' }
   }),
 
   /** For good: its registrations and messages cascade, and people on no other list go too. Nobody is told. */

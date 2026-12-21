@@ -1,8 +1,11 @@
-/** Field rules every form shares. Empty form fields reach the schemas as `null` or missing. */
+/**
+ * Field rules every form shares, read by Hono's defineHandler from the posted form:
+ * an empty field arrives as `''`, a missing one (an unticked checkbox) as `undefined`.
+ */
 import { z } from 'zod'
 
 /** The row a form acts on (a hidden field). */
-export const id = z.string({ error: 'Es fehlt, worum es geht.' }).min(1)
+export const id = z.string({ error: 'Es fehlt, worum es geht.' }).min(1, { error: 'Es fehlt, worum es geht.' })
 
 /** Optional text: an empty field reads as "". */
 export const text = (max: number) =>
@@ -10,7 +13,7 @@ export const text = (max: number) =>
     .string()
     .trim()
     .max(max, { error: `Höchstens ${max} Zeichen.` })
-    .nullish()
+    .optional()
     .transform((value) => value ?? '')
 
 /** Required text, with the message for an empty field. */
@@ -29,7 +32,13 @@ export const visitorEmail = z
   .toLowerCase()
   .pipe(z.email({ error: 'Bitte prüfe, ob deine E-Mail-Adresse richtig geschrieben ist.' }))
 
-export const privacy = z.boolean().refine(Boolean, { error: 'Bitte setze das Häkchen bei der Datenschutzerklärung.' })
+const PRIVACY = 'Bitte setze das Häkchen bei der Datenschutzerklärung.'
+
+/** The consent box: ticked, it sends `on`. */
+export const privacy = z.stringbool({ error: PRIVACY }).refine(Boolean, { error: PRIVACY })
+
+/** A checkbox: ticked (`on`) or not sent at all. */
+export const checkbox = z.stringbool().default(false)
 
 /** Honeypot: real visitors never see it, so they leave it empty. */
-export const website = z.string().nullish()
+export const website = z.string().optional()

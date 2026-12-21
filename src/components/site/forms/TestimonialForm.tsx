@@ -33,11 +33,11 @@ export default function TestimonialForm({ class: className }: Props) {
         <textarea
           id="quote"
           name="quote"
-          rows="6"
+          rows={6}
           placeholder="Was möchtest du über den Abend erzählen?"
           required
-          minlength="10"
-          maxlength="1000"
+          minlength={10}
+          maxlength={1000}
           aria-describedby="testimonial-quote-error testimonial-quote-hint"
           class={control('md', 'multiline')}
         ></textarea>
@@ -53,11 +53,11 @@ export default function TestimonialForm({ class: className }: Props) {
       </Field>
 
       <Field for="author_name" label="Dein Name" optional hint="Leer lassen, wenn du anonym bleiben möchtest.">
-        <input type="text" id="author_name" name="author_name" placeholder="z. B. Michael" maxlength="255" class={control()} />
+        <input type="text" id="author_name" name="author_name" placeholder="z. B. Michael" maxlength={255} class={control()} />
       </Field>
 
       <Field for="role" label="Ergänzung zu deinem Namen" optional>
-        <input type="text" id="role" name="role" placeholder="z. B. zum ersten Mal dabei" maxlength="255" class={control()} />
+        <input type="text" id="role" name="role" placeholder="z. B. zum ersten Mal dabei" maxlength={255} class={control()} />
       </Field>
 
       <PrivacyConsent errorId="testimonial-privacy-error">

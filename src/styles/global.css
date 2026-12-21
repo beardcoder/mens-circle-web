@@ -8,7 +8,6 @@
 /* Classes come from src/ only (`source('..')`): words in docs, mail templates or
    tests never become utilities. Server-only code holds no markup. */
 @source not '../actions';
-@source not '../http';
 
 /* Printing a page of the site: black on white, A4 margins. */
 @media print {

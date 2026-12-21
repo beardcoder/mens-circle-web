@@ -13,12 +13,14 @@ import { createSandbox } from './sandbox'
 const sandbox = await createSandbox('pages')
 const CANCEL_LINK_SECRET = 'pages-check-secret-of-at-least-32-characters'
 const ADMIN_PASSWORD = 'pages-check-password'
+/** The host's sign-in: basic auth, any user name. */
+const HOST = `Basic ${btoa(`host:${ADMIN_PASSWORD}`)}`
 
 // The links this script signs must verify on the server it starts.
 config.CANCEL_LINK_SECRET = CANCEL_LINK_SECRET
 
 /** A form sent to its write's handler by fetch (lib/form.ts), as a browser of the site sends it; redirects are read, not followed. */
-const formPost = (origin: string, body: Record<string, string>, cookie = ''): RequestInit => ({
+const formPost = (origin: string, body: Record<string, string>, authorization?: string): RequestInit => ({
   method: 'POST',
   redirect: 'manual',
   headers: {
@@ -26,7 +28,7 @@ const formPost = (origin: string, body: Record<string, string>, cookie = ''): Re
     Accept: 'application/json',
     Origin: origin,
     'Sec-Fetch-Site': 'same-origin',
-    Cookie: cookie,
+    ...(authorization && { Authorization: authorization }),
   },
   body: new URLSearchParams(body),
 })
@@ -87,9 +89,6 @@ async function readPage(origin: string, path: string, status = 200): Promise<str
   const html = await response.text()
 
   assert.equal(response.status, status, `${path}: expected ${status}`)
-
-  if (status === 503) assert.equal(response.headers.has('X-Cache'), false)
-
   assert.match(response.headers.get('cache-control') ?? '', status === 503 ? /no-store/ : /must-revalidate/)
   assert(!html.includes('as="fetch"'), `${path}: no client data preload`)
   assert(!html.includes('PRIVATE'), `${path}: unpublished data must stay private`)
@@ -163,73 +162,69 @@ async function checkRegistration(origin: string, eventId: string): Promise<void>
   assert.match(((await valid.json()) as Answer).message ?? '', /Dein Platz ist reserviert, Erst\./)
 }
 
-/** The back office: closed without a session, private, and working through its writes once signed in. */
+/** The back office: closed without the password (basic auth), private, and working through its writes. */
 async function checkAdmin(origin: string): Promise<void> {
   for (const path of ['/admin', '/admin/termine', '/admin/termine/open', '/admin/termine/open/teilnehmer.csv', '/admin/teilnehmer', '/admin/stimmen']) {
     const closed = await fetch(`${origin}${path}`, { redirect: 'manual' })
 
-    assert.equal(closed.status, 302, `${path}: needs a sign-in`)
-    assert.match(closed.headers.get('location') ?? '', /^\/admin\/login\?weiter=/)
+    assert.equal(closed.status, 401, `${path}: needs the password`)
+    assert.match(closed.headers.get('www-authenticate') ?? '', /^Basic realm="Verwaltung"/)
     assert.equal(closed.headers.get('cache-control'), 'private, no-store')
+    await closed.text()
   }
 
+  const wrong = await fetch(`${origin}/admin`, { headers: { Authorization: `Basic ${btoa('host:wrong-password')}` } })
+
+  assert.equal(wrong.status, 401, 'a wrong password is refused')
+  await wrong.text()
+
   /** A host write, posted to its handler as its form does. */
-  const act = (path: string, body: Record<string, string>, cookie = '') => fetch(`${origin}${path}`, formPost(origin, body, cookie))
+  const act = (path: string, body: Record<string, string>, authorization = HOST) => fetch(`${origin}${path}`, formPost(origin, body, authorization))
 
   /** Where a write sends the browser next. */
   const next = async (response: Response | Promise<Response>) => ((await (await response).json()) as Answer).to ?? ''
 
-  assert.equal((await act('/admin/api/termin/zurueckziehen', { id: 'open' })).status, 401, 'no write without a session')
+  const anonymous = await act('/admin/api/termin/zurueckziehen', { id: 'open' }, '')
+
+  assert.equal(anonymous.status, 401, 'no write without the password')
+  assert.equal(((await anonymous.json()) as Answer).error, 'Bitte melde dich an.')
   assert.equal((await fetch(`${origin}/_actions/event.unpublish`, formPost(origin, { id: 'open' }))).status, 404, 'no write where there is no handler')
   assert.equal((await act('/event', { id: 'open' })).status, 404, 'nor on a public page')
-  assert.equal((await act('/admin/login', { password: 'wrong-password' })).status, 401)
-
-  const login = await act('/admin/login?weiter=%2Fadmin%2Ftermine', { password: ADMIN_PASSWORD })
-
-  assert.equal(login.status, 200)
-  assert.equal(((await login.clone().json()) as Answer).to, '/admin/termine', 'back to where the sign-in was asked for')
-  const setCookie = login.headers.get('set-cookie') ?? ''
-
-  assert.match(setCookie, /HttpOnly/i)
-  assert.match(setCookie, /SameSite=Lax/i)
-  const cookie = setCookie.split(';')[0]
-  const get = (path: string) => fetch(`${origin}${path}`, { headers: { Cookie: cookie }, redirect: 'manual' })
+  const get = (path: string) => fetch(`${origin}${path}`, { headers: { Authorization: HOST }, redirect: 'manual' })
 
   const overview = await get('/admin')
   const overviewHtml = await overview.text()
 
   assert.equal(overview.status, 200)
   assert.equal(overview.headers.get('cache-control'), 'private, no-store')
-  assert.equal(overview.headers.has('X-Cache'), false, 'the back office never enters the route cache')
   assert.match(overviewHtml, /noindex/)
   assert.match(overviewHtml, /Nächster Abend/)
   assert.match(overviewHtml, /PRIVATE EVENT|1\. März 2099/, 'drafts are listed for the host')
-  assert.match(overviewHtml, /action="\/admin\/logout"/)
 
   // A new evening: prefilled from the latest one; a refusal names the field; created as a draft, then published.
   const blank = await get('/admin/termine/neu').then((r) => r.text())
 
   assert.match(blank, /name="start_time"[^>]*value="19:00"|value="19:00"[^>]*name="start_time"/)
   const evening = { title: 'Neuer Abend', event_date: '2099-04-01', start_time: '19:00', end_time: '21:30', max_participants: '2', city: 'Straubing' }
-  const refused = await act('/admin/api/termin/anlegen', { ...evening, event_date: '2099-02-30' }, cookie)
+  const refused = await act('/admin/api/termin/anlegen', { ...evening, event_date: '2099-02-30' })
 
   assert.equal(refused.status, 400)
   assert.equal(((await refused.json()) as Answer).fields?.event_date, 'Bitte wähle einen Tag.')
-  const created = await next(act('/admin/api/termin/anlegen', evening, cookie))
+  const created = await next(act('/admin/api/termin/anlegen', evening))
 
   assert.match(created, /ok=created/)
   const eventPath = new URL(created, origin).pathname
   const eventId = eventPath.split('/').at(-1)!
 
   assert.equal((await fetch(`${origin}/event/neuer-abend-2099-04-01`, { redirect: 'manual' })).status, 302, 'a draft is not public')
-  assert.match(await next(act('/admin/api/termin/veroeffentlichen', { id: eventId }, cookie)), /ok=published/)
+  assert.match(await next(act('/admin/api/termin/veroeffentlichen', { id: eventId })), /ok=published/)
   assert.equal((await fetch(`${origin}/event/neuer-abend-2099-04-01`)).status, 200, 'published and live at once')
 
   // Seat someone by hand, then read the list and the CSV.
   const add = { event: eventId, first_name: 'Hand', last_name: 'Eingetragen', email: 'hand@example.invalid', phone: '0170 1234567' }
 
-  assert.match(await next(act('/admin/api/anmeldung/anlegen', add, cookie)), /ok=seated/)
-  const twice = await act('/admin/api/anmeldung/anlegen', add, cookie)
+  assert.match(await next(act('/admin/api/anmeldung/anlegen', add)), /ok=seated/)
+  const twice = await act('/admin/api/anmeldung/anlegen', add)
 
   assert.equal(twice.status, 409)
   assert.equal(((await twice.json()) as Answer).error, 'Diese Adresse ist für den Abend schon angemeldet.')
@@ -246,15 +241,13 @@ async function checkAdmin(origin: string): Promise<void> {
 
   // Voices: publishing the waiting one puts it on the home page at once.
   assert.match(await get('/admin/stimmen').then((r) => r.text()), /PRIVATE QUOTE/)
-  assert.match(await next(act('/admin/api/stimme/veroeffentlichen', { id: 'hidden' }, cookie)), /ok=published-voice/)
+  assert.match(await next(act('/admin/api/stimme/veroeffentlichen', { id: 'hidden' })), /ok=published-voice/)
   assert.match(await fetch(origin).then((r) => r.text()), /PRIVATE QUOTE/)
-  assert.equal((await act('/admin/api/stimme/zurueckziehen', { id: 'hidden' }, cookie)).status, 200)
+  assert.equal((await act('/admin/api/stimme/zurueckziehen', { id: 'hidden' })).status, 200)
 
-  // Deleting the evening takes its list along; signing out closes the door.
-  assert.match(await next(act('/admin/api/termin/loeschen', { id: eventId }, cookie)), /ok=deleted/)
+  // Deleting the evening takes its list along.
+  assert.match(await next(act('/admin/api/termin/loeschen', { id: eventId })), /ok=deleted/)
   assert.doesNotMatch(await get('/admin/teilnehmer').then((r) => r.text()), /Hand Eingetragen/)
-  assert.equal(await next(act('/admin/logout', {}, cookie)), '/admin/login')
-  assert.equal((await get('/admin')).status, 302)
 }
 
 /** The portrait and the stylesheet are hashed build files; nothing is transformed on request. */
@@ -319,27 +312,23 @@ try {
   })
 
   await withServer(async (origin) => {
-    // The route cache: keyed by path only, so a cookie or a query string neither bypasses nor fragments it.
-    for (const [url, init, expected] of [
-      [origin, {}, 'MISS'],
-      [origin, {}, 'HIT'],
-      [origin, { headers: { Cookie: 'test=1' } }, 'HIT'],
-      [`${origin}/?nocache=${Date.now()}`, {}, 'HIT'],
-    ] as const) {
-      const response = await fetch(url, init)
+    const home = await readPage(origin, '/')
 
-      assert.equal(response.headers.get('X-Cache'), expected, url)
-      await response.text()
+    // The page cache (hono/cache): keyed by the path, so a cookie or a query string neither
+    // bypasses nor splits it; it keeps a page until a write empties it (checkRegistration).
+    sandbox.exec(`UPDATE testimonials SET quote = 'Eine geänderte Erfahrung.' WHERE id = 'approved'`)
+
+    for (const [url, init] of [
+      [origin, {}],
+      [origin, { headers: { Cookie: 'test=1' } }],
+      [`${origin}/?nocache=${Date.now()}`, {}],
+    ] as const) {
+      assert.match(await fetch(url, init).then((r) => r.text()), /Eine freigegebene Erfahrung/, `${url}: from the page cache`)
     }
 
     const hot = await fetch(origin)
 
-    assert.equal(
-      hot.headers.get('content-length'),
-      String((await hot.arrayBuffer()).byteLength),
-      'A repeated hit is served as bytes, not as a stream (http/cache.ts)',
-    )
-    const home = await readPage(origin, '/')
+    assert.equal(hot.headers.get('content-length'), String((await hot.arrayBuffer()).byteLength), 'A cached page is served as bytes, not as a stream')
     const overview = await readPage(origin, '/event')
 
     assert.match(home, /<title>Männerkreis in Straubing \| Männerkreis Niederbayern<\/title>/)
@@ -356,12 +345,13 @@ try {
 
     await checkAssets(origin, home)
 
-    for (const path of ['/', '/event', '/event/testabend', '/impressum', '/admin/login', '/favicon.svg']) {
+    for (const path of ['/', '/event', '/event/testabend', '/impressum', '/admin', '/favicon.svg']) {
       await checkSecurity(origin, path)
     }
 
     await checkCancelLink(origin)
     await checkRegistration(origin, 'open')
+    assert.match(await fetch(origin).then((r) => r.text()), /Eine geänderte Erfahrung/, 'the sign-up emptied the page cache')
 
     // The calendar file iOS opens: a real URL, text/calendar, inline, linked from the page.
     const eventHtml = await fetch(`${origin}/event/testabend`).then((r) => r.text())
@@ -390,9 +380,7 @@ try {
     const json = await fetch(`${origin}/api/public/events/testabend`)
 
     assert.equal(json.status, 200)
-    assert.equal(json.headers.get('X-Cache'), 'MISS')
-    assert.equal((await json.json()).availableSpots, 7, 'the seat taken without JavaScript')
-    assert.equal((await fetch(`${origin}/api/public/events/testabend`)).headers.get('X-Cache'), 'HIT')
+    assert.equal((await json.json()).availableSpots, 7, 'the seat taken by the sign-up')
     const missing = await fetch(`${origin}/api/public/events/private`)
 
     assert.equal(missing.status, 404)

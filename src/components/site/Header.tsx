@@ -1,3 +1,4 @@
+import { raw } from 'hono/html'
 import { currentPage } from '@lib/page'
 import nav from '@data/navigation.json'
 import site from '@data/site.json'
@@ -134,7 +135,7 @@ export default function Header({ action, eventTime }: Props) {
       </Container>
 
       <noscript>
-        <style>{NOSCRIPT_STYLE}</style>
+        <style>{raw(NOSCRIPT_STYLE)}</style>
         <nav aria-label="Seitennavigation" class="border-b border-line bg-ground px-gutter py-2 text-fg nav:hidden">
           <ul role="list" class="flex gap-4 overflow-x-auto">
             {links.map((link) => (
@@ -154,7 +155,7 @@ export default function Header({ action, eventTime }: Props) {
       <dialog
         id="nav"
         aria-label="Menü"
-        tabindex="-1"
+        tabindex={-1}
         class={cx(
           'group/menu surface-dark m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain p-0 outline-none backdrop:bg-transparent nav:hidden',
           '[--nav-origin:100%_0]',

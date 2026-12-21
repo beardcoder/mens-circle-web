@@ -1,31 +1,37 @@
 # Männerkreis Niederbayern / Straubing
 
-Website for the Männerkreis, on Bun alone, with its own back office (`/admin`): events,
-registrations, people and voices live in one SQLite file (drizzle-orm on `bun:sqlite`,
-migrations in `drizzle/`). `src/app.ts` maps every URL to its handlers: a page in
-`src/routes/` reads from the database and renders JSX to HTML on the server
-(`@kitajs/html`); every write is a POST handler in `src/actions/`, one file per type with
-its form's rules, sent by fetch and answered with JSON. The admin is built from the
-site's own components, and the site renders its mails itself and sends them through
-listmonk (confirmation, reminder, the host's messages to an evening). The newsletter list
-lives in an external listmonk. One Bun process serves everything on `Bun.serve` and its
-router (`server.ts`, the wrapper in `src/http/`); in production it is one executable,
-compiled to machine code with `bun compile`, in one Docker image deployed with Coolify.
+Website for the Männerkreis, a [Hono](https://hono.dev) app on Bun with its own back
+office (`/admin`): events, registrations, people and voices live in one SQLite file
+(drizzle-orm on `bun:sqlite`, migrations in `drizzle/`). `src/app.tsx` mounts every area
+as a Hono app of its own: a page in `src/routes/` reads from the database and renders
+with Hono's JSX (`c.render`) on the server; every write is a POST route with Hono's
+validator (`@hono/zod-validator`), its handlers in `src/actions/` (one file per type),
+sent by fetch and answered with JSON. The back office sits behind Hono's basic auth and
+is built from the site's own components; the site renders its mails itself and sends
+them through listmonk (confirmation, reminder, the host's messages to an evening). The
+newsletter list lives in an external listmonk. Vite serves the app in development and
+builds the stylesheet, the client script, fonts and images; in production one Bun
+process serves everything (`server.ts`), one executable compiled to machine code with
+`bun compile`, in one Docker image deployed with Coolify.
 
 ## Development
 
 ```bash
 bun install
 cp .env.example .env   # ADMIN_PASSWORD, CANCEL_LINK_SECRET; listmonk if you want mails
-bun run dev            # http://localhost:4321, back office at /admin
+bun run dev            # Vite: http://localhost:4321, back office at /admin (any user name, ADMIN_PASSWORD)
 ```
+
+The development server is Vite with `@hono/vite-dev-server` (the app, stylesheet and
+client script reload on change); it starts no scheduler. `bun run preview` builds and runs
+`server.ts` as production does.
 
 ```bash
 bun run check && bun run lint && bun test   # types, lint, tests
 bun run test:pages                          # production HTML and the back office on a disposable database; builds first
 bun run test:browser                        # Chromium, axe and forms; builds first
 bun run format                              # prettier
-bun run build                               # dist/assets: hashed CSS (Tailwind + Lightning CSS), client JS, fonts, images
+bun run build                               # vite build: dist/assets (hashed CSS, client JS, fonts, images), dist/.vite/manifest.json
 bun run compile                             # build + build/mens-circle: the server compiled ahead of time, files embedded
 bun run db:generate                         # after editing src/server/db/schema.ts: the next migration in drizzle/
 ```
@@ -56,7 +62,8 @@ listmonk (`LISTMONK_*`, `LISTMONK_TX_TEMPLATE_ID`) no mail leaves; the log names
 | `LISTMONK_LIST_IDS`                                       | numeric newsletter list IDs, comma-separated                |
 | `PUBLIC_UMAMI_ID`, `PUBLIC_UMAMI_ENDPOINT`                | analytics; none unless both are set                         |
 
-4. Open `/admin` and sign in with `ADMIN_PASSWORD`.
+4. Open `/admin`; the browser asks for a user name (any) and `ADMIN_PASSWORD` (basic auth;
+   it remembers them until it is closed).
 5. No scheduled task: reminders and deletion run inside the server.
 
 ### The database
@@ -93,9 +100,10 @@ running server for `/health`.
 - Section markup: `src/components/site/blocks/`; content arrives as explicit props and children at its page location
 - Home, `/event` and event pages: server-rendered dates, seats and approved voices from the database
   (`src/server/db/queries.ts`); no content hydration
-- Route cache: `src/http/cache.ts` (path-keyed, 64 entries), 5 minutes + 5 minutes
-  stale-while-revalidate, purged by every sign-up and every write in the back office
-- Default `Cache-Control` and the CSRF origin check: `src/http/app.ts`, `src/http/security.ts`, `src/lib/cache-policy.ts`
+- Page cache: Hono's cache middleware on the public paths (`src/app.tsx`), keyed by path,
+  kept in memory (`src/server/cache-storage.ts`, 64 entries, 5 minutes), emptied by every
+  accepted write
+- Security headers, CSP, the CSRF check and the default `Cache-Control`: `src/app.tsx`, `src/security.ts`, `src/lib/cache-policy.ts`
 - Participant mails: `src/server/mail/`, sent through listmonk's `/api/tx` (`src/server/mailer.ts`)
 - Design rules: `CLAUDE.md` ("Design")
 - Live seats: `/api/public/events/<slug>` (no address details, no participant data, `no-store` on errors)

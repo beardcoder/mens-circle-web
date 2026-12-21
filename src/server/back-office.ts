@@ -1,23 +1,16 @@
 /**
- * What the back office's pages share: where it starts and the note above a page after
- * a write (`?ok=`, shown by `AdminLayout`). A refused write is shown at its form
- * (lib/form.ts). Who may reach it is checked by the server's door (`http/app.ts`,
- * `signedIn`) and by `host()` in `actions/guards.ts`; the form rules themselves sit in
- * each write (`src/actions/<type>.ts`).
+ * The note above a back-office page after a write (`?ok=`, shown by `AdminLayout`). A
+ * refused write is shown at its form (lib/form.ts). Who may reach the back office is
+ * checked by its basic auth (routes/admin/index.tsx); the form rules sit in each write
+ * (`src/actions/<type>.ts`).
  */
-import type { RequestContext } from '../http/route'
+import type { Context } from 'hono'
 
 /** The line above a back-office page. */
 export interface Note {
   text: string
   tone: 'success' | 'error'
 }
-
-const BACK_OFFICE = /^\/admin(?:\/|$)/
-
-export const LOGIN_PATH = '/admin/login'
-
-export const inBackOffice = (pathname: string): boolean => BACK_OFFICE.test(pathname)
 
 /** The note a page shows after a redirect (`?ok=<code>`). */
 const NOTES: Record<string, string> = {
@@ -48,4 +41,4 @@ export const noteFor = (code: string): Note | undefined => {
 }
 
 /** The note above the page, as the write before asked for it (`?ok=`). */
-export const backOfficeNote = ({ url }: Pick<RequestContext, 'url'>): Note | undefined => noteFor(url.searchParams.get('ok') ?? '')
+export const backOfficeNote = (c: Context): Note | undefined => noteFor(c.req.query('ok') ?? '')

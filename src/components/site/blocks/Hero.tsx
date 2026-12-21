@@ -1,4 +1,4 @@
-import type { Children, PropsWithChildren } from '@kitajs/html'
+import type { Child, PropsWithChildren } from 'hono/jsx'
 import { button, cx, link } from '@lib/ui'
 
 import Container from '@components/shared/Container'
@@ -13,7 +13,7 @@ import FireCircle from '@components/site/brand/FireCircle'
  * It arrives once on load (global.css, "The opening").
  */
 interface Props extends PropsWithChildren {
-  title: Children
+  title: Child
   primary: { href: string; label: string }
   secondary: { href: string; label: string }
   breathLink: string

@@ -1,8 +1,10 @@
 /** `/admin/termine/:id`: one evening for the host: its seats, its list, someone seated by hand and a message to everyone on it. */
 import { desc, eq } from 'drizzle-orm'
+import { Hono } from 'hono'
 
 import type { EventRecord } from '@lib/event'
 import { fullAddress } from '@lib/format'
+import type { AppEnv } from '@lib/page'
 import { holdsASeat, type RegistrationRecord } from '@lib/registration'
 import { freeSeatLabel } from '@lib/seats'
 import { formatDateLong, formatInstant, formatTimeRange } from '@lib/time'
@@ -17,9 +19,6 @@ import RegistrationRow from '@components/admin/RegistrationRow'
 import Field from '@components/shared/Field'
 import SeatBar from '@components/shared/SeatBar'
 import FormStatus from '@components/site/forms/FormStatus'
-import AdminLayout from '@layouts/AdminLayout'
-
-import { page, redirect } from '../../http/route'
 
 /** The messages sent to the evening's list, newest first. */
 const listMessages = (eventId: string) =>
@@ -94,7 +93,7 @@ function AddPerson({ event }: { event: EventRecord }) {
             name="first_name"
             type="text"
             required
-            maxlength="100"
+            maxlength={100}
             autocomplete="off"
             class={control('sm')}
             aria-describedby="add-first_name-error"
@@ -105,7 +104,7 @@ function AddPerson({ event }: { event: EventRecord }) {
             id="add-last_name"
             name="last_name"
             type="text"
-            maxlength="100"
+            maxlength={100}
             autocomplete="off"
             class={control('sm')}
             aria-describedby="add-last_name-error"
@@ -117,14 +116,14 @@ function AddPerson({ event }: { event: EventRecord }) {
             name="email"
             type="email"
             required
-            maxlength="200"
+            maxlength={200}
             autocomplete="off"
             class={control('sm')}
             aria-describedby="add-email-error"
           />
         </Field>
         <Field for="add-phone" label="Telefon" optional errorId="add-phone-error">
-          <input id="add-phone" name="phone" type="tel" maxlength="50" autocomplete="off" class={control('sm')} aria-describedby="add-phone-error" />
+          <input id="add-phone" name="phone" type="tel" maxlength={50} autocomplete="off" class={control('sm')} aria-describedby="add-phone-error" />
         </Field>
         <label class="flex items-start gap-3 text-base text-fg sm:col-span-2 lg:col-span-1 xl:col-span-2">
           <input type="checkbox" name="notify" value="1" checked={!event.is_past} class={checkbox} />
@@ -155,7 +154,7 @@ function Message({ event, seats, messages, mailReady }: { event: EventRecord; se
       <form id="message" method="post" action="/admin/api/termin/nachricht" data-form="message" class="mt-4 grid gap-4">
         <input type="hidden" name="event" value={event.id} />
         <Field for="message-subject" label="Betreff" errorId="message-subject-error">
-          <input id="message-subject" name="subject" type="text" required maxlength="150" class={control('sm')} aria-describedby="message-subject-error" />
+          <input id="message-subject" name="subject" type="text" required maxlength={150} class={control('sm')} aria-describedby="message-subject-error" />
         </Field>
         <Field
           for="message-body"
@@ -167,8 +166,8 @@ function Message({ event, seats, messages, mailReady }: { event: EventRecord; se
             id="message-body"
             name="body"
             required
-            rows="7"
-            maxlength="5000"
+            rows={7}
+            maxlength={5000}
             class={control('sm', 'multiline')}
             aria-describedby="message-body-error"
           ></textarea>
@@ -201,10 +200,10 @@ function Message({ event, seats, messages, mailReady }: { event: EventRecord; se
   )
 }
 
-export default page((ctx) => {
-  const event = findEvent(ctx.params.id ?? '')
+export default new Hono<AppEnv>().get('/:id', (c) => {
+  const event = findEvent(c.req.param('id'))
 
-  if (!event) return redirect('/admin/termine')
+  if (!event) return c.redirect('/admin/termine')
 
   const registrations = listRegistrations(event.id)
   const seated = registrations.filter((registration) => holdsASeat(registration.status))
@@ -225,8 +224,8 @@ export default page((ctx) => {
       ? `${event.seats_taken} angemeldet, ${over} über der Grenze von ${event.max_participants}`
       : `${event.seats_taken} von ${event.max_participants} belegt · ${freeSeatLabel(event.available_spots)}`
 
-  return (
-    <AdminLayout title={formatDateLong(event.event_date)} current="termine" back={{ href: '/admin/termine', label: 'Termine' }} note={backOfficeNote(ctx)}>
+  return c.render(
+    <>
       <div class="grid gap-group lg:grid-cols-12 lg:gap-x-grid">
         <div class="min-w-0 lg:col-span-7">
           <p class="text-base font-semibold text-fg-muted">{state}</p>
@@ -275,6 +274,7 @@ export default page((ctx) => {
           <Message event={event} seats={seated.length} messages={messages} mailReady={mailConfigured()} />
         </div>
       </div>
-    </AdminLayout>
+    </>,
+    { title: formatDateLong(event.event_date), current: 'termine', back: { href: '/admin/termine', label: 'Termine' }, note: backOfficeNote(c) },
   )
 })

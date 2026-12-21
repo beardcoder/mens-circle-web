@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from '@kitajs/html'
+import type { PropsWithChildren } from 'hono/jsx'
 
 /** The facts in one row across the window: two on phones, four from `lg`. */
 export default function Facts({ children }: PropsWithChildren) {

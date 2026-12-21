@@ -1,5 +1,5 @@
 /**
- * The one script of the site and the back office, built by scripts/build.ts and loaded
+ * The one script of the site and the back office, built by Vite (vite.config.ts) and loaded
  * by SiteLayout and AdminLayout. Every form is sent by fetch (lib/form.ts). Each
  * component with a behaviour keeps it beside itself (`<Component>.client.ts`); each
  * finds its elements by `data-*` and does nothing on a page without them.
