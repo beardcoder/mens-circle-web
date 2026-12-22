@@ -1,11 +1,11 @@
 name: Dependabot Auto-merge
 
-# Auto-merges patch/minor Dependabot PRs once required checks pass.
-# Needs "Allow auto-merge" and CI as a required check on main.
+# Patch and minor Dependabot updates merge themselves once the required checks pass
+# (repository settings: "Allow auto-merge", CI required on main); a major update stays
+# open with the label major-update. No action from outside: Dependabot writes the
+# update type into its commit message, the GitHub CLI on the runner does the rest.
 
-on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+on: pull_request
 
 permissions:
   contents: write
@@ -14,28 +14,17 @@ permissions:
 jobs:
   automerge:
     runs-on: ubuntu-latest
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      COMMITS: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/commits
+      PR_URL: ${{ github.event.pull_request.html_url }}
     steps:
-      - name: Fetch Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@v3
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      # Auto-merge waits for the required checks, which include the page and browser
-      # checks in CI.
       - name: Enable auto-merge (patch and minor only)
-        if: ${{ steps.metadata.outputs.update-type != 'version-update:semver-major' }}
-        run: gh pr merge --auto --squash "$PR_URL"
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Flag major update for review
-        if: ${{ steps.metadata.outputs.update-type == 'version-update:semver-major' }}
         run: |
-          echo "Major update — left open for manual review." >> "$GITHUB_STEP_SUMMARY"
-          gh pr edit "$PR_URL" --add-label 'major-update' || true
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          if gh api "$COMMITS" --jq '.[].commit.message' | grep -q 'update-type: version-update:semver-major'; then
+            echo 'Major update: left open for review.' >> "$GITHUB_STEP_SUMMARY"
+            gh pr edit "$PR_URL" --add-label major-update || true
+          else
+            gh pr merge --auto --squash "$PR_URL"
+          fi
