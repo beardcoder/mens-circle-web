@@ -38,5 +38,6 @@ output/playwright/
 .claude-flow/
 .swarm/
 .claude/helpers/
+.taste-skill/
 .mcp.json
 AGENTS.md

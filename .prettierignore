@@ -23,5 +23,6 @@ listmonk-templates/
 .claude/
 .claude-flow/
 .swarm/
+.taste-skill/
 .mcp.json
 AGENTS.md

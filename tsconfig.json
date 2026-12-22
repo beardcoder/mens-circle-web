@@ -17,15 +17,12 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "esModuleInterop": true,
-    // Bun resolves the paths only against an explicit baseUrl, which TypeScript 6 deprecates.
-    "ignoreDeprecations": "6.0",
-    "baseUrl": ".",
     "paths": {
-      "@lib/*": ["src/lib/*"],
-      "@server/*": ["src/server/*"],
-      "@components/*": ["src/components/*"],
-      "@layouts/*": ["src/layouts/*"],
-      "@data/*": ["src/data/*"]
+      "@lib/*": ["./src/lib/*"],
+      "@server/*": ["./src/server/*"],
+      "@components/*": ["./src/components/*"],
+      "@layouts/*": ["./src/layouts/*"],
+      "@data/*": ["./src/data/*"]
     }
   }
 }
