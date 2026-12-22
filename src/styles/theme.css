@@ -200,7 +200,7 @@
 
 @layer base {
   :root {
-    /* `data-mode` absent follows the OS; "light"/"dark" pins it (boot.js, ModeToggle). */
+    /* `data-mode` absent follows the OS; "light"/"dark" pins it (the boot script in src/scripts/inline.ts, ModeToggle). */
     color-scheme: light dark;
 
     /* The primitives. Stone (paper) and basalt (ink) are the two grounds and each

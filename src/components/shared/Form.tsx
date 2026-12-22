@@ -93,8 +93,8 @@ function mark(form: HTMLFormElement, errors: Record<string, string>): HTMLElemen
 interface Props extends PropsWithChildren {
   /** The POST handler. */
   action: string
-  /** What the form is (`data-form`), for the checks. */
-  name: string
+  /** What the form is (`data-form`), where the checks find it. */
+  name?: string
   id?: string
   /** Answer in the page's note line: a back-office form without a line of its own. */
   note?: boolean
@@ -103,22 +103,10 @@ interface Props extends PropsWithChildren {
   context?: Record<string, string>
   /** After a `{ message }`, once the form is empty again. */
   onSuccess?: (message: string) => void
-  autocomplete?: 'on' | 'off'
   class?: string
 }
 
-export default function Form({
-  action,
-  name,
-  id = '',
-  note = false,
-  track: event = 'form',
-  context = {},
-  onSuccess,
-  autocomplete,
-  class: className,
-  children,
-}: Props) {
+export default function Form({ action, name, id = '', note = false, track: event = 'form', context = {}, onSuccess, class: className, children }: Props) {
   const form = useRef<HTMLFormElement>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -144,7 +132,8 @@ export default function Form({
     say({ tone: 'error', text: first ? CHECK : message })
     track(`${event}-error`, { ...context, error: message })
     first?.focus({ preventScroll: true })
-    first?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    // Smooth, or at once under reduced motion: the page's `scroll-behavior` (theme.css) decides.
+    first?.scrollIntoView({ block: 'center' })
   }, [errors])
 
   const submit = async (submitted: Event): Promise<void> => {
@@ -191,7 +180,6 @@ export default function Form({
         method="post"
         action={action}
         data-form={name}
-        autocomplete={autocomplete}
         novalidate={inBrowser}
         onSubmit={submit}
         onInput={correct}
@@ -239,3 +227,6 @@ export function Submit({ class: className, disabled = false, children }: PropsWi
 
 /** The form's id, for the ids of its controls and their `aria-describedby`. */
 export const useFormId = (): string => useContext(FormContext).id
+
+/** A control's id, name and error line in the form `form`: the id `<Field>` labels, the line `<FieldError>` fills. */
+export const fieldControl = (form: string, name: string) => ({ id: `${form}-${name}`, name, 'aria-describedby': `${form}-${name}-error` })

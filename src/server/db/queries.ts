@@ -6,7 +6,7 @@
  */
 import { and, asc, desc, eq, getTableColumns, gte, lt, notInArray, type SQL } from 'drizzle-orm'
 
-import { type EventRecord, eventFromRow, type PublicEvents, toPublicEvent } from '@lib/event'
+import { type EventRecord, eventFromRow, type PublicEvent, toPublicEvent } from '@lib/event'
 import type { RegistrationRecord } from '@lib/registration'
 import { todayBerlin } from '@lib/time'
 
@@ -59,9 +59,9 @@ export const listEvents = (filter: EventFilter = {}): EventRecord[] =>
  */
 
 /** Every upcoming published evening, soonest first, for home and /event; null when they cannot be read. */
-export const readSchedule = (limit = 12): PublicEvents | null => {
+export const readSchedule = (limit = 12): PublicEvent[] | null => {
   try {
-    return { events: listEvents({ from: todayBerlin(), published: true, limit }).map(toPublicEvent) }
+    return listEvents({ from: todayBerlin(), published: true, limit }).map(toPublicEvent)
   } catch (err) {
     console.error('[events] upcoming events failed', String(err))
 
@@ -86,16 +86,7 @@ export const readPublishedEvent = (slug: string): { status: 'ok'; event: EventRe
 
 /** A registration with the person behind it. */
 export const registrationColumns = {
-  id: registrations.id,
-  event_id: registrations.event_id,
-  participant_id: registrations.participant_id,
-  status: registrations.status,
-  note: registrations.note,
-  registered_at: registrations.registered_at,
-  cancelled_at: registrations.cancelled_at,
-  confirmation_sent_at: registrations.confirmation_sent_at,
-  reminder_sent_at: registrations.reminder_sent_at,
-  created_at: registrations.created_at,
+  ...getTableColumns(registrations),
   first_name: participants.first_name,
   last_name: participants.last_name,
   email: participants.email,

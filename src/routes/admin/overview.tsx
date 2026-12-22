@@ -6,7 +6,6 @@ import { eventView } from '@lib/event'
 import type { AppEnv } from '@lib/page'
 import { todayBerlin } from '@lib/time'
 import { button, cx, link } from '@lib/ui'
-import { backOfficeNote } from '@server/back-office'
 import { cancelLinksConfigured, mailConfigured } from '@server/config'
 import { db } from '@server/db/client'
 import { listEvents, listSeatedRegistrations } from '@server/db/queries'
@@ -43,7 +42,7 @@ export default new Hono<AppEnv>().get('/', (c) => {
           </h1>
           {next ? (
             <>
-              <EventSummary view={eventView(next, 'Nächster Abend', false)} showAction={false} />
+              <EventSummary view={eventView(next, 'Nächster Abend', false)} />
               <h2 class="mt-8 border-t-2 border-line-bold pt-4 font-sans text-base font-bold text-fg-muted">Angemeldet</h2>
               {seated.length > 0 ? (
                 <ul role="list" class="mt-2">
@@ -99,6 +98,6 @@ export default new Hono<AppEnv>().get('/', (c) => {
         </section>
       </div>
     </>,
-    { title: 'Übersicht', current: 'uebersicht', note: backOfficeNote(c) },
+    { title: 'Übersicht', current: 'uebersicht' },
   )
 })

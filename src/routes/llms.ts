@@ -18,7 +18,5 @@ export default new Hono<AppEnv>().get('/', (c) => {
 - [Termine und Anmeldung](${url('/event')}): Hier stehen die nächsten Treffen, die Treffpunkte und die freien Plätze.
 - [Warum ich den Männerkreis leite](${url('/warum-ich-den-maennerkreis-leite')}): Markus Sommer über die Gründung des Kreises und seine Rolle in der Runde.
 `,
-    200,
-    { 'Content-Type': 'text/plain; charset=utf-8' },
   )
 })

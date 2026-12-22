@@ -38,7 +38,6 @@ import health from './routes/health'
 import home from './routes/home'
 import impressum from './routes/impressum'
 import llms from './routes/llms'
-import mailFonts from './routes/mail-fonts'
 import nextFlyer from './routes/next-flyer'
 import notFound from './routes/not-found'
 import share from './routes/share'
@@ -98,7 +97,7 @@ app.use(
     xFrameOptions: 'DENY',
     referrerPolicy: 'strict-origin-when-cross-origin',
     permissionsPolicy: { camera: [], microphone: [], geolocation: [], payment: [], usb: [] },
-    // Webmail loads the mail fonts from here (routes/mail-fonts.ts); Cloudflare sets HSTS.
+    // Webmail loads the mail fonts from here (/fonts/mail); Cloudflare sets HSTS.
     crossOriginResourcePolicy: false,
     strictTransportSecurity: false,
     // A route's own header stands (the cancel page sends no referrer at all).
@@ -122,11 +121,23 @@ app.post('*', async (c, next) => {
 })
 app.use(jsxRenderer(({ children, Layout: _layout, ...page }) => <SiteLayout {...(page as SitePageProps)}>{children}</SiteLayout>))
 
-const pageCache = cache({ cacheName: PAGE_CACHE, wait: true, keyGenerator: (c) => c.req.path, onCacheNotAvailable: false })
+const pageCache = cache({ cacheName: PAGE_CACHE, wait: true, keyGenerator: (c) => c.req.path })
 
 for (const path of cachedPaths) app.get(path, pageCache)
 
 app.use('/assets/*', serveStatic({ root: `${root}dist`, onFound: (_path, c) => c.header('Cache-Control', IMMUTABLE) }))
+// The mails' two faces, for webmail and listmonk's browser view on other origins.
+app.use(
+  '/fonts/mail/*',
+  serveStatic({
+    root: `${root}src/assets`,
+    rewriteRequestPath: (path) => path.replace('/fonts/mail/', '/mail/'),
+    onFound: (_path, c) => {
+      c.header('Access-Control-Allow-Origin', '*')
+      c.header('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000')
+    },
+  }),
+)
 
 for (const [from, to] of Object.entries(redirects)) {
   app.get(from, (c) => c.redirect(to.replace(':slug', encodeURIComponent(c.req.param('slug') ?? '')), 301))
@@ -144,7 +155,6 @@ app.route('/anmeldung/absagen', cancel)
 app.route('/flyer.pdf', nextFlyer)
 app.route('/api/public/events', apiEvents)
 app.route('/api', api)
-app.route('/fonts/mail', mailFonts)
 app.route('/health', health)
 app.route('/llms.txt', llms)
 app.route('/', sitemaps(sitemapPaths))

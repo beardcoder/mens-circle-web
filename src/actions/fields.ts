@@ -42,3 +42,6 @@ export const checkbox = z.stringbool().default(false)
 
 /** Honeypot: real visitors never see it, so they leave it empty. */
 export const website = z.string().optional()
+
+/** A form that only names its row (a hidden `id`). */
+export const ref = z.object({ id })

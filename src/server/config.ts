@@ -37,11 +37,10 @@ export function loadConfig(source: Env = process.env) {
     APP_URL: env('APP_URL', env('PUBLIC_SITE_URL', 'https://mens-circle.de')).replace(/\/+$/, ''),
     /** Who hears of every new registration. */
     MAIL_ADMIN_ADDRESS: env('MAIL_ADMIN_ADDRESS', 'hallo@mens-circle.de'),
-    CONTACT_EMAIL: env('MAIL_CONTACT_ADDRESS', 'hallo@mens-circle.de'),
     /** The SQLite file (server/db/client.ts); read at start, so one build runs anywhere. */
     DATABASE_PATH: env('DATABASE_PATH', './data/mens-circle.db'),
     /**
-     * The back office's one password (server/auth.ts): plain text of at least 12
+     * The back office's one password (routes/admin/index.tsx): plain text of at least 12
      * characters, or a hash from `bun -e 'console.log(await Bun.password.hash("…"))'`.
      * No fallback: without it nobody can sign in.
      */

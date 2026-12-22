@@ -1,7 +1,6 @@
-import type { PropsWithChildren } from 'hono/jsx'
-import { cx } from '@lib/ui'
 import { type EventDTO, eventView } from '@lib/event'
 import { eventDay, formatTimeRange } from '@lib/time'
+import { cx } from '@lib/ui'
 
 import Container from '@components/shared/Container'
 import Icon from '@components/shared/Icon'
@@ -9,10 +8,11 @@ import Fact from '@components/site/blocks/Fact'
 import FireCircle from '@components/site/brand/FireCircle'
 import CalendarButton from '@components/site/event/CalendarButton'
 import EventDock from '@components/site/event/EventDock'
+import EventRegister from '@components/site/event/EventRegister'
 import Button from '@components/site/ui/Button'
 
-/** The opening of an event page; the registration comes in as children. */
-interface Props extends PropsWithChildren {
+/** The opening of an event page, with the registration (EventRegister). */
+interface Props {
   event: EventDTO
 }
 
@@ -56,7 +56,7 @@ export const accentLastWord = (title: string): { lead: string; accent: string } 
   return at < 0 ? { lead: text, accent: '' } : { lead: text.slice(0, at), accent: text.slice(at + 1) }
 }
 
-export default function EventIntro({ event, children }: Props) {
+export default function EventIntro({ event }: Props) {
   const view = eventView(event, 'Dieser Abend', false)
   const dateLabel = view.title.join(' ')
   const hours = formatTimeRange(event.start_time, event.end_time)
@@ -81,7 +81,7 @@ export default function EventIntro({ event, children }: Props) {
         {/* From `lg` the evening's circle is the backdrop of the opening: its sky reaches up behind the title. */}
         {seats && (
           <div class="absolute inset-x-0 bottom-0 -z-10 max-lg:hidden">
-            <FireCircle sparks seats={seats} sky={600} moon={{ x: 790, y: 120 }} class="aspect-[1440/1120]" />
+            <FireCircle seats={seats} sky={600} moon={{ x: 790, y: 120 }} class="aspect-[1440/1120]" />
           </div>
         )}
         <Container>
@@ -91,7 +91,7 @@ export default function EventIntro({ event, children }: Props) {
             <div class="min-w-0 lg:col-span-7">
               {/* The date is what tells one evening from the next, so it stands at a heading's size. */}
               <p data-enter class="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-display text-sub font-extrabold text-fg">
-                <time data-event-date datetime={view.datetime} class="relative z-31 print:opacity-100!">
+                <time datetime={view.datetime} class="relative z-31 print:opacity-100!">
                   {view.title.map((line) => (
                     <span class="max-sm:block">{line} </span>
                   ))}
@@ -162,7 +162,7 @@ export default function EventIntro({ event, children }: Props) {
               style="--enter-delay: 0.32s"
               class="min-w-0 max-lg:order-1 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:-mt-[calc(4rem+1px)] lg:self-start"
             >
-              {children}
+              <EventRegister event={event} />
             </div>
           </div>
         </Container>
@@ -171,7 +171,7 @@ export default function EventIntro({ event, children }: Props) {
       {/* Below `lg` the circle follows the opening as a band. */}
       {seats && (
         <div class="surface-alt lg:hidden">
-          <FireCircle sparks seats={seats} class="h-[50vh] max-h-136 min-h-64" />
+          <FireCircle seats={seats} class="h-[50vh] max-h-136 min-h-64" />
         </div>
       )}
 

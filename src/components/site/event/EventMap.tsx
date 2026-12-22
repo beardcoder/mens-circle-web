@@ -42,7 +42,7 @@ function loadScript(): Promise<void> {
 function EventMap({ lat, lng, title }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const canvas = useRef<BayernAtlas>(null)
-  const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
 
   useEffect(() => {
     const map = canvas.current
@@ -61,7 +61,6 @@ function EventMap({ lat, lng, title }: Props) {
         if (!entry?.isIntersecting) return
 
         observer.disconnect()
-        setState('loading')
         loadScript().catch(() => setState('failed'))
       },
       { rootMargin: '200px' },
@@ -79,7 +78,6 @@ function EventMap({ lat, lng, title }: Props) {
   return (
     <div
       ref={root}
-      data-map
       data-state={state}
       role="region"
       aria-label="Karte zum Veranstaltungsort"

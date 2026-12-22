@@ -57,7 +57,7 @@ export const eventFields = z.object({
 export const eventChange = eventFields.extend({ id })
 
 /** What the host edits of an event, as it is stored. */
-export type EventInput = Omit<z.output<typeof eventFields>, 'coordinates'> & { latitude: number | null; longitude: number | null }
+type EventInput = Omit<z.output<typeof eventFields>, 'coordinates'> & { latitude: number | null; longitude: number | null }
 
 /** The typed fields as an event is stored. */
 export const toEventInput = ({ coordinates, ...fields }: z.output<typeof eventFields>): EventInput => {

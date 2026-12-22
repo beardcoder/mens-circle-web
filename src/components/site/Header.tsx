@@ -1,8 +1,9 @@
 import { raw } from 'hono/html'
-import { currentPage } from '@lib/page'
+
 import nav from '@data/navigation.json'
 import site from '@data/site.json'
-import { button, cx } from '@lib/ui'
+import { currentPage } from '@lib/page'
+import { button, cx, navLink } from '@lib/ui'
 
 import Container from '@components/shared/Container'
 import Lockup from '@components/site/brand/Lockup'
@@ -20,10 +21,6 @@ interface Props {
 }
 
 export type HeaderProps = Props
-
-// A line slides in under a link from its start edge on hover and focus.
-const linkClass =
-  'inline-flex min-h-12 items-center px-3 text-base font-semibold underline-offset-[0.2em] hover:underline hover:decoration-2 aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-[3px]'
 
 /** Without a script the bar stands on its ground and the links sit in a row under it. */
 const NOSCRIPT_STYLE = `
@@ -92,7 +89,7 @@ export default function Header({ action, eventTime }: Props) {
                   aria-current={isCurrentPage(link.url) ? 'page' : undefined}
                   data-umami-event="nav-click"
                   data-umami-event-target={link.umamiTarget}
-                  class={linkClass}
+                  class={navLink}
                 >
                   {link.label}
                 </a>

@@ -15,7 +15,6 @@ function PageNote({ note }: { note: Said }) {
 
   return (
     <p
-      data-form-note
       role="status"
       hidden={!said}
       data-tone={said?.tone}

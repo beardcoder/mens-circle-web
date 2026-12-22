@@ -4,7 +4,6 @@ import { Hono } from 'hono'
 import type { AppEnv } from '@lib/page'
 import { formatDateLong } from '@lib/time'
 import { button, cx } from '@lib/ui'
-import { backOfficeNote } from '@server/back-office'
 import { findEvent } from '@server/db/queries'
 
 import Action from '@components/admin/Action'
@@ -33,7 +32,6 @@ export default new Hono<AppEnv>().get('/:id/bearbeiten', (c) => {
           </p>
           <Action
             action="/admin/api/termin/loeschen"
-            name="event-remove"
             record={event.id}
             label="Endgültig löschen"
             look={cx(button({ variant: 'secondary', size: 'sm' }), 'sm:w-fit')}
@@ -45,7 +43,6 @@ export default new Hono<AppEnv>().get('/:id/bearbeiten', (c) => {
       title: 'Termin bearbeiten',
       current: 'termine',
       back: { href: `/admin/termine/${event.id}`, label: formatDateLong(event.event_date) },
-      note: backOfficeNote(c),
     },
   )
 })

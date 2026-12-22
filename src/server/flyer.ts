@@ -1,9 +1,11 @@
 /**
  * The A4 flyer of one evening as a vector PDF (`/event/<slug>/flyer.pdf`): the
  * statement, the fire circle drawing, the date on a basalt slab cut at one corner,
- * three short promises and where to sign up. Pure apart from pdfkit: the fonts come
- * in as bytes (bundled by the route `pages/event/[slug]/flyer.pdf.ts`, the files in tests).
+ * three short promises and where to sign up, drawn by pdfkit in Big Shoulders Display
+ * 800 and Public Sans 400/700 (src/assets/pdf-fonts, embedded in the executable).
  */
+import { fileURLToPath } from 'node:url'
+
 import PDFDocument from 'pdfkit'
 
 import site from '@data/site.json'
@@ -29,13 +31,7 @@ import {
 import { fullAddress } from '@lib/format'
 import { formatDateLong, formatTimeRange } from '@lib/time'
 
-export interface FlyerFonts {
-  /** Big Shoulders Display 800. */
-  display: Buffer
-  /** Public Sans 400 and 700. */
-  text: Buffer
-  bold: Buffer
-}
+const fontFile = (file: string): string => fileURLToPath(new URL(`../assets/pdf-fonts/${file}`, import.meta.url))
 
 type FlyerEvent = Pick<EventDTO, 'slug' | 'title' | 'event_date' | 'start_time' | 'end_time' | 'location' | 'street' | 'postal_code' | 'city'>
 
@@ -45,7 +41,7 @@ const M = 42 // the page's margin
 const SCENE_HEIGHT = 520
 const PROMISES = ['Auf Spendenbasis', 'Ohne Vorerfahrung', 'Zuhören reicht']
 
-export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFonts): Promise<Buffer> => {
+export const renderFlyer = (event: FlyerEvent, siteUrl: string): Promise<Buffer> => {
   const date = formatDateLong(event.event_date)
   // No standard font (`font: ''`): pdfkit would load Helvetica from its package folder,
   // which the compiled executable does not carry; every text below sets its own font.
@@ -59,9 +55,9 @@ export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFont
     doc.on('error', reject)
   })
 
-  doc.registerFont('display', fonts.display)
-  doc.registerFont('text', fonts.text)
-  doc.registerFont('bold', fonts.bold)
+  doc.registerFont('display', fontFile('display-800.ttf'))
+  doc.registerFont('text', fontFile('text-400.ttf'))
+  doc.registerFont('bold', fontFile('text-700.ttf'))
 
   // Scene coordinates (1440 × 520) to the page: enlarged, centred on the fire, the sides run off the page.
   const k = 0.55
@@ -160,7 +156,7 @@ export const renderFlyer = (event: FlyerEvent, siteUrl: string, fonts: FlyerFont
     .font('text')
     .fontSize(12.5)
     .fillColor(MAIL.mutedOnInk)
-    .text(fullAddress({ street: event.street, postalCode: event.postal_code, city: event.city }), tx, slab.y + 134, { width: tw, lineBreak: false })
+    .text(fullAddress(event), tx, slab.y + 134, { width: tw, lineBreak: false })
 
   // Three promises, each behind an ember diamond, at the largest size that keeps them on one line.
   const py = slab.y + slab.h + 14

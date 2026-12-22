@@ -11,7 +11,7 @@ import app from '../src/app'
 import { currentPage } from '../src/lib/page'
 import { config } from '../src/server/config'
 import { db, openDatabase, useDatabase } from '../src/server/db/client'
-import { testimonials } from '../src/server/db/schema'
+import { events, testimonials } from '../src/server/db/schema'
 import { useMailTransport } from '../src/server/mailer'
 
 config.ADMIN_PASSWORD = 'app-test-password-1234'
@@ -166,4 +166,18 @@ test('the back office asks for the password; its writes answer where to go next'
   )
 
   expect(await created.json()).toEqual({ to: expect.stringMatching(/^\/admin\/termine\/[\w-]+\?ok=created$/) })
+})
+
+test('the text of an evening cannot leave its JSON-LD script', async () => {
+  const breakout = '</script><script>alert(1)</script>'
+
+  db()
+    .insert(events)
+    .values({ title: `Abend ${breakout}`, slug: 'ausbruch', description: breakout, event_date: '2099-01-01', start_time: '19:00', is_published: true })
+    .run()
+
+  const html = await (await get('/event/ausbruch')).text()
+
+  expect(html).toContain('application/ld+json')
+  expect(html).not.toContain('<script>alert(1)')
 })

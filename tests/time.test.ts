@@ -1,18 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import {
-  addDays,
-  daySeal,
-  eventDay,
-  eventStart,
-  formatDateLong,
-  formatDateShort,
-  formatDayMonthYear,
-  formatTimeRange,
-  isPast,
-  todayBerlin,
-  zonedTime,
-} from '../src/lib/time'
+import { addDays, eventDay, formatDateLong, formatDateShort, formatDayMonthYear, formatTimeRange, isPast, todayBerlin, zonedTime } from '../src/lib/time'
 
 test('labels read the calendar day, whatever the stored form', () => {
   for (const stored of ['2026-09-18', '2026-09-18T00:00:00.000Z']) {
@@ -22,8 +10,6 @@ test('labels read the calendar day, whatever the stored form', () => {
     expect(eventDay(stored)).toBe('2026-09-18')
   }
 
-  expect(daySeal('2026-01-01').day).toBe('01')
-  expect(daySeal('2026-01-01').month).toStartWith('Jan')
   expect(formatDateLong('')).toBe('')
   expect(formatDateLong('kein Datum')).toBe('')
 })
@@ -47,7 +33,6 @@ test('wall-clock times become the right instants in summer and winter', () => {
   expect(zonedTime('2026-03-29', '19:00')?.iso).toBe('2026-03-29T19:00:00+02:00')
   expect(zonedTime('2026-10-25', '19:00')?.iso).toBe('2026-10-25T19:00:00+01:00')
   expect(zonedTime('2026-10-25', 'abends')).toBeNull()
-  expect(eventStart({ eventDate: '2026-07-15', startTime: '' })?.toISOString()).toBe('2026-07-14T22:00:00.000Z')
 })
 
 test('today and the past follow Berlin midnight, not UTC midnight', () => {

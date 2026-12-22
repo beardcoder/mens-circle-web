@@ -327,7 +327,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* A chair taken just now, by the registration that was sent (EventRegister). */
+  /* A chair taken just now, by the registration that was sent (EventSignUp). */
   [data-seat='taking'] {
     transform-origin: bottom;
     animation: seat-take 0.6s var(--ease-out) 0.2s backwards;

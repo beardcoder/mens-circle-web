@@ -1,14 +1,13 @@
 import { raw } from 'hono/html'
 import type { PropsWithChildren } from 'hono/jsx'
 
-import { assets } from '@lib/assets'
-
 import BackToTop from '@components/site/BackToTop'
 import Footer from '@components/site/Footer'
 import Header, { type HeaderProps } from '@components/site/Header'
 import SeoHead, { type SeoProps } from '@components/site/SeoHead'
+import AssetTags from '@layouts/AssetTags'
 
-import { bootScript, fontScript, speculationRules } from '../scripts/inline'
+import { speculationRules } from '../scripts/inline'
 
 /** What a public page hands its frame (`c.render(content, props)`, src/app.tsx): its head and the header's call to action. */
 export type SitePageProps = SeoProps & {
@@ -18,31 +17,17 @@ export type SitePageProps = SeoProps & {
 
 /**
  * The frame of every public page, rendered by the site's jsxRenderer: the head
- * (SeoHead, the inline scripts, fonts, stylesheet and the site's script), header, main
- * and footer.
+ * (SeoHead, AssetTags, the speculation rules), header, main and footer.
  */
 export default function SiteLayout({ headerAction, headerEventTime, children, ...seo }: PropsWithChildren<SitePageProps>) {
-  const { stylesheet, script, chunks, fonts, dev } = assets()
-
   return (
     <html lang="de" dir="ltr">
       <head>
         <meta charset="UTF-8" />
         {/* Viewport and title first, then the scripts that must run before the first paint. */}
         <SeoHead {...seo} />
-        <script>{raw(bootScript)}</script>
-        {/* Both faces are in the first viewport. */}
-        {fonts.map((href) => (
-          <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="" />
-        ))}
-        <link rel="stylesheet" href={stylesheet} />
-        <script>{raw(fontScript)}</script>
+        <AssetTags area="site" />
         <script type="speculationrules">{raw(speculationRules)}</script>
-        {dev && <script type="module" src="/@vite/client" />}
-        <script type="module" src={script} />
-        {chunks.map((href) => (
-          <link rel="modulepreload" href={href} />
-        ))}
       </head>
       <body>
         {/* Top sentinel: a static, in-flow target at position 0 for scroll-to-top; it

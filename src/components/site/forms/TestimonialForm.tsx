@@ -9,7 +9,7 @@ import { useState } from 'hono/jsx'
 import { button, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
-import Form, { FormStatus, Submit } from '@components/shared/Form'
+import Form, { fieldControl, FormStatus, Submit } from '@components/shared/Form'
 import { island } from '@components/shared/island'
 import Honeypot from '@components/site/forms/Honeypot'
 import PrivacyConsent from '@components/site/forms/PrivacyConsent'
@@ -21,10 +21,9 @@ function TestimonialForm({ class: className }: { class?: string }) {
     <Form id="testimonial" action="/api/stimme" name="testimonial" track="testimonial" onSuccess={() => setCount(0)} class={cx('grid gap-6', className)}>
       <Honeypot />
 
-      <Field for="quote" label="Deine Erfahrung" name="quote">
+      <Field label="Deine Erfahrung" name="quote">
         <textarea
-          id="quote"
-          name="quote"
+          {...fieldControl('testimonial', 'quote')}
           rows={6}
           placeholder="Was möchtest du über den Abend erzählen?"
           required
@@ -43,12 +42,12 @@ function TestimonialForm({ class: className }: { class?: string }) {
         </span>
       </Field>
 
-      <Field for="author_name" label="Dein Name" optional hint="Leer lassen, wenn du anonym bleiben möchtest.">
-        <input type="text" id="author_name" name="author_name" placeholder="z. B. Michael" maxlength={255} class={control()} />
+      <Field label="Dein Name" name="author_name" optional hint="Leer lassen, wenn du anonym bleiben möchtest.">
+        <input {...fieldControl('testimonial', 'author_name')} type="text" placeholder="z. B. Michael" maxlength={255} class={control()} />
       </Field>
 
-      <Field for="role" label="Ergänzung zu deinem Namen" optional>
-        <input type="text" id="role" name="role" placeholder="z. B. zum ersten Mal dabei" maxlength={255} class={control()} />
+      <Field label="Ergänzung zu deinem Namen" name="role" optional>
+        <input {...fieldControl('testimonial', 'role')} type="text" placeholder="z. B. zum ersten Mal dabei" maxlength={255} class={control()} />
       </Field>
 
       <PrivacyConsent>gelesen und bin damit einverstanden, dass meine Angaben für die Veröffentlichung gespeichert werden.</PrivacyConsent>

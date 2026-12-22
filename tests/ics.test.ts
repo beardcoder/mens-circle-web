@@ -7,18 +7,18 @@ const row = {
   title: 'Männerkreis',
   slug: '2026-07-15',
   description: 'Ein Abend im Kreis.\nMit Zeit zum Zuhören; ohne Ratschläge, ohne Druck.',
-  eventDate: '2026-07-15',
-  startTime: '19:00',
-  endTime: '21:30',
+  event_date: '2026-07-15',
+  start_time: '19:00',
+  end_time: '21:30',
   location: 'Gemeindehaus St. Jakob',
-  locationDetails: 'Eingang über den Hof, erster Stock',
+  location_details: 'Eingang über den Hof, erster Stock',
   street: 'Pfarrplatz 1',
-  postalCode: '94315',
+  postal_code: '94315',
   city: 'Straubing',
-  costBasis: 'Spendenbasis (Empfehlung 15–25 €)',
+  cost_basis: 'Spendenbasis (Empfehlung 15–25 €)',
   latitude: 48.8818,
   longitude: 12.5734,
-  updatedAt: '2026-07-01T10:00:00.000Z',
+  updated_at: '2026-07-01T10:00:00.000Z',
 }
 
 const ev = calendarEventFrom(row, 'https://mens-circle.de')
@@ -79,23 +79,6 @@ test('lines fold at 75 octets without splitting a character, and end in CRLF', (
 
   expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
   expect(unfolded(ics)).toContain(`DESCRIPTION:${'Grüße aus dem Kreis. '.repeat(20).trim()}`)
-})
-
-test('the public DTO and the database row give the same entry', () => {
-  const dto = calendarEventFrom(
-    {
-      ...row,
-      event_date: row.eventDate,
-      start_time: row.startTime,
-      end_time: row.endTime,
-      location_details: row.locationDetails,
-      postal_code: row.postalCode,
-      cost_basis: row.costBasis,
-    },
-    'https://mens-circle.de',
-  )
-
-  expect({ ...dto, updatedAt: row.updatedAt } as typeof ev).toEqual(ev)
 })
 
 test('the Google link carries the same time, place and notes', () => {

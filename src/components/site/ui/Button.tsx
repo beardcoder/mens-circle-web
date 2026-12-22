@@ -6,16 +6,15 @@ interface Props extends PropsWithChildren {
   href?: string
   variant?: ButtonVariant
   size?: ButtonSize
-  type?: 'button' | 'submit'
   class?: string
   [attribute: string]: unknown
 }
 
-export default function Button({ href, variant = 'primary', size = 'md', type = 'button', class: className, children, ...attributes }: Props) {
+export default function Button({ href, variant = 'primary', size = 'md', class: className, children, ...attributes }: Props) {
   const Tag = href ? 'a' : 'button'
 
   return (
-    <Tag href={href} type={href ? undefined : type} class={cx(button({ variant, size }), className)} {...(attributes as Record<string, string>)}>
+    <Tag href={href} type={href ? undefined : 'button'} class={cx(button({ variant, size }), className)} {...(attributes as Record<string, string>)}>
       <span>{children}</span>
     </Tag>
   )

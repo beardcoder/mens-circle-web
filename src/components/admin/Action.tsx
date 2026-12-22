@@ -9,8 +9,6 @@ import { island } from '@components/shared/island'
 interface Props {
   /** The POST handler, `/admin/api/…`. */
   action: string
-  /** What the form is (`data-form`). */
-  name: string
   /** The id of the record it changes. */
   record: string
   label: string
@@ -19,9 +17,9 @@ interface Props {
   class?: string
 }
 
-function Action({ action, name, record, label, look, class: className }: Props) {
+function Action({ action, record, label, look, class: className }: Props) {
   return (
-    <Form action={action} name={name} note class={className}>
+    <Form action={action} note class={className}>
       <input type="hidden" name="id" value={record} />
       <Submit class={look}>{label}</Submit>
     </Form>

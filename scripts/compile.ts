@@ -12,9 +12,9 @@ const assets = [
   // The browser's build (`vite build`, run first); not the browser checks' screenshots in dist/.
   'dist/assets',
   'dist/.vite/manifest.json',
-  // The migrations, applied when the database opens (server.ts names the folder).
+  // The migrations, applied when the database opens (server/db/client.ts).
   'drizzle',
-  // The flyer's and the mails' fonts (routes/event-flyer.ts, routes/mail-fonts.ts).
+  // The flyer's and the mails' fonts (server/flyer.ts, /fonts/mail in src/app.tsx).
   'src/assets/pdf-fonts',
   'src/assets/mail',
   // Read by fontkit (pdfkit) when it loads.

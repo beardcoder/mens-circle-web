@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { visitorEmail, website } from './fields'
 import { config, listmonkConfigured } from '@server/config'
+import { postToListmonk } from '@server/mailer'
 
 import { refuse } from './guards'
 
@@ -21,17 +22,8 @@ const logId = (email: string): string => `subscriber#${createHash('sha256').upda
 /** listmonk's answer to adding the address to the lists (it sends the double opt-in), or null when it could not be asked. */
 const addSubscriber = async (email: string): Promise<number | null> => {
   try {
-    const res = await fetch(`${config.LISTMONK_URL}/api/subscribers`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `token ${config.LISTMONK_API_USER}:${config.LISTMONK_API_TOKEN}` },
-      // listmonk insists on a name, so the subscriber is stored under the address.
-      body: JSON.stringify({ email, name: email, status: 'enabled', lists: config.LISTMONK_LIST_IDS, preconfirm_subscriptions: false }),
-      signal: AbortSignal.timeout(15_000),
-    })
-
-    await res.body?.cancel()
-
-    return res.status
+    // listmonk insists on a name, so the subscriber is stored under the address.
+    return await postToListmonk('subscribers', { email, name: email, status: 'enabled', lists: config.LISTMONK_LIST_IDS, preconfirm_subscriptions: false })
   } catch (err) {
     console.error('[listmonk] request failed', String(err))
 

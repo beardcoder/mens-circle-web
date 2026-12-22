@@ -14,7 +14,7 @@ import type { FC } from 'hono/jsx'
  */
 export const inBrowser = typeof document !== 'undefined'
 
-export type Island<P> = FC<P> & { island: string; Component: FC<P> }
+type Island<P> = FC<P> & { island: string; Component: FC<P> }
 
 export function island<P extends object>(name: string, Component: FC<P>): Island<P> {
   const Root: FC<P> = (props) => (

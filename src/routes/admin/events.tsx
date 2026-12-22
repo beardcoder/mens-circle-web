@@ -4,7 +4,6 @@ import { Hono } from 'hono'
 import type { AppEnv } from '@lib/page'
 import { todayBerlin } from '@lib/time'
 import { button, cx } from '@lib/ui'
-import { backOfficeNote } from '@server/back-office'
 import { listEvents } from '@server/db/queries'
 
 import EventRow from '@components/admin/EventRow'
@@ -45,6 +44,6 @@ export default new Hono<AppEnv>().get('/', (c) => {
         </>
       )}
     </>,
-    { title: 'Termine', current: 'termine', note: backOfficeNote(c) },
+    { title: 'Termine', current: 'termine' },
   )
 })

@@ -1,5 +1,5 @@
 /**
- * The visitors' writes under /api: each a public form sent by fetch (lib/form.ts) and
+ * The visitors' writes under /api: each a public form sent by fetch (components/shared/Form.tsx) and
  * answered with JSON. Per route: the rate limit, Hono's validator on the form (its
  * schema beside the write in src/actions), then the write. A refusal or a failure is
  * answered by `answerWrite`.

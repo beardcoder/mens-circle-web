@@ -9,7 +9,7 @@ const TIME_ZONE = 'Europe/Berlin'
 
 const DAY_MS = 86_400_000
 
-export interface BerlinClock {
+interface BerlinClock {
   /** The calendar day, "2026-11-06". */
   day: string
   /** Minutes since local midnight. */
@@ -83,12 +83,6 @@ export const formatDayMonthYear = (day: string): string => formatDay(day, { day:
 /** "18.09.2026". */
 export const formatDateShort = (day: string): string => formatDay(day, { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-/** The date's seal: "18" and "Sept.". */
-export const daySeal = (day: string): { day: string; month: string } => ({
-  day: formatDay(day, { day: '2-digit' }),
-  month: formatDay(day, { month: 'short' }),
-})
-
 /** "19:00–21:30 Uhr", "19:00 Uhr", or '' without a start: the one spelling, on pages and in mails. */
 export const formatTimeRange = (start: string, end: string): string => (start ? `${start}${end ? `–${end}` : ''} Uhr` : '')
 
@@ -105,7 +99,7 @@ const offsetAt = (instant: number): number => {
 const formatOffset = (minutes: number): string =>
   `${minutes < 0 ? '-' : '+'}${String(Math.floor(Math.abs(minutes) / 60)).padStart(2, '0')}:${String(Math.abs(minutes) % 60).padStart(2, '0')}`
 
-export interface ZonedTime {
+interface ZonedTime {
   /** The instant. */
   date: Date
   /** "2026-09-18T19:00:00+02:00", for structured data. */
@@ -132,10 +126,6 @@ export const zonedTime = (day: string, time: string): ZonedTime | null => {
     wall: `${d.replace(/-/g, '')}T${time.replace(':', '')}00`,
   }
 }
-
-/** An event's start; without a start time, its day's midnight in Berlin. */
-export const eventStart = (ev: { eventDate: string; startTime: string }): Date | null =>
-  (zonedTime(ev.eventDate, ev.startTime) ?? zonedTime(ev.eventDate, '00:00'))?.date ?? null
 
 /** Past once its calendar day is over in Berlin. */
 export const isPast = (eventDate: string, now: Date = new Date()): boolean => {

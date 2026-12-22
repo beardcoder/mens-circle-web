@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 
 import PageIntro from '../src/components/site/PageIntro'
-import { canonicalUrl } from '../src/components/site/SeoHead'
 import { type EventDTO, eventView, splitFee } from '../src/lib/event'
 
 const event = (over: Partial<EventDTO> = {}): EventDTO => ({
@@ -78,12 +77,4 @@ test('a page title: each word a box with its index, escaped; a no-break space bi
   expect(html).toContain('Abend\u00a0–</span>')
   expect(html).toContain('&lt;dich&gt;')
   expect(html).not.toContain('<dich>')
-})
-
-test('canonical URLs drop trailing slashes, except the root', () => {
-  const site = new URL('https://mens-circle.de')
-
-  expect(canonicalUrl(site, '/')).toBe('https://mens-circle.de/')
-  expect(canonicalUrl(site, '/event/')).toBe('https://mens-circle.de/event')
-  expect(canonicalUrl(site, '/impressum//')).toBe('https://mens-circle.de/impressum')
 })

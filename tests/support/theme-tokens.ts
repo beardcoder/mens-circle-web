@@ -2,36 +2,27 @@
  * Reads the colours out of `src/styles/theme.css`, the one source of truth: the
  * primitives (`--p-*` on `:root`) and the colour roles of the `@theme` block with
  * their light and dark values. The brand and contrast tests use it, so they keep
- * no copy that could drift.
- * Pure: give it the file's text. A declaration's trailing comment is its note.
+ * no copy that could drift. Pure: give it the file's text.
  */
+import { mix } from './color'
 
-import { mix } from '@lib/brand/color'
-
-export interface Declaration {
+interface Declaration {
   name: string
   value: string
-  note: string
-}
-
-interface ColourValue {
-  /** Resolved hex, or `null` when the value has none (a mix with `transparent`). */
-  hex: string | null
-  /** The primitive it is (`paper`), if it is one unmixed. */
-  primitive: string | null
 }
 
 interface Colour {
   name: string
-  light: ColourValue
-  dark: ColourValue
+  /** Resolved hex per mode, or `null` where the value has none (a mix with `transparent`). */
+  light: string | null
+  dark: string | null
   /** No single hex in one of the modes. */
   derived: boolean
-  note: string
 }
 
-export interface ThemeTokens {
-  primitives: Record<string, { light: string; dark: string }>
+interface ThemeTokens {
+  /** Each primitive's hex, the same in both modes. */
+  primitives: Record<string, string>
   colours: Colour[]
 }
 
@@ -53,7 +44,7 @@ const block = (css: string, start: number): string => {
   return ''
 }
 
-/** Splits a block into custom property declarations, each with the comment that trails it on its line. */
+/** Splits a block into its custom property declarations, a value over several lines whole. */
 export const declarations = (body: string): Declaration[] => {
   const found: Declaration[] = []
   const pattern = /(--[\w-]+)\s*:\s*/g
@@ -77,10 +68,7 @@ export const declarations = (body: string): Declaration[] => {
       .replace(/\s+/g, ' ')
       .trim()
 
-    const rest = body.slice(end + 1, body.indexOf('\n', end + 1) === -1 ? undefined : body.indexOf('\n', end + 1))
-    const note = /^\s*\/\*\s*([\s\S]*?)\s*\*\//.exec(rest)?.[1] ?? ''
-
-    found.push({ name: match[1], value, note })
+    found.push({ name: match[1], value })
     pattern.lastIndex = end + 1
   }
 
@@ -109,39 +97,36 @@ const splitModes = (value: string): { light: string; dark: string } => {
 const MIX = /^color-mix\(in srgb, var\(--p-([\w-]+)\) ([\d.]+)%, var\(--p-([\w-]+)\)\)$/
 
 /** A primitive, two primitives mixed, or a hex; anything else (a mix with `transparent`) has no hex. */
-const resolve = (value: string, primitives: ThemeTokens['primitives'], mode: 'light' | 'dark'): ColourValue => {
+const resolve = (value: string, primitives: ThemeTokens['primitives']): string | null => {
   const ref = /^var\(--p-([\w-]+)\)$/.exec(value.trim())
 
-  if (ref) return { hex: primitives[ref[1]]?.[mode] ?? null, primitive: ref[1] }
+  if (ref) return primitives[ref[1]] ?? null
 
   const mixed = MIX.exec(value.trim())
-  const [a, b] = mixed ? [primitives[mixed[1]]?.[mode], primitives[mixed[3]]?.[mode]] : []
+  const [a, b] = mixed ? [primitives[mixed[1]], primitives[mixed[3]]] : []
 
-  if (mixed && a && b) return { hex: mix(a, b, Number(mixed[2])), primitive: null }
+  if (mixed && a && b) return mix(a, b, Number(mixed[2]))
 
-  return { hex: HEX.exec(value)?.[0].toLowerCase() ?? null, primitive: null }
+  return HEX.exec(value)?.[0].toLowerCase() ?? null
 }
 
 const colour = (decl: Declaration, primitives: ThemeTokens['primitives']): Colour => {
   const modes = splitModes(decl.value)
-  const light = resolve(modes.light, primitives, 'light')
-  const dark = resolve(modes.dark, primitives, 'dark')
+  const light = resolve(modes.light, primitives)
+  const dark = resolve(modes.dark, primitives)
 
-  return { name: decl.name.replace('--color-', ''), light, dark, derived: !light.hex || !dark.hex, note: decl.note }
+  return { name: decl.name.replace('--color-', ''), light, dark, derived: !light || !dark }
 }
 
 export const parseTheme = (css: string): ThemeTokens => {
   const theme = declarations(block(css, css.indexOf('@theme')))
-  const rootStart = css.indexOf(':root {', css.indexOf('@layer base'))
-  const root = block(css, rootStart)
+  const root = block(css, css.indexOf(':root {', css.indexOf('@layer base')))
   const primitives: ThemeTokens['primitives'] = {}
 
   for (const d of declarations(root.replace(/@media[^{]*\{[^}]*\}/g, '')).filter((x) => x.name.startsWith('--p-'))) {
-    const modes = splitModes(d.value)
-    const light = HEX.exec(modes.light)?.[0].toLowerCase()
-    const dark = HEX.exec(modes.dark)?.[0].toLowerCase()
+    const hex = HEX.exec(d.value)?.[0].toLowerCase()
 
-    if (light && dark) primitives[d.name.replace('--p-', '')] = { light, dark }
+    if (hex) primitives[d.name.replace('--p-', '')] = hex
   }
 
   return {

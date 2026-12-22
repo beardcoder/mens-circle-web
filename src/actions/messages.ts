@@ -5,12 +5,11 @@
 import { z } from 'zod'
 
 import { id, required } from './fields'
-import { personOf } from '@lib/registration'
 import { cancelUrlFor } from '@server/cancel-link'
 import { db } from '@server/db/client'
 import { listSeatedRegistrations } from '@server/db/queries'
 import { eventMessages } from '@server/db/schema'
-import { eventMessage } from '@server/mail'
+import { eventMessage } from '@server/mail/event-message'
 import { deliver } from '@server/mailer'
 
 import { eveningPage, eventOf } from './events'
@@ -32,7 +31,7 @@ export const message = {
     for (const seat of listSeatedRegistrations(evening.id)) {
       const cancelUrl = evening.is_past ? '' : await cancelUrlFor(seat.id, evening.event_date)
 
-      if (await deliver(eventMessage(evening, personOf(seat), subject, body, cancelUrl))) sent++
+      if (await deliver(eventMessage(evening, seat, subject, body, cancelUrl))) sent++
       else failed++
     }
 

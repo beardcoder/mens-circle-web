@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 
-import { contrast as ratio } from '../src/lib/brand/color'
-import { declarations, parseTheme } from '../src/lib/brand/theme-tokens'
 import { BRAND } from '../src/lib/brand/palette'
+import { contrast as ratio } from './support/color'
+import { declarations, parseTheme } from './support/theme-tokens'
 
 // The design system's promise (CLAUDE.md, "Design"): every text pair ≥ 4.5:1 on every
 // ground in both modes, control lines and the accent (large or drawn) ≥ 3:1. Read
@@ -13,7 +13,7 @@ const css = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'u
 const tokens = parseTheme(css)
 
 const role = (name: string, mode: 'light' | 'dark'): string => {
-  const hex = tokens.colours.find((c) => c.name === name)?.[mode].hex
+  const hex = tokens.colours.find((c) => c.name === name)?.[mode]
 
   expect(hex, `${name} (${mode}) has no hex`).toBeTruthy()
 

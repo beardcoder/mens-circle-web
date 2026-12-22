@@ -5,11 +5,10 @@ import SeatBar from '@components/shared/SeatBar'
 
 interface Props {
   view: SummaryView
-  showAction?: boolean
   location?: string
 }
 
-export default function EventSummary({ view, showAction = true, location }: Props) {
+export default function EventSummary({ view, location }: Props) {
   /** With seats to show, the seats become the bar; a past evening keeps them in words. */
   const rows = [
     { label: 'Zeit', value: view.facts.time },
@@ -21,7 +20,7 @@ export default function EventSummary({ view, showAction = true, location }: Prop
   // Open on its ground, no card: the date, the facts as small columns, the seat bar
   // (how full the circle is) and the fitting action.
   return (
-    <div data-summary data-state={view.state} class="@container grid grid-cols-[minmax(0,1fr)] content-start">
+    <div data-state={view.state} class="@container grid grid-cols-[minmax(0,1fr)] content-start">
       <p class={label}>{view.kicker}</p>
       <p class="mt-2 min-w-0 font-display text-sub font-extrabold text-fg">
         <time datetime={view.datetime}>
@@ -39,7 +38,7 @@ export default function EventSummary({ view, showAction = true, location }: Prop
         ))}
       </dl>
       {view.seats && <SeatBar seats={view.seats} text={view.facts.seats} class="mt-6" />}
-      {showAction && view.action && (
+      {view.action && (
         <a
           href={view.action.href}
           class={cx(button({ variant: view.state === 'full' ? 'secondary' : 'primary', size: 'lg' }), 'mt-8 w-fit max-sm:w-full')}

@@ -1,17 +1,18 @@
 /**
  * The back office under /admin. Hono's basic auth asks for `ADMIN_PASSWORD` (any user
- * name; server/auth.ts), and hono-rate-limiter counts the failed attempts per address.
- * Its pages render in AdminLayout (their own jsxRenderer); its writes sit under
- * /admin/api. Mounted in this order: a fixed path (`/termine/neu`) before the pattern
- * that would take it (`/termine/:id`).
+ * name; plain or a `Bun.password` hash, at least 12 characters, no default), and
+ * hono-rate-limiter counts the failed attempts per address. Its pages render in
+ * AdminLayout (their own jsxRenderer), with the note a write asked for (`?ok=`); its
+ * writes sit under /admin/api. Mounted in this order: a fixed path (`/termine/neu`)
+ * before the pattern that would take it (`/termine/:id`).
  */
 import { Hono } from 'hono'
 import { basicAuth } from 'hono/basic-auth'
 import { jsxRenderer } from 'hono/jsx-renderer'
+import { timingSafeEqual } from 'hono/utils/buffer'
 import { rateLimiter } from 'hono-rate-limiter'
 
 import type { AppEnv } from '@lib/page'
-import { passwordMatches } from '@server/auth'
 import { config } from '@server/config'
 import { clientIp } from '@server/ratelimit'
 import AdminLayout, { type AdminPageProps } from '@layouts/AdminLayout'
@@ -28,6 +29,39 @@ import person from './person'
 import voices from './voices'
 
 const SIGN_IN = 'Bitte melde dich an.'
+
+const passwordMatches = async (candidate: string): Promise<boolean> => {
+  const password = config.ADMIN_PASSWORD
+
+  if (password.length < 12 || !candidate) return false
+
+  if (password.startsWith('$')) return Bun.password.verify(candidate, password).catch(() => false)
+
+  return timingSafeEqual(candidate, password)
+}
+
+/** The note a write's redirect asked for (`?ok=<code>`, `sent-<n>` after a message). */
+const NOTES: Record<string, string> = {
+  created: 'Der Termin ist angelegt.',
+  saved: 'Gespeichert.',
+  published: 'Der Termin ist jetzt öffentlich.',
+  'published-voice': 'Die Stimme steht jetzt auf der Website.',
+  unpublished: 'Der Termin ist wieder ein Entwurf und öffentlich nicht mehr zu sehen.',
+  deleted: 'Gelöscht.',
+  seated: 'Der Platz ist vergeben.',
+  cancelled: 'Abgesagt. Der Platz ist wieder frei.',
+  restored: 'Wieder angemeldet.',
+  resent: 'Die Bestätigung ist noch einmal rausgegangen.',
+}
+
+const noteFor = (code = ''): AdminPageProps['note'] => {
+  const sent = /^sent-(\d+)$/.exec(code)?.[1]
+
+  if (sent)
+    return { text: sent === '1' ? 'Die Nachricht ist an eine Person rausgegangen.' : `Die Nachricht ist an ${sent} Personen rausgegangen.`, tone: 'success' }
+
+  return NOTES[code] ? { text: NOTES[code], tone: 'success' } : undefined
+}
 
 const admin = new Hono<AppEnv>()
 
@@ -47,7 +81,11 @@ admin.use(
     // A page gets the browser's sign-in, a write the refusal its form shows.
     invalidUserMessage: (c) => (c.req.method === 'GET' ? SIGN_IN : { error: SIGN_IN, fields: {} }),
   }),
-  jsxRenderer(({ children, Layout: _layout, ...page }) => <AdminLayout {...(page as AdminPageProps)}>{children}</AdminLayout>),
+  jsxRenderer(({ children, Layout: _layout, ...page }, c) => (
+    <AdminLayout {...(page as AdminPageProps)} note={noteFor(c.req.query('ok'))}>
+      {children}
+    </AdminLayout>
+  )),
 )
 
 admin.route('/', overview)

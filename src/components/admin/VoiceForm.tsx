@@ -6,7 +6,7 @@
 import { button, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
-import Form, { FormStatus, Submit } from '@components/shared/Form'
+import Form, { fieldControl, FormStatus, Submit } from '@components/shared/Form'
 import { island } from '@components/shared/island'
 
 interface Voice {
@@ -17,20 +17,18 @@ interface Voice {
 
 /** The three fields, each with its error line under it. */
 function VoiceFields({ id, voice, hints }: { id: string; voice: Voice; hints: { quote?: string; role?: string } }) {
-  const field = (name: string) => ({ id: `${id}-${name}`, name, 'aria-describedby': `${id}-${name}-error` })
-
   return (
     <>
-      <Field for={`${id}-quote`} label="Text" hint={hints.quote} name="quote">
-        <textarea {...field('quote')} required minlength={10} maxlength={1000} rows={6} class={control('sm', 'multiline')}>
+      <Field label="Text" hint={hints.quote} name="quote">
+        <textarea {...fieldControl(id, 'quote')} required minlength={10} maxlength={1000} rows={6} class={control('sm', 'multiline')}>
           {voice.quote}
         </textarea>
       </Field>
-      <Field for={`${id}-name`} label="Name" optional name="name">
-        <input {...field('name')} type="text" maxlength={100} value={voice.name} class={control('sm')} />
+      <Field label="Name" optional name="name">
+        <input {...fieldControl(id, 'name')} type="text" maxlength={100} value={voice.name} class={control('sm')} />
       </Field>
-      <Field for={`${id}-role`} label="Zusatz" optional hint={hints.role} name="role">
-        <input {...field('role')} type="text" maxlength={100} value={voice.role} class={control('sm')} />
+      <Field label="Zusatz" optional hint={hints.role} name="role">
+        <input {...fieldControl(id, 'role')} type="text" maxlength={100} value={voice.role} class={control('sm')} />
       </Field>
     </>
   )

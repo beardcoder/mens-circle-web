@@ -92,19 +92,12 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Action
               action={seated ? '/admin/api/anmeldung/absagen' : '/admin/api/anmeldung/wiederherstellen'}
-              name={seated ? 'registration-cancel' : 'registration-restore'}
               record={r.id}
               label={seated ? 'Absagen' : 'Platz geben'}
               look={button({ variant: 'secondary', size: 'sm' })}
             />
             {seated && (
-              <Action
-                action="/admin/api/anmeldung/bestaetigung"
-                name="registration-resend"
-                record={r.id}
-                label="Bestätigung senden"
-                look={cx(link, 'min-h-11 text-base font-bold')}
-              />
+              <Action action="/admin/api/anmeldung/bestaetigung" record={r.id} label="Bestätigung senden" look={cx(link, 'min-h-11 text-base font-bold')} />
             )}
             <a href={`/admin/teilnehmer/${r.participant_id}`} class={cx(link, 'inline-flex min-h-11 items-center text-base font-bold')}>
               Person
@@ -117,7 +110,6 @@ export default function RegistrationRow({ registration: r, seated }: Props) {
               <p class="text-base text-fg-soft">Die Anmeldung verschwindet ganz, ohne Nachricht an ihn. Zum Freigeben des Platzes reicht „Absagen“.</p>
               <Action
                 action="/admin/api/anmeldung/loeschen"
-                name="registration-remove"
                 record={r.id}
                 label="Endgültig löschen"
                 look={cx(button({ variant: 'secondary', size: 'sm' }), 'w-fit')}

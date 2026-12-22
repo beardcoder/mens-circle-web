@@ -23,7 +23,7 @@ function BackToTop() {
 
   const toTop = (event: Event): void => {
     event.preventDefault()
-    window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    window.scrollTo({ top: 0 })
     document.getElementById('top')?.focus({ preventScroll: true })
   }
 

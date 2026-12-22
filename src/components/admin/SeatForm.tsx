@@ -2,7 +2,7 @@
 import { button, checkbox, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
-import Form, { FormStatus, Submit } from '@components/shared/Form'
+import Form, { fieldControl, FormStatus, Submit } from '@components/shared/Form'
 import { island } from '@components/shared/island'
 
 interface Props {
@@ -14,23 +14,23 @@ interface Props {
 
 const wide = 'sm:col-span-2 lg:col-span-1 xl:col-span-2'
 
-/** A control's id, name and error line. */
-const field = (name: string) => ({ id: `add-${name}`, name, 'aria-describedby': `add-${name}-error`, autocomplete: 'off', class: control('sm') })
+/** A control with its id, name and error line. */
+const field = (name: string) => ({ ...fieldControl('add', name), autocomplete: 'off', class: control('sm') })
 
 function SeatForm({ event, notify, full }: Props) {
   return (
     <Form id="add" action="/admin/api/anmeldung/anlegen" name="registration-add" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
       <input type="hidden" name="event" value={event} />
-      <Field for="add-first_name" label="Vorname" name="first_name">
+      <Field label="Vorname" name="first_name">
         <input {...field('first_name')} type="text" required maxlength={100} />
       </Field>
-      <Field for="add-last_name" label="Nachname" optional name="last_name">
+      <Field label="Nachname" optional name="last_name">
         <input {...field('last_name')} type="text" maxlength={100} />
       </Field>
-      <Field for="add-email" label="E-Mail" name="email">
+      <Field label="E-Mail" name="email">
         <input {...field('email')} type="email" required maxlength={200} />
       </Field>
-      <Field for="add-phone" label="Telefon" optional name="phone">
+      <Field label="Telefon" optional name="phone">
         <input {...field('phone')} type="tel" maxlength={50} />
       </Field>
       <label class={cx('flex items-start gap-3 text-base text-fg', wide)}>

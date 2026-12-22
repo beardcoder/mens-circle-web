@@ -8,18 +8,19 @@ import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import type { EventRecord } from '@lib/event'
-import { checkbox, id, privacy, required, text, visitorEmail, website } from './fields'
-import { holdsASeat, type Person, personOf, type RegistrationRecord } from '@lib/registration'
+import { checkbox, id, privacy, ref, required, text, visitorEmail, website } from './fields'
+import { holdsASeat, type Person, type RegistrationRecord } from '@lib/registration'
 import { cancelUrlFor, readCancelToken } from '@server/cancel-link'
 import { db } from '@server/db/client'
 import { deleteUnlistedParticipants, findEvent, findRegistration } from '@server/db/queries'
 import { nowIso, participants, registrations } from '@server/db/schema'
-import { adminNotification, registrationConfirmation } from '@server/mail'
+import { adminNotification } from '@server/mail/admin-notification'
+import { registrationConfirmation } from '@server/mail/registration-confirmation'
 import { deliver } from '@server/mailer'
 
 import { eveningPage, eventOf } from './events'
-import { done, gone, ref, refuse } from './guards'
-import { personFields, toPerson } from './participants'
+import { done, gone, refuse } from './guards'
+import { personFields } from './participants'
 
 /** The public sign-up for an evening. */
 export const signUpFields = z.object({
@@ -49,10 +50,8 @@ type Seat = { ok: true; registration: RegistrationRecord; seatsTaken: number } |
  * a cancelled registration of theirs is taken up again (one row per person and
  * evening). `overbook` lets the host seat someone on a full evening.
  */
-const takeSeat = (event: EventRecord, typed: Person, overbook: boolean): Seat => {
-  const person = { ...typed, email: typed.email.trim().toLowerCase() }
-
-  return db().transaction(
+const takeSeat = (event: EventRecord, person: Person, overbook: boolean): Seat =>
+  db().transaction(
     (tx): Seat => {
       // Counted again inside the transaction: the caller's copy may be stale.
       const current = findEvent(event.id)
@@ -72,10 +71,10 @@ const takeSeat = (event: EventRecord, typed: Person, overbook: boolean): Seat =>
 
       const { id: participantId } = tx
         .insert(participants)
-        .values({ first_name: person.firstName, last_name: person.lastName, email: person.email, phone: person.phone })
+        .values(person)
         .onConflictDoUpdate({
           target: participants.email,
-          set: { first_name: person.firstName, last_name: person.lastName, ...(person.phone ? { phone: person.phone } : {}), updated_at: nowIso() },
+          set: { first_name: person.first_name, last_name: person.last_name, ...(person.phone ? { phone: person.phone } : {}), updated_at: nowIso() },
         })
         .returning({ id: participants.id })
         .get()
@@ -98,14 +97,13 @@ const takeSeat = (event: EventRecord, typed: Person, overbook: boolean): Seat =>
     },
     { behavior: 'immediate' },
   )
-}
 
 const confirmationMessage = (firstName: string): string => `Dein Platz ist reserviert, ${firstName}. Die Bestätigung kommt per E-Mail.`
 
 /** Sends the confirmation with the calendar and cancel links; stamps the registration when it left. */
 const sendConfirmation = async (event: EventRecord, registration: RegistrationRecord): Promise<boolean> => {
   const cancelUrl = await cancelUrlFor(registration.id, event.event_date)
-  const sent = await deliver(registrationConfirmation(event, personOf(registration), cancelUrl))
+  const sent = await deliver(registrationConfirmation(event, registration, cancelUrl))
 
   if (sent) db().update(registrations).set({ confirmation_sent_at: nowIso() }).where(eq(registrations.id, registration.id)).run()
 
@@ -150,15 +148,15 @@ export const registration = {
 
     if (event.is_past) throw refuse(410, 'Dieser Termin ist vorbei. Schau bei den kommenden Treffen nach einem freien Platz.')
 
-    const person = { firstName: input.first_name, lastName: input.last_name, email: input.email, phone: input.phone_number ?? '' }
-    const seat = takeSeat(event, person, false)
+    const { first_name, last_name, email, phone_number: phone = '' } = input
+    const seat = takeSeat(event, { first_name, last_name, email, phone }, false)
 
     if (!seat.ok) {
       throw refuse(409, seat.reason === 'duplicate' ? 'Du bist für diesen Termin bereits angemeldet.' : 'Für diesen Termin sind alle Plätze vergeben.')
     }
 
     await sendConfirmation(event, seat.registration)
-    await deliver(adminNotification(event, personOf(seat.registration), seat.seatsTaken))
+    await deliver(adminNotification(event, seat.registration, seat.seatsTaken))
 
     return { message: confirmationMessage(seat.registration.first_name) }
   },
@@ -185,7 +183,7 @@ export const registration = {
   /** Seats someone by hand, also on a full evening; `notify` sends the confirmation as for a sign-up. */
   async add({ event: eventId, notify, ...fields }: z.output<typeof seatFields>) {
     const evening = eventOf(eventId)
-    const seat = takeSeat(evening, toPerson(fields), true)
+    const seat = takeSeat(evening, fields, true)
 
     if (!seat.ok) throw refuse(409, 'Diese Adresse ist für den Abend schon angemeldet.')
 

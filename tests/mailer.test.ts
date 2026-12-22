@@ -1,6 +1,7 @@
 /** The site's mails leave through listmonk's transactional API, to the address alone, never as a subscriber. */
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
+import site from '../src/data/site.json'
 import { config } from '../src/server/config'
 import { deliver, useMailTransport } from '../src/server/mailer'
 
@@ -48,7 +49,7 @@ test('a mail is handed to /api/tx in external mode with its rendered HTML', asyn
       data: { html: '<p>Hallo Anton</p>' },
       altbody: 'Hallo Anton',
       content_type: 'html',
-      headers: [{ 'Reply-To': config.CONTACT_EMAIL }],
+      headers: [{ 'Reply-To': site.contactEmail }],
     },
   })
 })

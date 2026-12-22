@@ -1,13 +1,11 @@
-import { raw } from 'hono/html'
 import type { PropsWithChildren } from 'hono/jsx'
 
 import site from '@data/site.json'
-import { assets } from '@lib/assets'
+import { navLink } from '@lib/ui'
 
 import PageNote from '@components/admin/PageNote'
 import Container from '@components/shared/Container'
-
-import { bootScript, fontScript } from '../scripts/inline'
+import AssetTags from '@layouts/AssetTags'
 
 /** What a back-office page hands its frame (`c.render(content, props)`, routes/admin/index.tsx). */
 export interface AdminPageProps {
@@ -15,7 +13,7 @@ export interface AdminPageProps {
   current?: 'uebersicht' | 'termine' | 'teilnehmer' | 'stimmen'
   /** The way back, above the title. */
   back?: { href: string; label: string }
-  /** The note after a write (`backOfficeNote` in server/back-office.ts). */
+  /** The note after a write (`?ok=`, set by the back office's renderer in routes/admin/index.tsx). */
   note?: { text: string; tone: 'success' | 'error' }
 }
 
@@ -37,8 +35,6 @@ const SECTIONS = [
 const [name] = site.siteName.split(' ')
 
 export default function AdminLayout({ title, current, back, note, children }: PropsWithChildren<AdminPageProps>) {
-  const { stylesheet, script, chunks, fonts, dev } = assets('admin')
-
   return (
     <html lang="de" dir="ltr">
       <head>
@@ -50,17 +46,7 @@ export default function AdminLayout({ title, current, back, note, children }: Pr
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content={site.themeColorDark} />
         <meta name="color-scheme" content="light dark" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <script>{raw(bootScript)}</script>
-        {fonts.map((href) => (
-          <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="" />
-        ))}
-        <link rel="stylesheet" href={stylesheet} />
-        <script>{raw(fontScript)}</script>
-        {dev && <script type="module" src="/@vite/client" />}
-        <script type="module" src={script} />
-        {chunks.map((href) => (
-          <link rel="modulepreload" href={href} />
-        ))}
+        <AssetTags area="admin" />
       </head>
       <body>
         <header class="border-b-2 border-line-bold bg-ground">
@@ -73,11 +59,7 @@ export default function AdminLayout({ title, current, back, note, children }: Pr
               <ul role="list" class="flex items-center gap-1">
                 {SECTIONS.map((section) => (
                   <li>
-                    <a
-                      href={section.href}
-                      aria-current={section.id === current ? 'page' : undefined}
-                      class="inline-flex min-h-12 items-center px-3 text-base font-semibold underline-offset-[0.2em] hover:underline hover:decoration-2 aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-[3px]"
-                    >
+                    <a href={section.href} aria-current={section.id === current ? 'page' : undefined} class={navLink}>
                       {section.label}
                     </a>
                   </li>

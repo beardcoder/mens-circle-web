@@ -8,7 +8,6 @@ import type { AppEnv } from '@lib/page'
 import { holdsASeat, type RegistrationRecord } from '@lib/registration'
 import { formatDateLong } from '@lib/time'
 import { button, cx } from '@lib/ui'
-import { backOfficeNote } from '@server/back-office'
 import { db } from '@server/db/client'
 import { registrationColumns } from '@server/db/queries'
 import { events, participants, registrations } from '@server/db/schema'
@@ -92,7 +91,6 @@ export default new Hono<AppEnv>().get('/:id', (c) => {
               <p class="text-base text-fg-soft">Löscht alle Angaben und jede Anmeldung dieser Person, auch für kommende Abende. Niemand wird benachrichtigt.</p>
               <Action
                 action="/admin/api/teilnehmer/loeschen"
-                name="person-remove"
                 record={person.id}
                 label="Endgültig löschen"
                 look={cx(button({ variant: 'secondary', size: 'sm' }), 'w-fit')}
@@ -106,7 +104,6 @@ export default new Hono<AppEnv>().get('/:id', (c) => {
       title: `${person.first_name} ${person.last_name}`,
       current: 'teilnehmer',
       back: { href: '/admin/teilnehmer', label: 'Teilnehmer' },
-      note: backOfficeNote(c),
     },
   )
 })

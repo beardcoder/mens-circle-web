@@ -6,7 +6,6 @@
  * never cached, never indexed, and the token is not sent on as a referrer.
  */
 import { Hono } from 'hono'
-import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 import site from '@data/site.json'
 import type { EventRecord } from '@lib/event'
@@ -50,9 +49,6 @@ const titles: Record<State, string> = {
   invalid: 'Der Absagelink funktioniert nicht',
 }
 
-/** The answer's status where it is not 200. */
-const statuses: Partial<Record<State, ContentfulStatusCode>> = { invalid: 404 }
-
 interface Shown {
   state: State
   token: string
@@ -69,7 +65,7 @@ const Answer = ({ state, token, firstName, event }: Shown) => {
       <PageIntro
         eyebrow="Deine Anmeldung"
         title={titles[state]}
-        titleId="cancel-title"
+
         lead={
           <>
             {state === 'confirm' && event && (
@@ -109,14 +105,13 @@ const Answer = ({ state, token, firstName, event }: Shown) => {
 }
 
 export default new Hono<AppEnv>().get('/', async (c) => {
-  c.header('Cache-Control', 'private, no-store')
   c.header('Referrer-Policy', 'no-referrer')
 
   const token = c.req.query('token') ?? ''
   const found = await findCancellation(token)
   const state = stateOf(found, c.req.query('abgesagt') !== undefined)
 
-  c.status(statuses[state] ?? 200)
+  c.status(state === 'invalid' ? 404 : 200)
 
   return c.render(<Answer state={state} token={token} firstName={found?.firstName || 'du'} event={found?.event ?? null} />, {
     title: `${titles[state]} – ${site.siteName}`,

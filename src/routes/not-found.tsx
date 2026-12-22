@@ -16,18 +16,12 @@ const notFound: NotFoundHandler<AppEnv> = (c) => {
       <PageIntro
         eyebrow="Fehler 404"
         title="Seite nicht gefunden"
-        titleId="error-title"
         lead={
           <>
-            Unter dieser Adresse gibt es keine Seite.
-            {site.contactEmail && (
-              <>
-                {' '}
-                <a class={link} href={`mailto:${site.contactEmail}`}>
-                  Schreib mir, wenn du einem Link gefolgt bist.
-                </a>
-              </>
-            )}
+            Unter dieser Adresse gibt es keine Seite.{' '}
+            <a class={link} href={`mailto:${site.contactEmail}`}>
+              Schreib mir, wenn du einem Link gefolgt bist.
+            </a>
           </>
         }
       >

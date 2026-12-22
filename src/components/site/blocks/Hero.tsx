@@ -30,7 +30,7 @@ export default function Hero({ title, primary, secondary, breathLink, children }
     >
       {/* From `lg` the circle is the backdrop: its sky reaches up behind the statement, the smoke rises into it. */}
       <div class="absolute inset-x-0 bottom-0 -z-10 max-lg:hidden">
-        <FireCircle sparks sky={600} moon={{ x: 700, y: 110 }} class="aspect-[1440/1120]" />
+        <FireCircle sky={600} moon={{ x: 700, y: 110 }} class="aspect-[1440/1120]" />
       </div>
       <Container>
         {/* The pacer stands beside the statement from `lg`: on a tablet the statement needs the whole width,
@@ -70,7 +70,7 @@ export default function Hero({ title, primary, secondary, breathLink, children }
           </a>
         </div>
       </Container>
-      <FireCircle sparks class="-mt-6 h-[40vh] max-h-136 min-h-64 md:mt-6 md:h-[58vh] lg:hidden" />
+      <FireCircle class="-mt-6 h-[40vh] max-h-136 min-h-64 md:mt-6 md:h-[58vh] lg:hidden" />
     </section>
   )
 }

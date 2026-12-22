@@ -6,7 +6,7 @@
  */
 import { getContext } from 'hono/context-storage'
 
-export interface Analytics {
+interface Analytics {
   origin: string
   websiteId: string
 }
@@ -19,7 +19,7 @@ export interface AppEnv {
   }
 }
 
-export interface PageContext {
+interface PageContext {
   url: URL
   site: URL
   analytics: Analytics | null

@@ -5,7 +5,6 @@ import { Hono } from 'hono'
 import type { AppEnv } from '@lib/page'
 import { formatInstant } from '@lib/time'
 import { button } from '@lib/ui'
-import { backOfficeNote } from '@server/back-office'
 import { db } from '@server/db/client'
 import { testimonials } from '@server/db/schema'
 
@@ -28,7 +27,6 @@ function VoiceRow({ voice }: { voice: Voice }) {
       <div class="flex flex-wrap items-start gap-x-5 gap-y-2">
         <Action
           action={voice.is_published ? '/admin/api/stimme/zurueckziehen' : '/admin/api/stimme/veroeffentlichen'}
-          name={voice.is_published ? 'voice-unpublish' : 'voice-publish'}
           record={voice.id}
           label={voice.is_published ? 'Zurückziehen' : 'Freigeben'}
           look={button({ variant: voice.is_published ? 'secondary' : 'primary', size: 'sm' })}
@@ -77,6 +75,6 @@ export default new Hono<AppEnv>().get('/', (c) => {
         <NewVoiceForm />
       </details>
     </>,
-    { title: 'Stimmen', current: 'stimmen', note: backOfficeNote(c) },
+    { title: 'Stimmen', current: 'stimmen' },
   )
 })

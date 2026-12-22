@@ -18,7 +18,7 @@ const id = () =>
 const created_at = () => text('created_at').notNull().$defaultFn(nowIso)
 const updated_at = () => text('updated_at').notNull().$defaultFn(nowIso).$onUpdateFn(nowIso)
 
-export const REGISTRATION_STATUSES = ['registered', 'cancelled'] as const
+const REGISTRATION_STATUSES = ['registered', 'cancelled'] as const
 
 export const events = sqliteTable(
   'events',

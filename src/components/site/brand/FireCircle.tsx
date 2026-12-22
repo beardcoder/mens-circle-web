@@ -5,7 +5,7 @@ import { atSeat, circleOf, figure, figureLit, flames, freeSeat, ground, horizon,
  * The fire circle: a wide evening plain with a fire in the middle and men sitting
  * in a circle around it; the place at the front stays free, for the visitor. The
  * horizon's ridges drift with the scroll (`data-ridge`), smoke rises, the flames
- * flicker, and with `sparks` embers rise from the fire (global.css, "Fire, breath
+ * flicker, and embers rise from the fire (global.css, "Fire, breath
  * and land"). Decorative. It is never lower than a fifth of the window's width:
  * the box crops the drawing from the top, and lower than that it would cut the
  * flames and the heads of the men behind the fire. Geometry in lib/fire-scene.ts.
@@ -17,7 +17,6 @@ import { atSeat, circleOf, figure, figureLit, flames, freeSeat, ground, horizon,
  */
 interface Props {
   people?: boolean
-  sparks?: boolean
   /** The evening's places (the visitor's included) and how many are taken; without it the site's circle of six. */
   seats?: { total: number; taken: number }
   /** Extra sky above the 1440 × 520 box, in its units. */
@@ -43,7 +42,7 @@ const sparkList = [
   [52, 8.4, 6, -3],
 ]
 
-export default function FireCircle({ people = true, sparks = false, seats: places, sky = 0, moon = { x: 1180, y: 96 }, class: className }: Props) {
+export default function FireCircle({ people = true, seats: places, sky = 0, moon = { x: 1180, y: 96 }, class: className }: Props) {
   // The site's circle keeps its seven places: six men and the visitor's.
   const circle = places ? circleOf(places.total + 1, places.taken) : circleOf()
   const seatsBehind = circle.seated.filter((s) => !s.front)
@@ -61,7 +60,7 @@ export default function FireCircle({ people = true, sparks = false, seats: place
         {allStars.map((points) => (
           <polygon class="fill-fg-muted" opacity="0.55" points={points} />
         ))}
-        <g data-moon>
+        <g>
           <circle cx={moon.x} cy={moonY} r="22" fill="none" class="stroke-fg-muted" stroke-width="1.5" opacity="0.35" />
           <path class="fill-fg-muted" opacity="0.8" d={lit} />
         </g>
@@ -108,7 +107,7 @@ export default function FireCircle({ people = true, sparks = false, seats: place
         {people && (
           <>
             {circle.empty.map((points) => (
-              <polygon data-empty-seat fill="none" class="stroke-accent" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6" points={points} />
+              <polygon fill="none" class="stroke-accent" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6" points={points} />
             ))}
             <polygon fill="none" class="stroke-accent" stroke-width="2.5" points={freeSeat} />
             {seatsInFront.map((s) => (
@@ -124,12 +123,9 @@ export default function FireCircle({ people = true, sparks = false, seats: place
           </>
         )}
       </svg>
-      {sparks &&
-        sparkList
-          .slice(0, circle.embers)
-          .map(([left, wait, dur, drift]) => (
-            <span data-spark style={`bottom:${sparkBottom}%;left:${left}%;--wait:${wait}s;--dur:${dur}s;--drift:${drift}rem`} />
-          ))}
+      {sparkList.slice(0, circle.embers).map(([left, wait, dur, drift]) => (
+        <span data-spark style={`bottom:${sparkBottom}%;left:${left}%;--wait:${wait}s;--dur:${dur}s;--drift:${drift}rem`} />
+      ))}
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import { raw } from 'hono/html'
-import { currentPage } from '@lib/page'
+
 import site from '@data/site.json'
+import { OG_DEFAULT_IMAGE } from '@lib/event-seo'
+import { currentPage } from '@lib/page'
 
 /** The page's head: title, description, canonical URL, social cards, robots, icons, analytics and the JSON-LD. */
 interface Props {
@@ -26,10 +28,6 @@ export type SeoProps = Props
 
 /** The site's own JSON-LD: the business, Markus and the website, tied together by their `@id`s. */
 const siteSchemas = (siteUrl: URL): Record<string, unknown>[] => {
-  const sameAs = site.socialLinks.filter((l) => !['email', 'phone', 'whatsapp'].includes(l.type)).map((l) => l.value)
-  // The Google business profile is also the business's map.
-  const googleProfile = site.socialLinks.find((l) => l.type === 'google')?.value
-
   // One `@id` for Markus, referenced from the business below and from the Article
   // on his page, so the three mentions tie together.
   const person = {
@@ -60,7 +58,7 @@ const siteSchemas = (siteUrl: URL): Record<string, unknown>[] => {
       width: 512,
       height: 512,
     },
-    image: new URL('/images/og-default.png?v=14', siteUrl).href,
+    image: new URL(OG_DEFAULT_IMAGE, siteUrl).href,
     email: site.contactEmail,
     telephone: site.contactPhone,
     founder: { '@id': `${siteUrl.origin}/#markus` },
@@ -93,9 +91,10 @@ const siteSchemas = (siteUrl: URL): Record<string, unknown>[] => {
       { '@type': 'AdministrativeArea', name: 'Niederbayern' },
     ],
     slogan: site.tagline,
-    ...(googleProfile ? { hasMap: googleProfile } : {}),
+    // The Google business profile is also the business's map.
+    hasMap: site.googleProfile,
     priceRange: '€',
-    ...(sameAs.length ? { sameAs } : {}),
+    sameAs: [site.googleProfile],
   }
 
   const website = {
@@ -143,13 +142,6 @@ function ArticleMeta({ publishedTime, modifiedTime }: Pick<Props, 'publishedTime
   )
 }
 
-/** A page's canonical URL, also where a page embeds the same string in structured data. */
-export function canonicalUrl(site: URL, pathname: string): string {
-  const normalised = pathname.replace(/(.)\/+$/, '$1')
-
-  return new URL(normalised, site).href
-}
-
 export default function SeoHead({
   title,
   description = site.description,
@@ -167,13 +159,11 @@ export default function SeoHead({
 }: Props) {
   const { url, site: siteUrl } = currentPage()
 
-  // One spelling per page, shared with the pages' own structured data.
-  const canonical = canonicalUrl(siteUrl, url.pathname)
-
-  const fullTitle = pageTitle(title)
+  // The path is already canonical: `trimTrailingSlash` (src/app.tsx) redirects a trailing slash.
+  const canonical = new URL(url.pathname, siteUrl).href
   const socialTitle = ogTitle ?? title ?? site.siteName
   // `?v=` busts the share caches (a week here, longer at the platforms) when an image is redrawn.
-  const ogImageUrl = new URL(ogImage ?? '/images/og-default.png?v=14', siteUrl).href
+  const ogImageUrl = new URL(ogImage ?? OG_DEFAULT_IMAGE, siteUrl).href
 
   const cardDetails = socialDetails.slice(0, 2)
 
@@ -183,20 +173,15 @@ export default function SeoHead({
     <>
       <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-      <title>{fullTitle}</title>
-      <meta name="title" content={fullTitle} />
+      <title>{pageTitle(title)}</title>
       <meta name="description" content={description} />
       <meta name="author" content="Markus Sommer" />
       <link rel="canonical" href={canonical} />
-
-      <link rel="alternate" hreflang="de" href={canonical} />
-      <link rel="alternate" hreflang="x-default" href={canonical} />
 
       {/* The browser chrome follows the system; a pinned mode overrides both (ModeToggle). */}
       <meta name="theme-color" media="(prefers-color-scheme: light)" content={site.themeColor} />
       <meta name="theme-color" media="(prefers-color-scheme: dark)" content={site.themeColorDark} />
       <meta name="color-scheme" content="light dark" />
-      <meta name="msapplication-TileColor" content={site.themeColor} />
 
       <Analytics />
 
@@ -220,7 +205,6 @@ export default function SeoHead({
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:url" content={canonical} />
       <meta name="twitter:title" content={socialTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={ogImageUrl} />
@@ -234,7 +218,6 @@ export default function SeoHead({
 
       {/* Robots */}
       <meta name="robots" content={robots} />
-      <meta name="googlebot" content={robots} />
 
       {/* Favicon */}
       <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

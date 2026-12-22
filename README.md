@@ -50,19 +50,19 @@ listmonk (`LISTMONK_*`, `LISTMONK_TX_TEMPLATE_ID`) no mail leaves; the log names
    volume (from an older image) to it on start.
 3. Runtime variables:
 
-| Variable                                                  | Purpose                                                     |
-| --------------------------------------------------------- | ----------------------------------------------------------- |
-| `APP_URL`                                                 | public URL for mail links and .ics                          |
-| `TRUSTED_PROXY`                                           | `cloudflare` or `none`: source of the form rate-limit IP    |
-| `RETENTION_DAYS`                                          | delete registrations N days after the event (≤ 30)          |
-| `ADMIN_PASSWORD`                                          | the back office's password, ≥ 12 characters (or a Bun hash) |
-| `DATABASE_PATH`                                           | the SQLite file; `/data/mens-circle.db` in the image        |
-| `CANCEL_LINK_SECRET`                                      | ≥ 32 random characters; signs the cancel links              |
-| `MAIL_ADMIN_ADDRESS`, `MAIL_CONTACT_ADDRESS`              | who hears of registrations; the address mails name          |
-| `LISTMONK_URL`, `LISTMONK_API_USER`, `LISTMONK_API_TOKEN` | listmonk API (URL without `/api`), newsletter and mails     |
-| `LISTMONK_TX_TEMPLATE_ID`                                 | id of `listmonk-templates/tx-site-mail.html` in listmonk    |
-| `LISTMONK_LIST_IDS`                                       | numeric newsletter list IDs, comma-separated                |
-| `PUBLIC_UMAMI_ID`, `PUBLIC_UMAMI_ENDPOINT`                | analytics; none unless both are set                         |
+| Variable                                                  | Purpose                                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `APP_URL`                                                 | public URL for mail links and .ics                                             |
+| `TRUSTED_PROXY`                                           | `cloudflare` or `none`: source of the form rate-limit IP                       |
+| `RETENTION_DAYS`                                          | delete registrations N days after the event (≤ 30)                             |
+| `ADMIN_PASSWORD`                                          | the back office's password, ≥ 12 characters (or a Bun hash)                    |
+| `DATABASE_PATH`                                           | the SQLite file; `/data/mens-circle.db` in the image                           |
+| `CANCEL_LINK_SECRET`                                      | ≥ 32 random characters; signs the cancel links                                 |
+| `MAIL_ADMIN_ADDRESS`                                      | who hears of registrations (mails name `contactEmail` in `src/data/site.json`) |
+| `LISTMONK_URL`, `LISTMONK_API_USER`, `LISTMONK_API_TOKEN` | listmonk API (URL without `/api`), newsletter and mails                        |
+| `LISTMONK_TX_TEMPLATE_ID`                                 | id of `listmonk-templates/tx-site-mail.html` in listmonk                       |
+| `LISTMONK_LIST_IDS`                                       | numeric newsletter list IDs, comma-separated                                   |
+| `PUBLIC_UMAMI_ID`, `PUBLIC_UMAMI_ENDPOINT`                | analytics; none unless both are set                                            |
 
 4. Open `/admin`; the browser asks for a user name (any) and `ADMIN_PASSWORD` (basic auth;
    it remembers them until it is closed).
@@ -109,7 +109,7 @@ running server for `/health`.
 - Security headers, CSP, the CSRF check and the default `Cache-Control`: `src/app.tsx`, `src/security.ts`
 - Participant mails: `src/server/mail/`, sent through listmonk's `/api/tx` (`src/server/mailer.ts`)
 - Design rules: `CLAUDE.md` ("Design")
-- Live seats: `/api/public/events/<slug>` (no address details, no participant data, `no-store` on errors)
+- Calendar file of an evening: `/api/public/events/<slug>/ics`
 - Legal pages: `src/routes/impressum.tsx`, `src/routes/datenschutz.tsx`
 - Site settings, navigation: `src/data/site.json`, `src/data/navigation.json`
 - Newsletter: listmonk admin; its templates are in `listmonk-templates/`

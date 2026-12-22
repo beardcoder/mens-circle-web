@@ -9,7 +9,7 @@ import { useState } from 'hono/jsx'
 import { button, control } from '@lib/ui'
 
 import Field from '@components/shared/Field'
-import Form, { FormStatus, Submit } from '@components/shared/Form'
+import Form, { fieldControl, FormStatus, Submit } from '@components/shared/Form'
 import { island } from '@components/shared/island'
 import SeatBar, { freeSeatLabel } from '@components/shared/SeatBar'
 import Honeypot from '@components/site/forms/Honeypot'
@@ -17,18 +17,14 @@ import PrivacyConsent from '@components/site/forms/PrivacyConsent'
 
 interface Props {
   event: string
-  seats: { total: number; free: number } | null
-  /** Seats free now. */
-  free: number
+  /** The circle's places and how many are free now. */
+  seats: { total: number; free: number }
   contribution: { main: string; note: string }
 }
 
 const ID = 'register'
 
-/** A control's id, name and error line. */
-const field = (name: string) => ({ id: `${ID}-${name}`, name, 'aria-describedby': `${ID}-${name}-error` })
-
-function EventSignUp({ event, seats, free, contribution }: Props) {
+function EventSignUp({ event, seats, contribution }: Props) {
   const [joined, setJoined] = useState(false)
 
   return (
@@ -36,7 +32,7 @@ function EventSignUp({ event, seats, free, contribution }: Props) {
       <h2 id="anmeldung-title" class="text-sub text-fg">
         Anmeldung zum Männerkreis
       </h2>
-      <SeatBar class="mt-5" seats={seats} taking={joined} text={freeSeatLabel(joined ? free - 1 : free)} />
+      <SeatBar class="mt-5" seats={seats} taking={joined} text={freeSeatLabel(joined ? seats.free - 1 : seats.free)} />
       <p class="mt-6 mb-6 max-w-measure text-md text-fg-soft">Deine Anmeldung gilt nur für diesen Abend.</p>
       <dl class="mb-8 text-sm">
         <div class="flex items-baseline justify-between gap-4">
@@ -51,7 +47,6 @@ function EventSignUp({ event, seats, free, contribution }: Props) {
         id={ID}
         action="/api/anmeldung"
         name="register"
-        autocomplete="on"
         track="event-registration"
         context={{ event_id: event }}
         onSuccess={() => setJoined(true)}
@@ -61,24 +56,25 @@ function EventSignUp({ event, seats, free, contribution }: Props) {
         <input type="hidden" name="event_id" value={event} />
         <div hidden={joined} class="@container grid gap-6 transition-[opacity,display] transition-discrete duration-150 ease-out [[hidden]]:opacity-0">
           <div class="grid gap-6 @sm:grid-cols-2 @sm:gap-4">
-            <Field for={`${ID}-first_name`} label="Vorname" name="first_name">
-              <input {...field('first_name')} autocomplete="given-name" required class={control()} />
+            <Field label="Vorname" name="first_name">
+              <input {...fieldControl(ID, 'first_name')} autocomplete="given-name" required class={control()} />
             </Field>
-            <Field for={`${ID}-last_name`} label="Nachname" name="last_name">
-              <input {...field('last_name')} autocomplete="family-name" required class={control()} />
+            <Field label="Nachname" name="last_name">
+              <input {...fieldControl(ID, 'last_name')} autocomplete="family-name" required class={control()} />
             </Field>
           </div>
-          <Field for={`${ID}-email`} label="E-Mail" name="email">
-            <input {...field('email')} type="email" autocomplete="email" inputmode="email" required class={control()} />
+          <Field label="E-Mail" name="email">
+            <input {...fieldControl(ID, 'email')} type="email" autocomplete="email" inputmode="email" required class={control()} />
           </Field>
-          <Field
-            for={`${ID}-phone_number`}
-            label="Handynummer"
-            optional
-            hint="Wenn sich am selben Tag etwas ändert, kann ich dich so erreichen."
-            hintId={`${ID}-phone_number-hint`}
-          >
-            <input {...field('phone_number')} type="tel" autocomplete="tel" inputmode="tel" aria-describedby={`${ID}-phone_number-hint`} class={control()} />
+          <Field label="Handynummer" name="phone_number" optional hint="Wenn sich am selben Tag etwas ändert, kann ich dich so erreichen.">
+            <input
+              {...fieldControl(ID, 'phone_number')}
+              type="tel"
+              autocomplete="tel"
+              inputmode="tel"
+              aria-describedby={`${ID}-phone_number-hint`}
+              class={control()}
+            />
           </Field>
           <PrivacyConsent>gelesen und stimme der Verarbeitung meiner Daten zu.</PrivacyConsent>
           <div class="mt-2 grid gap-3">

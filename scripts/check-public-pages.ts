@@ -377,11 +377,7 @@ try {
     assert.equal(nextFlyer.status, 302)
     assert.match(nextFlyer.headers.get('location') ?? '', /\/event\/testabend\/flyer\.pdf$/)
 
-    const json = await fetch(`${origin}/api/public/events/testabend`)
-
-    assert.equal(json.status, 200)
-    assert.equal((await json.json()).availableSpots, 7, 'the seat taken by the sign-up')
-    const missing = await fetch(`${origin}/api/public/events/private`)
+    const missing = await fetch(`${origin}/api/public/events/private/ics`)
 
     assert.equal(missing.status, 404)
     assert.equal(missing.headers.get('cache-control'), 'no-store')

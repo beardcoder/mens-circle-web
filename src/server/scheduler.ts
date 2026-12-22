@@ -7,14 +7,14 @@
  */
 import { eq, inArray, lt, sql } from 'drizzle-orm'
 
-import { candidateDays, personOf, reminderDue } from '@lib/registration'
+import { candidateDays, reminderDue } from '@lib/registration'
 import { addDays, berlinClock, todayBerlin } from '@lib/time'
 import { cancelUrlFor } from '@server/cancel-link'
 import { config } from '@server/config'
 import { db } from '@server/db/client'
 import { deleteUnlistedParticipants, listEvents, listSeatedRegistrations } from '@server/db/queries'
 import { events, meta, registrations } from '@server/db/schema'
-import { eventReminder } from '@server/mail'
+import { eventReminder } from '@server/mail/event-reminder'
 import { deliver } from '@server/mailer'
 
 /** The reminder pass, every quarter hour: every seat of a published event in its reminder window that has none yet. Idempotent. */
@@ -30,7 +30,7 @@ export async function sendDueReminders(now: Date = new Date()): Promise<number> 
     for (const seat of listSeatedRegistrations(event.id).filter((r) => !r.reminder_sent_at)) {
       const cancelUrl = await cancelUrlFor(seat.id, event.event_date)
 
-      if (!(await deliver(eventReminder(event, personOf(seat), kind === 'today', cancelUrl)))) continue
+      if (!(await deliver(eventReminder(event, seat, kind === 'today', cancelUrl)))) continue
 
       db().update(registrations).set({ reminder_sent_at: now.toISOString() }).where(eq(registrations.id, seat.id)).run()
       sent++
@@ -85,12 +85,7 @@ const tick = async (): Promise<void> => {
   }
 }
 
-const state = globalThis as { __mensCircleScheduler?: boolean }
-
 export const startScheduler = (): void => {
-  if (state.__mensCircleScheduler) return
-
-  state.__mensCircleScheduler = true
   // Timers never keep the process alive on their own.
   setTimeout(() => void tick(), 20_000).unref()
   setInterval(() => void tick(), TICK_MS).unref()

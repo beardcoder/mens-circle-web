@@ -192,7 +192,7 @@ async function interactions(browser: Browser): Promise<void> {
   await newsletter.locator('button[type="submit"]').click()
   await page.waitForSelector('[data-form-status][data-tone="success"]')
   await page.goto(`${origin}/teile-deine-erfahrung`, { waitUntil: 'networkidle' })
-  await page.fill('#quote', 'Ein Abend, an dem ich einfach zuhören durfte.')
+  await page.fill('#testimonial-quote', 'Ein Abend, an dem ich einfach zuhören durfte.')
   assert.equal(await page.locator('#testimonial [data-char-count]').innerText(), '45/1000', 'the count follows the typing')
   await page.check('#testimonial input[name="privacy"]')
   await page.click('#testimonial button[type="submit"]')

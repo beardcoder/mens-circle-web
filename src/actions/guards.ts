@@ -21,7 +21,6 @@ import { validator } from 'hono/validator'
 import { rateLimiter } from 'hono-rate-limiter'
 import { flattenError, z } from 'zod'
 
-import { id } from './fields'
 import type { AppEnv } from '@lib/page'
 import { config } from '@server/config'
 import { clientIp } from '@server/ratelimit'
@@ -45,19 +44,19 @@ export const form = <S extends z.ZodType>(schema: S) =>
     return parsed.success ? (parsed.data as z.output<S>) : c.json({ error: CHECK, fields: fieldsOf(parsed.error) }, 400)
   })
 
-/** At most `max` accepted writes of this kind per address within the window (an hour unless given). */
-export const limit = (key: string, max: number, windowMinutes = 60, message = TOO_MANY) =>
+/** At most `max` accepted writes of this kind per address and hour. */
+export const limit = (key: string, max: number) =>
   rateLimiter<AppEnv>({
-    windowMs: windowMinutes * 60_000,
+    windowMs: 60 * 60_000,
     limit: max,
     standardHeaders: false,
     skipFailedRequests: true,
     keyGenerator: (c) => `${key}:${clientIp(c, config.TRUSTED_PROXY)}`,
-    handler: (c) => c.json({ error: message, fields: {} }, 429),
+    handler: (c) => c.json({ error: TOO_MANY, fields: {} }, 429),
   })
 
 /** A refusal in the words of whoever sent the form, with its status. */
-export const refuse = (status: 400 | 401 | 404 | 409 | 410 | 429 | 502, message: string): HTTPException => new HTTPException(status, { message })
+export const refuse = (status: 404 | 409 | 410 | 502, message: string): HTTPException => new HTTPException(status, { message })
 
 /** A row that is gone by the time the form arrives. */
 export const gone = (what: string): HTTPException => refuse(404, `${what} gibt es nicht mehr.`)
@@ -74,6 +73,3 @@ export const answerWrite: ErrorHandler<AppEnv> = (err, c) => {
 
 /** Where a back-office write sends the browser: the page it names, with its note. */
 export const done = (to: string, ok = '') => ({ to: ok ? `${to}?ok=${ok}` : to })
-
-/** A form that only names its row (a hidden `id`). */
-export const ref = z.object({ id })

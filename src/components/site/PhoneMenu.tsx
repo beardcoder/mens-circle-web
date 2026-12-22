@@ -30,9 +30,6 @@ export const markLink = 'flex min-h-11 min-w-0 items-center text-[1.35rem] leadi
 const squareButton =
   'inline-flex min-h-11 items-center justify-center gap-2 border-2 border-current px-4 text-base font-bold transition-colors duration-150 ease-out hover:bg-fg hover:text-surface'
 
-/** Smooth scrolling, unless the reader asked for reduced motion. */
-const scrollBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth')
-
 /** A link's fragment when it targets the current page, else `null`. */
 const samePageHash = (link: HTMLAnchorElement): string | null => {
   const url = new URL(link.href, location.href)
@@ -57,9 +54,11 @@ function PhoneMenu({ links, cta, stack }: Props) {
     return () => wide.removeEventListener('change', close)
   }, [])
 
-  useEffect(() => {
-    document.documentElement.toggleAttribute('data-menu-open', open)
-  }, [open])
+  /** The button's state, and the page holding still behind the open menu (`data-menu-open`, theme.css). */
+  const markOpen = (value: boolean): void => {
+    setOpen(value)
+    document.documentElement.toggleAttribute('data-menu-open', value)
+  }
 
   const show = (click: Event): void => {
     const dialog = menu.current
@@ -69,7 +68,7 @@ function PhoneMenu({ links, cta, stack }: Props) {
 
     dialog.style.setProperty('--nav-origin', `${left + width / 2}px ${top + height / 2}px`)
     dialog.showModal()
-    setOpen(true)
+    markOpen(true)
     // `showModal()` focuses the first link, the mark, and Safari rings it even after a
     // tap: the dialog itself takes the focus, Tab moves on from there.
     dialog.focus()
@@ -88,7 +87,7 @@ function PhoneMenu({ links, cta, stack }: Props) {
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
 
       target.focus({ preventScroll: true })
-      target.scrollIntoView({ behavior: scrollBehavior() })
+      target.scrollIntoView()
     }
 
     history.pushState(null, '', hash)
@@ -115,7 +114,7 @@ function PhoneMenu({ links, cta, stack }: Props) {
         id="nav"
         aria-label="Menü"
         tabindex={-1}
-        onClose={() => setOpen(false)}
+        onClose={() => markOpen(false)}
         class={cx(
           'group/menu surface-dark m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain p-0 outline-none backdrop:bg-transparent nav:hidden',
           '[--nav-origin:100%_0]',

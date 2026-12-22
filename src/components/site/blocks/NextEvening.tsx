@@ -1,4 +1,4 @@
-import type { PublicEvents } from '@lib/event'
+import type { PublicEvent } from '@lib/event'
 import { button } from '@lib/ui'
 
 import Container from '@components/shared/Container'
@@ -12,11 +12,11 @@ import NewsletterForm from '@components/site/forms/NewsletterForm'
  * so and offers to load the page again.
  */
 interface Props {
-  events: PublicEvents | null
+  events: PublicEvent[] | null
 }
 
 export default function NextEvening({ events }: Props) {
-  const next = events?.events[0]
+  const next = events?.[0]
 
   return (
     <section id="termine" aria-labelledby="naechster-abend" class="relative z-10 -mt-6 md:-mt-10">
@@ -70,7 +70,7 @@ export default function NextEvening({ events }: Props) {
               <h2 id="naechster-abend" class="sr-only">
                 Nächster Männerkreis
               </h2>
-              <EventAvailability data={null} />
+              <EventAvailability failed />
             </div>
           )}
         </div>

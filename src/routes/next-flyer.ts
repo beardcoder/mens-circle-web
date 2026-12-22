@@ -6,7 +6,7 @@ import { readSchedule } from '@server/db/queries'
 
 export default new Hono<AppEnv>().get('/', (c) => {
   const schedule = readSchedule(1)
-  const next = schedule?.events[0]
+  const next = schedule?.[0]
 
   if (next) return c.redirect(`/event/${next.slug}/flyer.pdf`)
 

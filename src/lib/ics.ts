@@ -6,6 +6,7 @@
  * Calendar exports them; other calendars ignore them.
  */
 import site from '@data/site.json'
+import type { EventDTO } from '@lib/event'
 import { fullAddress } from '@lib/format'
 import { zonedTime } from '@lib/time'
 
@@ -32,77 +33,42 @@ export interface CalendarEvent {
   updatedAt?: string
 }
 
-/** Both shapes the site holds an event in: the database row and the public DTO. */
-type EventSource =
-  | {
-      id: string
-      title: string
-      slug: string
-      description: string
-      eventDate: string
-      startTime: string
-      endTime: string
-      location: string
-      locationDetails: string
-      street: string
-      postalCode: string
-      city: string
-      costBasis: string
-      latitude: number | null
-      longitude: number | null
-      updatedAt?: string
-    }
-  | {
-      id: string
-      title: string
-      slug: string
-      description: string
-      event_date: string
-      start_time: string
-      end_time: string
-      location: string
-      location_details: string
-      street: string
-      postal_code: string
-      city: string
-      cost_basis: string
-      latitude: number | null
-      longitude: number | null
-      updated_at?: string
-    }
+/** An event as the database and the pages hold it. */
+type EventSource = Pick<
+  EventDTO,
+  | 'id'
+  | 'title'
+  | 'slug'
+  | 'description'
+  | 'event_date'
+  | 'start_time'
+  | 'end_time'
+  | 'location'
+  | 'location_details'
+  | 'street'
+  | 'postal_code'
+  | 'city'
+  | 'cost_basis'
+  | 'latitude'
+  | 'longitude'
+> & { updated_at?: string }
 
-export const calendarEventFrom = (ev: EventSource, siteUrl: string | URL): CalendarEvent => {
-  const row =
-    'eventDate' in ev
-      ? ev
-      : {
-          ...ev,
-          eventDate: ev.event_date,
-          startTime: ev.start_time,
-          endTime: ev.end_time,
-          locationDetails: ev.location_details,
-          postalCode: ev.postal_code,
-          costBasis: ev.cost_basis,
-          updatedAt: ev.updated_at || undefined,
-        }
-
-  return {
-    id: row.id,
-    title: row.title,
-    description: row.description,
-    eventDate: row.eventDate,
-    startTime: row.startTime,
-    endTime: row.endTime,
-    location: row.location,
-    address: fullAddress(row),
-    locationDetails: row.locationDetails,
-    costBasis: row.costBasis,
-    latitude: row.latitude,
-    longitude: row.longitude,
-    url: new URL(`/event/${row.slug}`, siteUrl).href,
-    updatedAt: row.updatedAt,
-  }
-}
+export const calendarEventFrom = (ev: EventSource, siteUrl: string | URL): CalendarEvent => ({
+  id: ev.id,
+  title: ev.title,
+  description: ev.description,
+  eventDate: ev.event_date,
+  startTime: ev.start_time,
+  endTime: ev.end_time,
+  location: ev.location,
+  address: fullAddress(ev),
+  locationDetails: ev.location_details,
+  costBasis: ev.cost_basis,
+  latitude: ev.latitude,
+  longitude: ev.longitude,
+  url: new URL(`/event/${ev.slug}`, siteUrl).href,
+  updatedAt: ev.updated_at || undefined,
+})
 
 /** TEXT escaping (RFC 5545 3.3.11): backslash, semicolon, comma and line breaks. */
 const icsEscape = (text: unknown): string =>

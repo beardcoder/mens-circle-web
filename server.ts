@@ -12,7 +12,6 @@ import { join } from 'node:path'
 
 import app from './src/app'
 import { useAssets, type ViteManifest } from './src/lib/assets'
-import { useMigrations } from './src/server/db/client'
 import { startScheduler } from './src/server/scheduler'
 
 const port = Number(process.env.PORT ?? 4321)
@@ -29,11 +28,8 @@ if (process.argv.includes('--health')) {
 }
 
 // The project, or the files embedded in the compiled executable (`bun run compile`):
-// dist/ (with .vite/manifest.json) and drizzle/ sit beside this file.
-const root = import.meta.dir
-const manifest = join(root, 'dist', '.vite', 'manifest.json')
-
-useMigrations(join(root, 'drizzle'))
+// dist/.vite/manifest.json sits beside this file.
+const manifest = join(import.meta.dir, 'dist', '.vite', 'manifest.json')
 
 if (existsSync(manifest)) useAssets(JSON.parse(readFileSync(manifest, 'utf8')) as ViteManifest)
 

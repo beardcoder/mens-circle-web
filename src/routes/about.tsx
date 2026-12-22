@@ -9,7 +9,6 @@ import Container from '@components/shared/Container'
 import Cta from '@components/site/blocks/Cta'
 import Faq from '@components/site/blocks/Faq'
 import PageIntro from '@components/site/PageIntro'
-import { canonicalUrl } from '@components/site/SeoHead'
 import AccordionItem from '@components/site/ui/AccordionItem'
 import Prose from '@components/site/ui/Prose'
 
@@ -19,7 +18,7 @@ const modifiedTime = '2026-12-03'
 
 export default new Hono<AppEnv>().get('/', (c) => {
   const siteUrl = c.var.site
-  const canonical = canonicalUrl(siteUrl, c.req.path)
+  const canonical = new URL('/warum-ich-den-maennerkreis-leite', siteUrl).href
 
   // Pre-sized files with a written `srcset` (no build-time image pipeline).
   const photo = (width: number): string => assetUrl(`images/markus-sommer-${width}.avif`)
@@ -27,8 +26,6 @@ export default new Hono<AppEnv>().get('/', (c) => {
   return c.render(
     <>
       <PageIntro
-        id="anfang"
-        titleId="anfang-title"
         eyebrow="Markus Sommer"
         title={headline}
         lead={
@@ -84,7 +81,7 @@ export default new Hono<AppEnv>().get('/', (c) => {
           </figure>
         </Container>
       </section>
-      <Faq anchor="fragen" title="Fragen zu meiner Rolle" ground="alt" cut="up">
+      <Faq anchor="fragen" title="Fragen zu meiner Rolle">
         <AccordionItem question="Muss ich dich vorher kennen?">
           Nein. Wenn bei einem Termin ein Platz frei ist, kannst du dich direkt anmelden. Wir lernen uns an dem Abend kennen.
         </AccordionItem>

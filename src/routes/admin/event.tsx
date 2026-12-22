@@ -9,7 +9,6 @@ import { holdsASeat, type RegistrationRecord } from '@lib/registration'
 import SeatBar, { freeSeatLabel } from '@components/shared/SeatBar'
 import { formatDateLong, formatInstant, formatTimeRange } from '@lib/time'
 import { button, cx, link } from '@lib/ui'
-import { backOfficeNote } from '@server/back-office'
 import { mailConfigured } from '@server/config'
 import { db } from '@server/db/client'
 import { findEvent, listRegistrations } from '@server/db/queries'
@@ -127,14 +126,7 @@ export default new Hono<AppEnv>().get('/:id', (c) => {
   const messages = listMessages(event.id)
   const over = event.seats_taken - event.max_participants
   const state = !event.is_published ? 'Entwurf, öffentlich nicht zu sehen' : event.is_past ? 'Hat stattgefunden' : 'Öffentlich'
-  const details = [
-    formatTimeRange(event.start_time, event.end_time),
-    event.title,
-    event.location,
-    fullAddress({ street: event.street, postalCode: event.postal_code, city: event.city }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const details = [formatTimeRange(event.start_time, event.end_time), event.title, event.location, fullAddress(event)].filter(Boolean).join(' · ')
   const seatText =
     over > 0
       ? `${event.seats_taken} angemeldet, ${over} über der Grenze von ${event.max_participants}`
@@ -156,7 +148,6 @@ export default new Hono<AppEnv>().get('/:id', (c) => {
             </a>
             <Action
               action={event.is_published ? '/admin/api/termin/zurueckziehen' : '/admin/api/termin/veroeffentlichen'}
-              name={event.is_published ? 'event-unpublish' : 'event-publish'}
               record={event.id}
               label={event.is_published ? 'Zurückziehen' : 'Veröffentlichen'}
               look={button({ variant: 'secondary', size: 'sm', block: true })}
@@ -188,6 +179,6 @@ export default new Hono<AppEnv>().get('/:id', (c) => {
         </div>
       </div>
     </>,
-    { title: formatDateLong(event.event_date), current: 'termine', back: { href: '/admin/termine', label: 'Termine' }, note: backOfficeNote(c) },
+    { title: formatDateLong(event.event_date), current: 'termine', back: { href: '/admin/termine', label: 'Termine' } },
   )
 })

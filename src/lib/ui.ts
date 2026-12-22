@@ -10,7 +10,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg'
 
 /** One shape for every button: square, cut at the lower right corner, a 2px edge, the label bold. Under the pointer it moves up the diagonal; pressed, it settles. */
 const BUTTON_BASE =
-  'cut group/btn relative inline-flex items-center justify-center border-2 text-center font-sans font-bold leading-tight no-underline transition-[background-color,color,border-color,translate] duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-busy:cursor-progress aria-busy:opacity-70 [@media(hover:hover)]:hover:translate-x-0.5 [@media(hover:hover)]:hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0.5 motion-reduce:translate-0!'
+  'cut relative inline-flex items-center justify-center border-2 text-center font-sans font-bold leading-tight no-underline transition-[background-color,color,border-color,translate] duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-busy:cursor-progress aria-busy:opacity-70 [@media(hover:hover)]:hover:translate-x-0.5 [@media(hover:hover)]:hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0.5 motion-reduce:translate-0!'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   /** The one main action of a module: the ember under a char label; under the pointer the text colour's slab. */
@@ -33,6 +33,10 @@ export const button = ({ variant = 'primary', size = 'md', block = false }: { va
 
 /** A link inside running text: the deepened ember, underlined; the line thickens under the pointer. */
 export const link = 'text-link underline decoration-2 underline-offset-[0.2em] hover:decoration-[3px]'
+
+/** A link in a bar's navigation (the site's header, the back office's): underlined under the pointer; the current page's line is the ember, thicker. */
+export const navLink =
+  'inline-flex min-h-12 items-center px-3 text-base font-semibold underline-offset-[0.2em] hover:underline hover:decoration-2 aria-[current=page]:underline aria-[current=page]:decoration-accent aria-[current=page]:decoration-[3px]'
 
 type ControlSize = 'md' | 'sm'
 

@@ -1,18 +1,8 @@
 /**
  * A registration as the back office shows it and when it holds a seat, when a reminder
- * is due, and how long the data stays. Pure, so components and prerendered pages may share it.
+ * is due, and how long the data stays. Pure, so components and pages may share it.
  */
 import { addDays, berlinClock, eventDay, parseClockTime } from '@lib/time'
-
-export type RegistrationStatus = 'registered' | 'cancelled'
-
-/** A person as the forms, the seat and the mails take them. */
-export interface Person {
-  firstName: string
-  lastName: string
-  email: string
-  phone: string
-}
 
 /** Whether a registration still holds its seat (`seatHeld` in `server/db/schema.ts` in SQL). */
 export const holdsASeat = (status: string): boolean => status === 'registered'
@@ -22,7 +12,7 @@ export interface RegistrationRecord {
   id: string
   event_id: string
   participant_id: string
-  status: RegistrationStatus
+  status: 'registered' | 'cancelled'
   first_name: string
   last_name: string
   email: string
@@ -35,13 +25,8 @@ export interface RegistrationRecord {
   created_at: string
 }
 
-/** The person behind a registration, as the mails address them. */
-export const personOf = (registration: RegistrationRecord): Person => ({
-  firstName: registration.first_name,
-  lastName: registration.last_name,
-  email: registration.email,
-  phone: registration.phone,
-})
+/** A person as the forms, the seat and the mails take them: a registration is one too. */
+export type Person = Pick<RegistrationRecord, 'first_name' | 'last_name' | 'email' | 'phone'>
 
 /**
  * When a reminder may go out, in Berlin wall-clock time: the evening before the
@@ -85,8 +70,8 @@ export const candidateDays = (now: Date): { from: string; to: string } => {
 }
 
 /**
- * Days after an event until its participants' data is deleted (`deleteOldRegistrations` in `server.ts`).
- * The privacy policy prints this number; `RETENTION_DAYS` may only lower it in
- * production, since the policy is prerendered at build time.
+ * Days after an event until its participants' data is deleted (`deleteOldRegistrations`,
+ * run by server/scheduler.ts). The privacy policy prints this number, so
+ * `RETENTION_DAYS` may only lower it.
  */
 export const DEFAULT_RETENTION_DAYS = 30

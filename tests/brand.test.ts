@@ -1,24 +1,22 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 
-import { mix } from '../src/lib/brand/color'
-import { parseTheme } from '../src/lib/brand/theme-tokens'
 import { BRAND, MAIL } from '../src/lib/brand/palette'
+import { mix } from './support/color'
+import { parseTheme } from './support/theme-tokens'
 
 const tokens = parseTheme(readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8'))
 const role = (name: string) => tokens.colours.find((c) => c.name === name)!
 
 test('brand.ts and the --p-* primitives in theme.css name the same colours', () => {
-  const fromTheme = Object.fromEntries(Object.entries(tokens.primitives).map(([name, { light }]) => [name, light]))
-
-  expect({ ...BRAND } as Record<string, string>).toEqual(fromTheme)
+  expect({ ...BRAND } as Record<string, string>).toEqual(tokens.primitives)
 })
 
 test("the mixed tones of the mails are the theme's roles", () => {
-  expect<string>(MAIL.muted).toBe(role('fg-muted').light.hex!)
-  expect<string>(MAIL.mutedOnInk).toBe(role('fg-muted').dark.hex!)
-  expect<string>(MAIL.link).toBe(role('link').light.hex!)
-  expect<string>(MAIL.linkOnInk).toBe(role('link').dark.hex!)
+  expect<string>(MAIL.muted).toBe(role('fg-muted').light!)
+  expect<string>(MAIL.mutedOnInk).toBe(role('fg-muted').dark!)
+  expect<string>(MAIL.link).toBe(role('link').light!)
+  expect<string>(MAIL.linkOnInk).toBe(role('link').dark!)
   // The theme's lines are mixed with `transparent`; a mail needs them solid on its ground.
   expect<string>(MAIL.line).toBe(mix(BRAND.ink, BRAND.paper, 18))
   expect<string>(MAIL.lineStrong).toBe(mix(BRAND.ink, BRAND.paper, 32))

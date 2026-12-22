@@ -20,7 +20,7 @@ export default function EventMapSection({ event }: Props) {
   const lng = event.longitude
   const hasMap = lat !== null && lng !== null
 
-  const address = fullAddress({ street: event.street, postalCode: event.postal_code, city: event.city })
+  const address = fullAddress(event)
   const destination = hasMap ? `${lat},${lng}` : address || event.location
 
   return (

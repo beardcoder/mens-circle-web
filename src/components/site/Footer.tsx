@@ -1,11 +1,11 @@
 import nav from '@data/navigation.json'
 import site from '@data/site.json'
+import { phoneLinks } from '@lib/format'
 
 import Container from '@components/shared/Container'
+import Icon from '@components/shared/Icon'
 import Lockup from '@components/site/brand/Lockup'
 import ModeToggle from '@components/site/ModeToggle'
-
-import Icon, { type IconName } from '@components/shared/Icon'
 
 /**
  * The compact footer on the dark ground, the same on every page: the word mark
@@ -15,17 +15,6 @@ import Icon, { type IconName } from '@components/shared/Icon'
  * dark ground (the home page's dates by mail, a page's closing invitation); after
  * a lighter ground the edge itself parts them.
  */
-
-// `mailto:` and `tel:` stay in place; external profiles open in a new tab,
-// announced as part of the accessible name.
-const icons: Record<string, IconName> = { email: 'email', google: 'place', phone: 'phone', whatsapp: 'whatsapp' }
-const socialLinks = site.socialLinks.map((link) => {
-  const internal = link.type === 'email' || link.type === 'phone'
-  const scheme = link.type === 'email' ? 'mailto:' : link.type === 'phone' ? 'tel:' : ''
-  const text = link.type === 'email' ? site.contactEmail : link.type === 'phone' ? site.contactPhone : link.label
-
-  return { ...link, href: `${scheme}${link.value}`, internal, text, icon: icons[link.type] }
-})
 
 const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg hover:underline'
 
@@ -58,24 +47,49 @@ export default function Footer() {
           <div class="lg:col-span-3 lg:col-start-10">
             <h2 class="mb-2 font-bold">Kontakt</h2>
             <ul role="list">
-              {socialLinks.map((link) => (
-                <li>
-                  <a
-                    href={link.href}
-                    target={link.internal ? undefined : '_blank'}
-                    rel={link.internal ? undefined : 'noopener noreferrer'}
-                    data-umami-event="social-click"
-                    data-umami-event-platform={link.type}
-                    class={footerLink}
-                  >
-                    <Icon name={link.icon} class="size-4.5 shrink-0 text-fg-muted" />
-                    <span>
-                      {link.text}
-                      {!link.internal && <span class="sr-only"> (öffnet in neuem Tab)</span>}
-                    </span>
-                  </a>
-                </li>
-              ))}
+              {/* `mailto:` and `tel:` stay in place; the external ones open in a new tab, announced as part of the name. */}
+              <li>
+                <a
+                  href={site.whatsappCommunityLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-umami-event="social-click"
+                  data-umami-event-platform="whatsapp"
+                  class={footerLink}
+                >
+                  <Icon name="whatsapp" class="size-4.5 shrink-0 text-fg-muted" />
+                  <span>
+                    WhatsApp-Gruppe<span class="sr-only"> (öffnet in neuem Tab)</span>
+                  </span>
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${site.contactEmail}`} data-umami-event="social-click" data-umami-event-platform="email" class={footerLink}>
+                  <Icon name="email" class="size-4.5 shrink-0 text-fg-muted" />
+                  <span>{site.contactEmail}</span>
+                </a>
+              </li>
+              <li>
+                <a href={phoneLinks(site.contactPhone)?.tel} data-umami-event="social-click" data-umami-event-platform="phone" class={footerLink}>
+                  <Icon name="phone" class="size-4.5 shrink-0 text-fg-muted" />
+                  <span>{site.contactPhone}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={site.googleProfile}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-umami-event="social-click"
+                  data-umami-event-platform="google"
+                  class={footerLink}
+                >
+                  <Icon name="place" class="size-4.5 shrink-0 text-fg-muted" />
+                  <span>
+                    Google-Profil<span class="sr-only"> (öffnet in neuem Tab)</span>
+                  </span>
+                </a>
+              </li>
               {nav.footerContact.map((item) => (
                 <li>
                   <a href={item.url} class={footerLink} data-umami-event="footer-link">

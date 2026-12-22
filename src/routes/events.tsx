@@ -44,7 +44,7 @@ export default new Hono<AppEnv>().get('/', (c) => {
       {/* The dates are what this page is for; the notification stands beside them, smaller. */}
       <EventList events={events} />
 
-      <Faq anchor="fragen-zum-termin" title="Fragen zu Termin und Anmeldung" ground="alt" cut="up">
+      <Faq anchor="fragen-zum-termin" title="Fragen zu Termin und Anmeldung">
         <AccordionItem question="Wann findet der nächste Männerkreis statt?">
           Die feststehenden Termine findest du oben. Über neue Abende informiere ich per E-Mail und in der WhatsApp-Gruppe.
         </AccordionItem>

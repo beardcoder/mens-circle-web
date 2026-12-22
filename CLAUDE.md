@@ -52,9 +52,9 @@ src/actions/            the writes: one file per type with its forms' Zod schema
                         (validated input → answer) doing the drizzle writes; fields.ts: the shared
                         field rules; guards.ts: form(schema) (hono/validator), limit(), refuse(),
                         answerWrite (onError), done()
-src/server/             db (client, schema, queries: the reads several routes share), auth (the
-                        password), back-office (?ok notes), cache-storage (the page cache's store),
-                        cancel-link, config, flyer, mailer + mail/, ratelimit (clientIp), scheduler
+src/server/             db (client, schema, queries: the reads several routes share), cache-storage
+                        (the page cache's store), cancel-link, config, flyer, mailer (listmonk) +
+                        mail/ (one file per mail, frame.ts), ratelimit (clientIp), scheduler
 src/components/         site/, admin/, shared/: JSX components, render props only; a client component
                         is `island(name, Component)` (shared/island.tsx); shared/Form.tsx: the forms
                         (Form, Submit, FormStatus, FieldError), shared/Icon.tsx: every icon
@@ -153,8 +153,8 @@ or `{ error, fields }` (the first message per field) with the refusal's status. 
 is `throw refuse(status, message)` or `gone(what)`; `answerWrite` (the URL tables'
 `onError`) answers it, and any other error as a plain German sentence, never the error
 itself; a refused form is answered 400 by `form()`. A host write answers `done(page, ok)` (`{ to: '<page>?ok=<code>' }`;
-the page reads the note with `backOfficeNote(c)` from `server/back-office.ts`,
-`AdminLayout` shows it). A visitor write has `limit(key, max)` (hono-rate-limiter per
+the back office's renderer in `routes/admin/index.tsx` reads the note, `AdminLayout`
+shows it). A visitor write has `limit(key, max)` (hono-rate-limiter per
 address and hour, only accepted writes count; the address from `CF-Connecting-IP` with
 `TRUSTED_PROXY=cloudflare`, else the peer, never `X-Forwarded-For`) and the honeypot
 `website`, answered with a fake success. Every accepted write empties the page cache
@@ -170,7 +170,7 @@ a back-office form without a line of its own (`note`) answers in the page's `Pag
 **Back office.** `/admin`, German, server-rendered, with its own script
 (`src/client/admin.ts`) for its forms; every write is a form to its handler under
 `/admin/api/…`. Behind Hono's
-`basicAuth`: any user name and `ADMIN_PASSWORD` (`server/auth.ts`); the browser keeps
+`basicAuth`: any user name and `ADMIN_PASSWORD` (`routes/admin/index.tsx`); the browser keeps
 them until it closes, so there is no sign-out. Failed attempts are rate-limited (20 per
 quarter hour and address). Without the password a page answers 401 with the browser's
 sign-in, a write 401 JSON. Destructive writes sit behind `<details>`. Phones first. A new
@@ -218,11 +218,11 @@ which `/datenschutz` prints; change both together). No `Bun.cron`.
 
 **Email.** Rendered here, sent through listmonk's `/api/tx` in `external` mode
 (`server/mailer.ts`, one pass-through template, `LISTMONK_TX_TEMPLATE_ID`; without it nothing
-is sent; participants never become subscribers). One
-function per mail in `server/mail/`, the shared frame in `mail/frame.ts`. A failed mail
+is sent; participants never become subscribers). One file and function per mail in
+`server/mail/` (HTML and text together), the shared frame in `mail/frame.ts`. A failed mail
 is logged and never fails the sign-up. Participant mails carry the signed cancel link.
 Mail colours come from `lib/brand/palette.ts` (held equal to the CSS primitives by
-`tests/brand.test.ts`); the brand name only from `src/data/site.json`. listmonk's
+`tests/brand.test.ts`); the brand name and the contact address only from `src/data/site.json`. listmonk's
 templates live in `listmonk-templates/`.
 
 **Generated files.** Favicons, app icons, JSON-LD logo and mail marks come from
@@ -283,7 +283,7 @@ are plain files: replace by hand and bump `?v=`.
 - Page content and section order live in `src/routes/*.tsx`; sections in
   `components/site/blocks/` get content as props and `children` (a named part is a prop
   of type `Child`). No content collections.
-- Brand name from `site.siteName`, canonical URLs from `canonicalUrl` (`SeoHead`), JSON-LD ids
+- Brand name from `site.siteName`, the canonical URL from the page's path (`SeoHead`), JSON-LD ids
   (`#organization`, `#markus`, `#website`, `#series`) defined once.
 - Prefetch: one Speculation Rules block in `SiteLayout`, never `/admin` or `/api`.
 - Search: every public page indexed and in the sitemap; `/admin`, the cancel page and the

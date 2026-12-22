@@ -12,19 +12,16 @@ import Container from '@components/shared/Container'
 interface Props extends PropsWithChildren {
   eyebrow?: string
   title: string
-  id?: string
-  titleId?: string
   lead?: Child
 }
 
-export default function PageIntro({ eyebrow, title, id, titleId, lead, children }: Props) {
+export default function PageIntro({ eyebrow, title, lead, children }: Props) {
   const words = title.trim().split(/[ \t\n\r]+/)
 
   return (
     <section
-      id={id}
       data-opening
-      aria-labelledby={titleId}
+      aria-labelledby="page-title"
       class="border-b-2 border-line-bold pt-[calc(var(--spacing-header)+3rem)] pb-12 md:pt-[calc(var(--spacing-header)+5rem)] md:pb-20"
     >
       <Container class="grid justify-items-start">
@@ -33,7 +30,7 @@ export default function PageIntro({ eyebrow, title, id, titleId, lead, children 
             {eyebrow}
           </p>
         )}
-        <h1 id={titleId} data-enter="words" class="max-w-[14ch] text-page wrap-anywhere hyphens-auto">
+        <h1 id="page-title" data-enter="words" class="max-w-[14ch] text-page wrap-anywhere hyphens-auto">
           {words.map((word, i) => (
             <>
               {i > 0 && ' '}

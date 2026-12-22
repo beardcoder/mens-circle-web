@@ -14,7 +14,7 @@ export default function Cta({ title, buttonLink, buttonText }: Props) {
   return (
     <>
       <div class="surface-alt">
-        <FireCircle sparks class="h-[34vh] max-h-80 min-h-48" />
+        <FireCircle class="h-[34vh] max-h-80 min-h-48" />
       </div>
       <section aria-labelledby="cta-title" class="surface-dark">
         <Container class="flex flex-wrap items-center justify-between gap-6 py-14">

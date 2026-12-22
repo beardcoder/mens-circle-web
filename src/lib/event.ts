@@ -30,36 +30,15 @@ export interface EventDTO {
   is_past: boolean
 }
 
-/** The `events` columns the site reads, as `server.ts` selects them. */
-export interface EventRow {
-  id: string
-  title: string
-  slug: string
-  description: string
-  event_date: string
-  start_time: string
-  end_time: string
-  location: string
-  location_details: string
-  street: string
-  postal_code: string
-  city: string
-  latitude: number | null
-  longitude: number | null
-  max_participants: number
-  cost_basis: string
-  is_published: boolean
-  updated_at: string
-  /** Counted by the query that read the row. */
-  seats_taken?: number
-}
-
 /** The event as the server holds it: the public DTO plus what only the server needs. */
 export interface EventRecord extends EventDTO {
   is_published: boolean
   seats_taken: number
   updated_at: string
 }
+
+/** The `events` columns the site reads, as `server/db/queries.ts` selects them, with the seats counted by the query that read the row. */
+type EventRow = Omit<EventRecord, 'available_spots' | 'is_full' | 'is_past' | 'seats_taken'> & { seats_taken?: number }
 
 export const eventFromRow = (row: EventRow): EventRecord => {
   const seatsTaken = row.seats_taken ?? 0
@@ -171,26 +150,10 @@ export const eventView = (event: EventDTO, kicker: string, withAction = true): S
   }
 }
 
-/** An evening as the public pages list it: only fields already displayed publicly; never addresses or participant data. */
+/** An evening as home and /event list it: only what they show; never addresses or participant data. */
 export interface PublicEvent {
-  id: string
   slug: string
   view: SummaryView
-  availableSpots: number
-  maxParticipants: number
-  isPast: boolean
 }
 
-/** The upcoming evenings as home and /event show them, soonest first. */
-export interface PublicEvents {
-  events: PublicEvent[]
-}
-
-export const toPublicEvent = (event: EventDTO): PublicEvent => ({
-  id: event.id,
-  slug: event.slug,
-  view: eventView(event, 'Nächster Termin'),
-  availableSpots: event.available_spots,
-  maxParticipants: event.max_participants,
-  isPast: event.is_past,
-})
+export const toPublicEvent = (event: EventDTO): PublicEvent => ({ slug: event.slug, view: eventView(event, 'Nächster Termin') })

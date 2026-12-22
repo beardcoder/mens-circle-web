@@ -6,7 +6,6 @@ import site from '@data/site.json'
 import type { AppEnv } from '@lib/page'
 import { formatDateShort } from '@lib/time'
 import { button, control, rowDisc } from '@lib/ui'
-import { backOfficeNote } from '@server/back-office'
 import { config } from '@server/config'
 import { db } from '@server/db/client'
 import { byName, events, participants, registrations, seatHeld } from '@server/db/schema'
@@ -87,6 +86,6 @@ export default new Hono<AppEnv>().get('/', (c) => {
         <p class="mt-6 border-t-2 border-line-bold pt-4 text-md text-fg-soft">{search ? 'Niemand gefunden.' : 'Noch niemand.'}</p>
       )}
     </>,
-    { title: 'Teilnehmer', current: 'teilnehmer', note: backOfficeNote(c) },
+    { title: 'Teilnehmer', current: 'teilnehmer' },
   )
 })

@@ -6,7 +6,7 @@
 import { button, checkbox, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
-import Form, { FormStatus, Submit } from '@components/shared/Form'
+import Form, { fieldControl, FormStatus, Submit } from '@components/shared/Form'
 import { island } from '@components/shared/island'
 
 interface Props {
@@ -23,13 +23,7 @@ const group = 'grid gap-5 border-t-2 border-line-bold pt-5 sm:grid-cols-2'
 const legend = 'font-display text-xl font-extrabold text-fg sm:col-span-2'
 
 function EventForm({ action, values, submit, id }: Props) {
-  const input = (name: string) => ({
-    id: `event-${name}`,
-    name,
-    value: values[name] ?? '',
-    class: control('sm'),
-    'aria-describedby': `event-${name}-error`,
-  })
+  const input = (name: string) => ({ ...fieldControl('event', name), value: values[name] ?? '', class: control('sm') })
 
   return (
     <Form id="event" action={action} name="event" class="grid max-w-form gap-8">
@@ -37,37 +31,30 @@ function EventForm({ action, values, submit, id }: Props) {
 
       <div class={group}>
         <h2 class={legend}>Wann</h2>
-        <Field for="event-event_date" label="Tag" name="event_date" class="sm:col-span-2">
+        <Field label="Tag" name="event_date" class="sm:col-span-2">
           <input type="date" required {...input('event_date')} />
         </Field>
-        <Field for="event-start_time" label="Beginn" name="start_time">
+        <Field label="Beginn" name="start_time">
           <input type="time" required {...input('start_time')} />
         </Field>
-        <Field for="event-end_time" label="Ende" optional name="end_time">
+        <Field label="Ende" optional name="end_time">
           <input type="time" {...input('end_time')} />
         </Field>
       </div>
 
       <div class={group}>
         <h2 class={legend}>Was</h2>
-        <Field for="event-title" label="Titel" name="title" class="sm:col-span-2">
+        <Field label="Titel" name="title" class="sm:col-span-2">
           <input type="text" required maxlength={120} {...input('title')} />
         </Field>
-        <Field for="event-max_participants" label="Plätze" name="max_participants">
+        <Field label="Plätze" name="max_participants">
           <input type="number" inputmode="numeric" min="1" max="200" required {...input('max_participants')} />
         </Field>
-        <Field for="event-cost_basis" label="Beitrag" optional hint="Leer heißt: auf Spendenbasis." name="cost_basis">
+        <Field label="Beitrag" optional hint="Leer heißt: auf Spendenbasis." name="cost_basis">
           <input type="text" maxlength={120} {...input('cost_basis')} />
         </Field>
-        <Field
-          for="event-description"
-          label="Beschreibung"
-          optional
-          hint="Eine Leerzeile trennt Absätze, Zeilen mit „- “ werden eine Liste."
-          name="description"
-          class="sm:col-span-2"
-        >
-          <textarea id="event-description" name="description" rows={8} maxlength={5000} class={control('sm', 'multiline')}>
+        <Field label="Beschreibung" optional hint="Eine Leerzeile trennt Absätze, Zeilen mit „- “ werden eine Liste." name="description" class="sm:col-span-2">
+          <textarea {...fieldControl('event', 'description')} rows={8} maxlength={5000} class={control('sm', 'multiline')}>
             {values.description ?? ''}
           </textarea>
         </Field>
@@ -75,30 +62,22 @@ function EventForm({ action, values, submit, id }: Props) {
 
       <div class={group}>
         <h2 class={legend}>Wo</h2>
-        <Field for="event-location" label="Ort" optional hint="Der Name des Hauses oder Raums." name="location" class="sm:col-span-2">
+        <Field label="Ort" optional hint="Der Name des Hauses oder Raums." name="location" class="sm:col-span-2">
           <input type="text" maxlength={120} {...input('location')} />
         </Field>
-        <Field for="event-street" label="Straße und Hausnummer" optional name="street" class="sm:col-span-2">
+        <Field label="Straße und Hausnummer" optional name="street" class="sm:col-span-2">
           <input type="text" maxlength={120} autocomplete="off" {...input('street')} />
         </Field>
-        <Field for="event-postal_code" label="PLZ" optional name="postal_code">
+        <Field label="PLZ" optional name="postal_code">
           <input type="text" inputmode="numeric" maxlength={10} autocomplete="off" {...input('postal_code')} />
         </Field>
-        <Field for="event-city" label="Stadt" optional name="city">
+        <Field label="Stadt" optional name="city">
           <input type="text" maxlength={80} autocomplete="off" {...input('city')} />
         </Field>
-        <Field
-          for="event-location_details"
-          label="Treffpunkt"
-          optional
-          hint="Zum Beispiel: Eingang im Hof, zweiter Stock."
-          name="location_details"
-          class="sm:col-span-2"
-        >
+        <Field label="Treffpunkt" optional hint="Zum Beispiel: Eingang im Hof, zweiter Stock." name="location_details" class="sm:col-span-2">
           <input type="text" maxlength={300} {...input('location_details')} />
         </Field>
         <Field
-          for="event-coordinates"
           label="Koordinaten für die Karte"
           optional
           hint="Breite, Länge – so wie die Karten-App sie kopiert: 48.8817, 12.5731"

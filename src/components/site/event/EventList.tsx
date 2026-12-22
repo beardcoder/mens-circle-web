@@ -1,14 +1,13 @@
-import site from '@data/site.json'
-import type { PublicEvents } from '@lib/event'
-import { link } from '@lib/ui'
+import type { PublicEvent } from '@lib/event'
 
 import EventSummary from '@components/shared/EventSummary'
 import EventAvailability from '@components/site/event/EventAvailability'
 import NewsletterForm from '@components/site/forms/NewsletterForm'
 import Section from '@components/site/ui/Section'
+import WhatsAppGroup from '@components/site/WhatsAppGroup'
 
 interface Props {
-  events: PublicEvents | null
+  events: PublicEvent[] | null
 }
 
 /**
@@ -18,8 +17,6 @@ interface Props {
  * never reads as "no date planned".
  */
 export default function EventList({ events }: Props) {
-  const whatsapp = site.whatsappCommunityLink
-
   return (
     <Section
       id="naechster-termin"
@@ -32,9 +29,9 @@ export default function EventList({ events }: Props) {
         <h2 id="termine-liste-title" class="text-section">
           Die nächsten Treffen
         </h2>
-        {events?.events.length ? (
+        {events?.length ? (
           <ul role="list" class="mt-8 grid gap-y-16 border-t-4 border-line-bold pt-8">
-            {events.events.map((event, i) => (
+            {events.map((event, i) => (
               <li>
                 <EventSummary view={{ ...event.view, kicker: i === 0 ? 'Nächster Termin' : 'Weiterer Termin' }} location="event-landing" />
               </li>
@@ -42,7 +39,7 @@ export default function EventList({ events }: Props) {
           </ul>
         ) : (
           <div class="mt-6">
-            <EventAvailability data={events} />
+            <EventAvailability failed={!events} />
           </div>
         )}
       </div>
@@ -57,16 +54,7 @@ export default function EventList({ events }: Props) {
         </h2>
         <p class="mt-4 text-md">Ich schicke dir eine Nachricht, sobald ein neuer Termin feststeht. Der Verteiler ist nur für Termine da.</p>
         <NewsletterForm id="event-newsletter" context={{ page: 'event-landing' }} class="mt-6" />
-        {whatsapp && (
-          <p class="mt-8" id="whatsapp-community">
-            Für den Austausch zwischen den Treffen gibt es die{' '}
-            <a class={link} href={whatsapp} target="_blank" rel="noopener noreferrer" data-umami-event="whatsapp-click" data-umami-event-type="community-join">
-              WhatsApp-Gruppe
-              <span class="sr-only"> (öffnet WhatsApp in einem neuen Tab)</span>
-            </a>
-            .
-          </p>
-        )}
+        <WhatsAppGroup />
       </aside>
     </Section>
   )

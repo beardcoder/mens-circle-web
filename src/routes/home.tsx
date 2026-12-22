@@ -9,21 +9,17 @@ import { db } from '@server/db/client'
 import { readSchedule } from '@server/db/queries'
 import { testimonials } from '@server/db/schema'
 
-import Agreement from '@components/site/blocks/Agreement'
-import Agreements from '@components/site/blocks/Agreements'
+import Agreements, { Agreement, Term } from '@components/site/blocks/Agreements'
 import Breath from '@components/site/blocks/Breath'
 import Fact from '@components/site/blocks/Fact'
 import Facts from '@components/site/blocks/Facts'
 import Faq from '@components/site/blocks/Faq'
 import Hero from '@components/site/blocks/Hero'
-import JourneyStep from '@components/site/blocks/JourneyStep'
-import JourneySteps from '@components/site/blocks/JourneySteps'
+import JourneySteps, { JourneyStep } from '@components/site/blocks/JourneySteps'
 import Moderator from '@components/site/blocks/Moderator'
 import Newsletter from '@components/site/blocks/Newsletter'
 import NextEvening from '@components/site/blocks/NextEvening'
-import NotRequired from '@components/site/blocks/NotRequired'
-import NotRequiredItem from '@components/site/blocks/NotRequiredItem'
-import Term from '@components/site/blocks/Term'
+import NotRequired, { NotRequiredItem } from '@components/site/blocks/NotRequired'
 import Testimonials, { type TestimonialDTO } from '@components/site/blocks/Testimonials'
 import AccordionItem from '@components/site/ui/AccordionItem'
 
@@ -201,7 +197,7 @@ export default new Hono<AppEnv>().get('/', (c) => {
         errorText="Die Erfahrungsberichte laden gerade nicht. Versuch es später noch einmal."
       />
 
-      <Faq anchor="fragen" title="Fragen zum Männerkreis" ground="alt" cut="up">
+      <Faq anchor="fragen" title="Fragen zum Männerkreis">
         <AccordionItem question="Was ist ein Männerkreis?">
           Ein Männerkreis ist eine Runde, in der sich Männer regelmäßig treffen und erzählen, was sie beschäftigt. Einer spricht, die anderen hören zu. Bei uns
           im Raum Straubing kannst du zu einzelnen Abenden kommen, auch wenn du noch nie bei einem Männerkreis warst.
@@ -226,9 +222,6 @@ export default new Hono<AppEnv>().get('/', (c) => {
       <Newsletter
         title="Neue Termine per E-Mail"
         text="Ich schreibe dir, sobald ein neuer Termin feststeht. Der Verteiler ist nur für Termine da."
-        whatsappText="Für den Austausch zwischen den Treffen gibt es die"
-        whatsappLabel="WhatsApp-Gruppe"
-        whatsappLink={site.whatsappCommunityLink}
         location="home-newsletter"
       />
     </>,

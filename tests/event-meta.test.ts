@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { type EventDTO, eventPlace } from '../src/lib/event'
-import { buildEventMeta, buildEventSchema, eventWhenWhere, stripHtml } from '../src/lib/event-seo'
+import { buildEventMeta, buildEventSchema, eventWhenWhere } from '../src/lib/event-seo'
 
 // Pure string and JSON-LD assertions: no database, no server, no fetch.
 
@@ -31,18 +31,18 @@ const event = (overrides: Partial<EventDTO> = {}): EventDTO => ({
 })
 
 test('held outside the home town, the title names the place before the brand', () => {
-  const meta = buildEventMeta(event({ city: 'Geiselhöring', location: 'Gasthaus' }), SITE)
+  const meta = buildEventMeta(event({ city: 'Geiselhöring', location: 'Gasthaus' }))
 
   expect(meta.title).toBe('Männerkreis am 18. September 2026 in Geiselhöring')
   expect(meta.title.length).toBeLessThanOrEqual(60)
   // Short enough, both stay.
-  expect(buildEventMeta(event({ title: 'Kreis', city: 'Bogen', event_date: '2026-05-02T00:00:00.000Z' }), SITE).title).toBe(
+  expect(buildEventMeta(event({ title: 'Kreis', city: 'Bogen', event_date: '2026-05-02T00:00:00.000Z' })).title).toBe(
     'Kreis am 2. Mai 2026 in Bogen – Männerkreis Niederbayern',
   )
 })
 
 test('the share title and description carry date, time, place and seats', () => {
-  const meta = buildEventMeta(event(), SITE)
+  const meta = buildEventMeta(event())
 
   // The single question a forwarded link has to answer, in the bold line.
   expect(meta.ogTitle).toBe('Männerkreis am Freitag, 18. September 2026 in Straubing')
@@ -63,28 +63,23 @@ test('the share title and description carry date, time, place and seats', () => 
 })
 
 test('a full evening offers the waiting list, a past one says so', () => {
-  expect(buildEventMeta(event({ is_full: true, available_spots: 0 }), SITE).description).toContain('ausgebucht')
-  expect(buildEventMeta(event({ is_past: true }), SITE).description).toContain('bereits stattgefunden')
+  expect(buildEventMeta(event({ is_full: true, available_spots: 0 })).description).toContain('ausgebucht')
+  expect(buildEventMeta(event({ is_past: true })).description).toContain('bereits stattgefunden')
   // No seat count is promised in either state.
-  expect(buildEventMeta(event({ is_past: true }), SITE).description).not.toContain('Plätzen frei')
+  expect(buildEventMeta(event({ is_past: true })).description).not.toContain('Plätzen frei')
 })
 
 test('the brand is appended once, never twice', () => {
   // An empty admin title falls back to the circle's own name; appending the site
   // name again would say it twice.
-  const meta = buildEventMeta(event({ title: '   ' }), SITE)
+  const meta = buildEventMeta(event({ title: '   ' }))
 
   expect(meta.title).toBe('Männerkreis Niederbayern am 18. September 2026')
-  expect(buildEventMeta(event({ title: 'Wintersonnwende' }), SITE).title).toBe('Wintersonnwende am 18. September 2026 – Männerkreis Niederbayern')
-})
-
-test('unknown/new events use a real static poster without transformation URLs', () => {
-  expect(buildEventMeta(event(), SITE).image).toBe('https://mens-circle.de/images/og-default.png?v=14')
-  expect(buildEventMeta(event({ available_spots: 3 }), SITE).image).toBe(buildEventMeta(event(), SITE).image)
+  expect(buildEventMeta(event({ title: 'Wintersonnwende' })).title).toBe('Wintersonnwende am 18. September 2026 – Männerkreis Niederbayern')
 })
 
 test('missing or unparseable dates never produce a half-written line', () => {
-  const meta = buildEventMeta(event({ event_date: 'not-a-date', start_time: '', end_time: '' }), SITE)
+  const meta = buildEventMeta(event({ event_date: 'not-a-date', start_time: '', end_time: '' }))
 
   expect(meta.ogTitle).toBe('Männerkreis in Straubing')
   expect(meta.title).toBe('Männerkreis – Männerkreis Niederbayern')
@@ -98,15 +93,9 @@ test('the place falls back city → venue → home town', () => {
   expect(eventPlace(event({ city: '', location: '' }))).toBe('Straubing')
 })
 
-test('markup is stripped until stable, so nothing escapes into a JSON-LD script', () => {
-  // Not a pretty result, but no surviving tag: one pass leaves "</script>" on
-  // nested markup, which breaks out of the JSON-LD block.
-  const residue = stripHtml('<scr<script>ipt>alert(1)</script>')
-
-  expect(residue).not.toContain('<')
-  expect(residue.toLowerCase()).not.toContain('script>')
-  expect(stripHtml('a\n\n  b')).toBe('a b')
-  expect(buildEventMeta(event({ description: '<b>Fett</b> und klar.' }), SITE).description).toContain('Fett und klar.')
+test("the host's plain text runs on one line", () => {
+  expect(buildEventMeta(event({ description: 'Ein Abend\n\n  über Grenzen. Wir beginnen.' })).description).toContain('Ein Abend über Grenzen.')
+  expect(buildEventSchema(event({ title: ' Männer\nkreis ' }), SITE).name).toBe('Männer kreis')
 })
 
 test('the Event node joins the site graph instead of starting a second one', () => {
@@ -124,8 +113,7 @@ test('the Event node joins the site graph instead of starting a second one', () 
   expect(schema.endDate).toBe('2026-09-18T21:30:00+02:00')
   expect(schema.maximumAttendeeCapacity).toBe(12)
   expect(schema.remainingAttendeeCapacity).toBe(4)
-  expect(schema.image).toHaveLength(1)
-  expect(String((schema.image as string[])[0])).toContain('/images/og-default.png')
+  expect(schema.image).toEqual(['https://mens-circle.de/images/og-default.png?v=14'])
   expect(schema.offers).toMatchObject({ availability: 'https://schema.org/InStock', validThrough: schema.startDate })
 })
 
@@ -142,12 +130,6 @@ test('availability and seat counts stay honest for full and past evenings', () =
   expect(past.offers).toMatchObject({ availability: 'https://schema.org/SoldOut' })
   expect(past).not.toHaveProperty('remainingAttendeeCapacity')
   expect(past.maximumAttendeeCapacity).toBe(12)
-
-  // No capacity claims at all when the evening has no seat limit.
-  const open = buildEventSchema(event({ max_participants: 0 }), SITE)
-
-  expect(open).not.toHaveProperty('maximumAttendeeCapacity')
-  expect(open).not.toHaveProperty('remainingAttendeeCapacity')
 })
 
 test('an evening with no text of its own still gets a description', () => {

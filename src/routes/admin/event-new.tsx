@@ -4,7 +4,6 @@ import { Hono } from 'hono'
 import type { EventRecord } from '@lib/event'
 import type { AppEnv } from '@lib/page'
 import { addDays, todayBerlin } from '@lib/time'
-import { backOfficeNote } from '@server/back-office'
 import { findEvent, listEvents } from '@server/db/queries'
 
 import EventForm from '@components/admin/EventForm'
@@ -55,6 +54,6 @@ export default new Hono<AppEnv>().get('/neu', (c) => {
         <EventForm action="/admin/api/termin/anlegen" values={values} submit="Termin anlegen" />
       </div>
     </>,
-    { title: 'Neuer Termin', current: 'termine', back: { href: '/admin/termine', label: 'Termine' }, note: backOfficeNote(c) },
+    { title: 'Neuer Termin', current: 'termine', back: { href: '/admin/termine', label: 'Termine' } },
   )
 })

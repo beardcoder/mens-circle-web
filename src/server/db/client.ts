@@ -4,7 +4,8 @@
  * (`bun run db:generate` writes them from schema.ts).
  */
 import { mkdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Database } from 'bun:sqlite'
 
 import { type BunSQLiteDatabase, drizzle } from 'drizzle-orm/bun-sqlite'
@@ -15,12 +16,8 @@ import * as schema from '@server/db/schema'
 
 export type Db = BunSQLiteDatabase<typeof schema> & { $client: Database }
 
-/** `drizzle/` in the working directory, unless server.ts names the one beside it (in the binary, the embedded copy). */
-let migrations = resolve('drizzle')
-
-export const useMigrations = (folder: string): void => {
-  migrations = folder
-}
+/** drizzle/ in the project, or its copy embedded in the compiled executable. */
+const migrations = fileURLToPath(new URL('../../../drizzle', import.meta.url))
 
 /** Opens (and creates) a database file, or `:memory:` for tests, migrated to the schema. */
 export const openDatabase = (path: string): Db => {
@@ -45,18 +42,4 @@ export const db = (): Db => (current ??= openDatabase(config.DATABASE_PATH))
 /** Tests hand in their own (in-memory) database. */
 export const useDatabase = (database: Db | null): void => {
   current = database
-}
-
-/** Whether the database answers a real read (the health probe). */
-export const databaseAnswers = (): boolean => {
-  try {
-    db().select({ id: schema.events.id }).from(schema.events).limit(1).get()
-
-    return true
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.error('[health] database unavailable', String(err))
-
-    return false
-  }
 }

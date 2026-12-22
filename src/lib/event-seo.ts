@@ -8,19 +8,11 @@ const DESCRIPTION_LIMIT = 200
 /** What a SERP shows of a <title>. */
 const TITLE_LIMIT = 60
 
-/** Strip inline HTML so a value is safe as plain text. */
-export function stripHtml(value = ''): string {
-  let previous: string
-  let out = value
+/** The 1200×630 poster every page shares unless it has its own, an event's too; `?v=` busts the share caches when it is redrawn. */
+export const OG_DEFAULT_IMAGE = '/images/og-default.png?v=14'
 
-  do {
-    previous = out
-    out = out.replace(/<[^>]*>/g, '')
-  } while (out !== previous)
-
-  // ASCII whitespace only: a no-break space binds a dash to its word on purpose.
-  return out.replace(/[ \t\r\n]+/g, ' ').trim()
-}
+/** The host's plain text on one line. ASCII white space only: a no-break space binds a dash to its word on purpose. */
+const oneLine = (value: string): string => value.replace(/[ \t\r\n]+/g, ' ').trim()
 
 /** Cut to `limit` on a word boundary. */
 function truncate(text: string, limit = DESCRIPTION_LIMIT): string {
@@ -34,7 +26,7 @@ function truncate(text: string, limit = DESCRIPTION_LIMIT): string {
 }
 
 /** The event's own title, or the circle's name when it was left empty. */
-export const eventName = (event: EventDTO): string => stripHtml(event.title) || site.siteName
+const eventName = (event: EventDTO): string => oneLine(event.title) || site.siteName
 
 /** "Freitag, 16. Oktober 2026, 19:00–21:30 Uhr", or empty without a date and time. */
 const eventWhen = (event: EventDTO): string => [formatDateLong(event.event_date), formatTimeRange(event.start_time, event.end_time)].filter(Boolean).join(', ')
@@ -53,11 +45,7 @@ function statusSentence(event: EventDTO): string {
 
   if (event.is_full) return 'Der Abend ist ausgebucht.'
 
-  if (event.max_participants > 0 && event.available_spots > 0) {
-    return `Noch ${event.available_spots} von ${event.max_participants} Plätzen frei.`
-  }
-
-  return 'Du kannst dich online anmelden und ohne Vorerfahrung teilnehmen.'
+  return `Noch ${event.available_spots} von ${event.max_participants} Plätzen frei.`
 }
 
 /** Terminate a fragment: the description parts are joined with a plain space,
@@ -66,7 +54,7 @@ const asSentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `$
 
 /** Closing clause: the event's own text, else its fee, else the evergreen line. */
 function tailSentence(event: EventDTO): string {
-  const own = stripHtml(event.description)
+  const own = oneLine(event.description)
     .split(/(?<=[.!?])\s/)[0]
     ?.trim()
 
@@ -85,25 +73,21 @@ function shareDetails(event: EventDTO): { label: string; value: string }[] {
   ]
 }
 
-export interface EventMeta {
+interface EventMeta {
   title: string
   /** No SERP length pressure, so this carries the weekday and place too. */
   ogTitle: string
   /** Shared by `<meta name="description">`, `og:description` and the JSON-LD. */
   description: string
-  image: string
-  imageAlt: string
   /** Fields for `twitter:label1/data1` and `label2/data2`. */
   details: { label: string; value: string }[]
 }
 
-export function buildEventMeta(event: EventDTO, siteUrl: URL): EventMeta {
+export function buildEventMeta(event: EventDTO): EventMeta {
   const name = eventName(event)
   const place = eventPlace(event)
   const day = formatDayMonthYear(event.event_date)
   const longDate = formatDateLong(event.event_date)
-  // One static 1200×630 poster for every event — SeoHead's default image.
-  const image = new URL('/images/og-default.png?v=14', siteUrl).href
 
   // Only append the brand when the title does not already carry it — saying the
   // name twice eats the 60 chars a SERP shows.
@@ -119,8 +103,6 @@ export function buildEventMeta(event: EventDTO, siteUrl: URL): EventMeta {
     title,
     ogTitle: longDate ? `${name} am ${longDate} in ${place}` : `${name} in ${place}`,
     description: truncate([eventWhenWhere(event), statusSentence(event), tailSentence(event)].map(asSentence).join(' ')),
-    image,
-    imageAlt: site.siteName,
     details: shareDetails(event),
   }
 }
@@ -213,8 +195,6 @@ function buildPlace(event: EventDTO): Record<string, unknown> {
 
 /** Seat numbers, but only where the page states them: a past or full event shows no count, and sold-out is already carried by `offers.availability`. */
 function capacity(event: EventDTO): Record<string, number> {
-  if (event.max_participants <= 0) return {}
-
   const max = { maximumAttendeeCapacity: event.max_participants }
 
   if (event.is_past || event.is_full) return max
@@ -222,7 +202,7 @@ function capacity(event: EventDTO): Record<string, number> {
   return { ...max, remainingAttendeeCapacity: Math.max(0, event.available_spots) }
 }
 
-export function buildEventSchema(event: EventDTO, siteUrl: URL, meta: EventMeta = buildEventMeta(event, siteUrl)): Schema {
+export function buildEventSchema(event: EventDTO, siteUrl: URL, meta: EventMeta = buildEventMeta(event)): Schema {
   const startDate = localDateTime(event.event_date, event.start_time)
   const endDate = event.end_time ? localDateTime(event.event_date, event.end_time) : undefined
   const url = new URL(`/event/${event.slug}`, siteUrl).href
@@ -232,7 +212,7 @@ export function buildEventSchema(event: EventDTO, siteUrl: URL, meta: EventMeta 
     '@type': 'Event',
     '@id': url,
     name: eventName(event),
-    description: stripHtml(event.description) || meta.description,
+    description: oneLine(event.description) || meta.description,
     startDate,
     ...(endDate ? { endDate } : {}),
     eventStatus: 'https://schema.org/EventScheduled',
@@ -240,7 +220,7 @@ export function buildEventSchema(event: EventDTO, siteUrl: URL, meta: EventMeta 
     inLanguage: 'de-DE',
     isAccessibleForFree: true,
     location: buildPlace(event),
-    image: [meta.image],
+    image: [new URL(OG_DEFAULT_IMAGE, siteUrl).href],
     url,
     ...capacity(event),
     audience: { '@type': 'Audience', audienceType: 'Männer' },

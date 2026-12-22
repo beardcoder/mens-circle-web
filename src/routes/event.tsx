@@ -1,7 +1,7 @@
 /** `/event/<slug>`: one evening, its invitation, the sign-up beside the conversation, and the meeting place. */
 import { Hono } from 'hono'
 
-import { type EventRecord, splitFee, toPublicEvent } from '@lib/event'
+import type { EventRecord } from '@lib/event'
 import { breadcrumbSchema, buildEventMeta, buildEventSchema } from '@lib/event-seo'
 import type { AppEnv } from '@lib/page'
 import { eventDay, formatDateShort, formatTimeRange } from '@lib/time'
@@ -10,7 +10,6 @@ import { readPublishedEvent } from '@server/db/queries'
 import LinkBand from '@components/site/blocks/LinkBand'
 import EventIntro from '@components/site/event/EventIntro'
 import EventMapSection from '@components/site/event/EventMapSection'
-import EventRegister from '@components/site/event/EventRegister'
 import EventStory from '@components/site/event/EventStory'
 
 const hasPlace = (event: EventRecord): boolean => !!(event.location || event.street || event.city || (event.latitude !== null && event.longitude !== null))
@@ -30,7 +29,7 @@ export default new Hono<AppEnv>().get('/:slug', (c) => {
 
   // This is the page people forward, so the preview answers "when, where, still a
   // seat?" without anyone opening the link.
-  const meta = buildEventMeta(event, siteUrl)
+  const meta = buildEventMeta(event)
 
   // No `ogType="event"`: Open Graph never registered that type, so every scraper
   // falls back to "website". The Event JSON-LD below carries the event-ness.
@@ -46,9 +45,7 @@ export default new Hono<AppEnv>().get('/:slug', (c) => {
   return c.render(
     <>
       {/* Invitation and date, the conversation beside the signup, then the meeting place. */}
-      <EventIntro event={event}>
-        <EventRegister event={toPublicEvent(event)} contribution={splitFee(event.cost_basis)} />
-      </EventIntro>
+      <EventIntro event={event} />
       <EventStory event={event} />
 
       {hasPlace(event) && <EventMapSection event={event} />}
@@ -66,7 +63,6 @@ export default new Hono<AppEnv>().get('/:slug', (c) => {
       title: meta.title,
       description: meta.description,
       ogTitle: meta.ogTitle,
-      ogImageAlt: meta.imageAlt,
       socialDetails: meta.details,
       schemas: [eventSchema, breadcrumbs],
       headerEventTime: {

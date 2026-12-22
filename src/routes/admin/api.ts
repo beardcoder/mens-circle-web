@@ -1,6 +1,6 @@
 /**
  * The host's writes under /admin/api (behind the back office's basic auth): each a form
- * sent by fetch (lib/form.ts), read by Hono's validator (the schemas beside the writes
+ * sent by fetch (components/shared/Form.tsx), read by Hono's validator (the schemas beside the writes
  * in src/actions; `ref` for a form that only names its row), and answered with the
  * next page and its note (`{ to }`). A refusal or a failure is answered by `answerWrite`.
  */
@@ -9,7 +9,8 @@ import { Hono } from 'hono'
 import type { AppEnv } from '@lib/page'
 
 import { event, eventChange, eventFields } from '../../actions/events'
-import { answerWrite, form, ref } from '../../actions/guards'
+import { ref } from '../../actions/fields'
+import { answerWrite, form } from '../../actions/guards'
 import { message, messageFields } from '../../actions/messages'
 import { participant, personChange } from '../../actions/participants'
 import { noteFields, registration, seatFields } from '../../actions/registrations'
