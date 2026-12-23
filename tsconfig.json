@@ -18,6 +18,7 @@
     "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "paths": {
+      "@actions/*": ["./src/actions/*"],
       "@lib/*": ["./src/lib/*"],
       "@server/*": ["./src/server/*"],
       "@components/*": ["./src/components/*"],

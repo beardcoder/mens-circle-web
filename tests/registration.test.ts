@@ -4,9 +4,8 @@ import { asc, desc } from 'drizzle-orm'
 import { eventFields, eventFormValues, toEventInput } from '../src/actions/events'
 import { phoneLinks } from '../src/lib/format'
 import { textBlocks } from '../src/lib/text'
-import adminApi from '../src/routes/admin/api'
-import api from '../src/routes/api'
-import { suggestEvent } from '../src/routes/admin/event-new'
+import app from '../src/app'
+import { suggestEvent } from '../src/pages/admin/termine/neu'
 import { cancelUrlFor } from '../src/server/cancel-link'
 import { config } from '../src/server/config'
 import { db, openDatabase, useDatabase } from '../src/server/db/client'
@@ -18,6 +17,7 @@ import { deleteOldRegistrations, sendDueReminders } from '../src/server/schedule
 // The whole logic through the actions the forms post, against an in-memory database
 // and a mail transport that only collects.
 
+config.ADMIN_PASSWORD = 'registration-test-password'
 config.CANCEL_LINK_SECRET = 'registration-test-secret-of-32-characters'
 config.MAIL_ADMIN_ADDRESS = 'admin@example.invalid'
 
@@ -30,10 +30,14 @@ let visitors = 0
  * message. Every visitor comes from an address of their own (Bun's server, as Hono
  * sees it), so the rate limits stay out of the way.
  */
-const post = async (table: typeof api | typeof adminApi, path: string, fields: Record<string, string>): Promise<string> => {
+const post = async (path: string, fields: Record<string, string>, headers: Record<string, string> = {}): Promise<string> => {
   const address = `10.0.${Math.floor(visitors / 250)}.${visitors++ % 250}`
   const server = { requestIP: () => ({ address, family: 'IPv4', port: 40000 }) }
-  const response = await table.request(path, { method: 'POST', body: new URLSearchParams(fields) }, server)
+  const response = await app.request(
+    path,
+    { method: 'POST', headers: { 'Sec-Fetch-Site': 'same-origin', ...headers }, body: new URLSearchParams(fields) },
+    server,
+  )
   const answer = (await response.json()) as { to?: string; message?: string; error?: string }
 
   if (!response.ok) throw new Error(answer.error)
@@ -42,10 +46,11 @@ const post = async (table: typeof api | typeof adminApi, path: string, fields: R
 }
 
 /** A public form under /api: the message the visitor reads. */
-const visit = (path: string, fields: Record<string, string>) => post(api, path, fields)
+const visit = (path: string, fields: Record<string, string>) => post(`/api${path}`, fields)
 
 /** A back-office form under /admin/api: where the browser goes next. */
-const act = (path: string, fields: Record<string, string>) => post(adminApi, path, fields)
+const act = (path: string, fields: Record<string, string>) =>
+  post(`/admin/api${path}`, fields, { Authorization: `Basic ${btoa(`host:${config.ADMIN_PASSWORD}`)}` })
 
 /** A published evening from 19:00 to 21:30 with two seats; its id. */
 const newEvening = async (day: string, fields: Record<string, string> = {}): Promise<string> => {

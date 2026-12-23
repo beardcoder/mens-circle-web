@@ -27,7 +27,6 @@
     "@stylistic/eslint-plugin": "^6.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.5.0",
-    "@types/pdfkit": "^0.17.7",
     "axe-core": "^4.14.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
@@ -46,7 +45,6 @@
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.4",
     "hono-rate-limiter": "^0.5.5",
-    "pdfkit": "^0.21.0",
     "zod": "^4.6.7"
   }
 }

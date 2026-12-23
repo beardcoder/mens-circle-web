@@ -23,6 +23,8 @@ interface Props {
   sky?: number
   /** The moon's centre in the box (before `sky` lifts it). */
   moon?: { x: number; y: number }
+  /** Without smoke and embers: a printed page shows no animation. */
+  still?: boolean
   class?: string
 }
 
@@ -42,7 +44,7 @@ const sparkList = [
   [52, 8.4, 6, -3],
 ]
 
-export default function FireCircle({ people = true, seats: places, sky = 0, moon = { x: 1180, y: 96 }, class: className }: Props) {
+export default function FireCircle({ people = true, seats: places, sky = 0, moon = { x: 1180, y: 96 }, still = false, class: className }: Props) {
   // The site's circle keeps its seven places: six men and the visitor's.
   const circle = places ? circleOf(places.total + 1, places.taken) : circleOf()
   const seatsBehind = circle.seated.filter((s) => !s.front)
@@ -84,9 +86,13 @@ export default function FireCircle({ people = true, seats: places, sky = 0, moon
               ))}
             </g>
           ))}
-        <polygon data-smoke style={`--wait:0s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="716,300 728,288 734,304 722,314" />
-        <polygon data-smoke style={`--wait:-3s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="704,292 714,278 722,296 710,304" />
-        <polygon data-smoke style={`--wait:-6s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="728,296 740,284 744,300 734,310" />
+        {!still && (
+          <>
+            <polygon data-smoke style={`--wait:0s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="716,300 728,288 734,304 722,314" />
+            <polygon data-smoke style={`--wait:-3s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="704,292 714,278 722,296 710,304" />
+            <polygon data-smoke style={`--wait:-6s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="728,296 740,284 744,300 734,310" />
+          </>
+        )}
         {stones.map((stone) => (
           <polygon fill={stone.fill} points={stone.points} />
         ))}
@@ -123,7 +129,7 @@ export default function FireCircle({ people = true, seats: places, sky = 0, moon
           </>
         )}
       </svg>
-      {sparkList.slice(0, circle.embers).map(([left, wait, dur, drift]) => (
+      {sparkList.slice(0, still ? 0 : circle.embers).map(([left, wait, dur, drift]) => (
         <span data-spark style={`bottom:${sparkBottom}%;left:${left}%;--wait:${wait}s;--dur:${dur}s;--drift:${drift}rem`} />
       ))}
     </div>

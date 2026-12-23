@@ -20,6 +20,11 @@
   @page {
     margin: 2cm;
   }
+
+  @page flyer {
+    size: A4;
+    margin: 0;
+  }
 }
 
 /* ── Page transitions ─────────────────────────────────────────────────────── */

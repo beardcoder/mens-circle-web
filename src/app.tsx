@@ -24,24 +24,10 @@ import { provideCaches } from '@server/cache-storage'
 import { analytics, config } from '@server/config'
 import SiteLayout, { type SitePageProps } from '@layouts/SiteLayout'
 
+import { answerWrite } from '@actions/guards'
 import { contentSecurityPolicy, sameSiteWrites } from './security'
-import about from './routes/about'
-import admin from './routes/admin'
-import api from './routes/api'
-import apiEvents from './routes/api-events'
-import cancel from './routes/cancel'
-import datenschutz from './routes/datenschutz'
-import event from './routes/event'
-import eventFlyer from './routes/event-flyer'
-import events from './routes/events'
-import health from './routes/health'
-import home from './routes/home'
-import impressum from './routes/impressum'
-import llms from './routes/llms'
-import nextFlyer from './routes/next-flyer'
-import notFound from './routes/not-found'
-import share from './routes/share'
-import sitemap, { sitemapPaths } from './routes/sitemap'
+import pages, { notFound } from './router'
+import { sitemapPaths } from './pages/sitemap.xml'
 
 /**
  * The `Cache-Control` of every answer unless a route sets its own: the build's hashed
@@ -56,7 +42,7 @@ const PRIVATE = /^\/(?:admin|anmeldung)(?:\/|$)/
 export const cacheControlForRoute = (pathname: string): string => (PRIVATE.test(pathname) ? NO_STORE : REVALIDATE)
 
 /** What the page cache keeps: the public pages and files, five minutes each, emptied by every write. */
-const cachedPaths = [...sitemapPaths, '/event/:slug', '/event/:slug/flyer.pdf', '/api/public/events/*', '/llms.txt', '/sitemap.xml']
+const cachedPaths = [...sitemapPaths, '/event/:slug', '/event/:slug/flyer', '/api/public/events/*', '/llms.txt', '/sitemap.xml']
 
 /** Retired URLs: where they live now (301). */
 const redirects: Record<string, string> = {
@@ -70,6 +56,8 @@ const redirects: Record<string, string> = {
   '/sitemap-index.xml': '/sitemap.xml',
   '/sitemap-0.xml': '/sitemap.xml',
   '/sitemap-events.xml': '/sitemap.xml',
+  '/flyer.pdf': '/flyer',
+  '/event/:slug/flyer.pdf': '/event/:slug/flyer',
   // Where the form for the dates by mail posted without JavaScript.
   '/newsletter': '/event#benachrichtigung',
 }
@@ -142,27 +130,14 @@ for (const [from, to] of Object.entries(redirects)) {
   app.get(from, (c) => c.redirect(to.replace(':slug', encodeURIComponent(c.req.param('slug') ?? '')), 301))
 }
 
-app.route('/', home)
-app.route('/event', events)
-app.route('/event', event)
-app.route('/event', eventFlyer)
-app.route('/warum-ich-den-maennerkreis-leite', about)
-app.route('/teile-deine-erfahrung', share)
-app.route('/impressum', impressum)
-app.route('/datenschutz', datenschutz)
-app.route('/anmeldung/absagen', cancel)
-app.route('/flyer.pdf', nextFlyer)
-app.route('/api/public/events', apiEvents)
-app.route('/api', api)
-app.route('/health', health)
-app.route('/llms.txt', llms)
-app.route('/sitemap.xml', sitemap)
-app.route('/admin', admin)
+app.route('/', pages)
 
 app.get('*', serveStatic({ root: `${root}public`, onFound: (_path, c) => c.header('Cache-Control', REVALIDATE) }))
 
 app.notFound((c) => (c.req.method === 'GET' || c.req.method === 'HEAD' ? notFound(c) : c.text('Not Found', 404)))
 app.onError((err, c) => {
+  if (c.req.method === 'POST') return answerWrite(err, c)
+
   if (err instanceof HTTPException) return err.getResponse()
 
   // eslint-disable-next-line no-console

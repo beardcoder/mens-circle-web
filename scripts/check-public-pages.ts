@@ -365,17 +365,22 @@ try {
     assert.match(ics.headers.get('content-disposition') ?? '', /^inline; filename="maennerkreis-testabend\.ics"$/)
     assert.match(await ics.text(), /BEGIN:VEVENT[\s\S]*URL;VALUE=URI:https?:\/\/[^\r]+\/event\/testabend/)
 
-    const flyer = await fetch(`${origin}/event/testabend/flyer.pdf`)
+    const flyer = await fetch(`${origin}/event/testabend/flyer`)
 
     assert.equal(flyer.status, 200)
-    assert.equal(flyer.headers.get('content-type'), 'application/pdf')
-    assert.equal(new TextDecoder().decode((await flyer.arrayBuffer()).slice(0, 4)), '%PDF')
-    assert.match(eventHtml, /href="\/event\/testabend\/flyer\.pdf"/)
+    assert.equal(flyer.headers.get('content-type'), 'text/html; charset=UTF-8')
+    assert.match(await flyer.text(), /<meta name="robots" content="noindex"\/>[\s\S]*Drucken oder als PDF sichern/)
+    assert.match(eventHtml, /href="\/event\/testabend\/flyer"/)
 
-    const nextFlyer = await fetch(`${origin}/flyer.pdf`, { redirect: 'manual' })
+    const nextFlyer = await fetch(`${origin}/flyer`, { redirect: 'manual' })
 
     assert.equal(nextFlyer.status, 302)
-    assert.match(nextFlyer.headers.get('location') ?? '', /\/event\/testabend\/flyer\.pdf$/)
+    assert.match(nextFlyer.headers.get('location') ?? '', /\/event\/testabend\/flyer$/)
+
+    const oldFlyer = await fetch(`${origin}/event/testabend/flyer.pdf`, { redirect: 'manual' })
+
+    assert.equal(oldFlyer.status, 301)
+    assert.equal(oldFlyer.headers.get('location'), '/event/testabend/flyer')
 
     const missing = await fetch(`${origin}/api/public/events/private/ics`)
 

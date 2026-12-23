@@ -20,7 +20,7 @@ export default defineConfig([
   },
   {
     // Components, browser code and pure code never reach the database or the server lib:
-    // a page (src/routes) reads and passes the data in as props.
+    // a page (src/pages) reads and passes the data in as props.
     files: ['src/components/**', 'src/layouts/**', 'src/lib/**', 'src/scripts/**', 'src/client/**'],
     // The page context holds the URL being rendered across awaits (AsyncLocalStorage).
     ignores: ['src/lib/page.ts'],
@@ -36,16 +36,16 @@ export default defineConfig([
                 '**/server/**',
                 '**/actions',
                 '**/actions/*',
-                '**/routes/*',
+                '@actions/*',
+                '**/pages/**',
                 '@hono/bun',
                 'hono-rate-limiter',
-                'pdfkit',
                 'drizzle-orm',
                 'drizzle-orm/*',
                 'bun:*',
                 'node:*',
               ],
-              message: 'Server code stays in src/server, src/actions and src/routes; pass the data in as props or keep pure code beside it.',
+              message: 'Server code stays in src/server, src/actions and src/pages; pass the data in as props or keep pure code beside it.',
               allowTypeImports: true,
             },
           ],

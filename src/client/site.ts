@@ -11,7 +11,8 @@ import NewsletterForm from '@components/site/forms/NewsletterForm'
 import TestimonialForm from '@components/site/forms/TestimonialForm'
 import ModeToggle from '@components/site/ModeToggle'
 import PhoneMenu from '@components/site/PhoneMenu'
+import PrintButton from '@components/site/PrintButton'
 
 import { mount } from './mount'
 
-mount([PhoneMenu, ModeToggle, BackToTop, EventDock, EventMap, EventSignUp, NewsletterForm, TestimonialForm, CancelForm])
+mount([PhoneMenu, ModeToggle, BackToTop, EventDock, EventMap, EventSignUp, NewsletterForm, TestimonialForm, CancelForm, PrintButton])

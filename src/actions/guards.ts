@@ -16,6 +16,7 @@
  * - `done(to, ok)`: the back office's next page with its note (`?ok=`).
  */
 import type { ErrorHandler } from 'hono'
+import { createFactory } from 'hono/factory'
 import { HTTPException } from 'hono/http-exception'
 import { validator } from 'hono/validator'
 import { rateLimiter } from 'hono-rate-limiter'
@@ -73,3 +74,5 @@ export const answerWrite: ErrorHandler<AppEnv> = (err, c) => {
 
 /** Where a back-office write sends the browser: the page it names, with its note. */
 export const done = (to: string, ok = '') => ({ to: ok ? `${to}?ok=${ok}` : to })
+
+export const { createHandlers } = createFactory<AppEnv>()

@@ -149,8 +149,8 @@ export default function EventIntro({ event }: Props) {
               {!event.is_past && (
                 <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 lg:mt-10">
                   <CalendarButton event={event} />
-                  <a href={`/event/${event.slug}/flyer.pdf`} data-umami-event="flyer-download" class={textLink}>
-                    Flyer als PDF
+                  <a href={`/event/${event.slug}/flyer`} data-umami-event="flyer-download" class={textLink}>
+                    Flyer zum Ausdrucken
                     <Icon name="arrow" class={arrow} />
                   </a>
                 </div>

@@ -10,12 +10,12 @@ import { bootScript, fontScript } from '../scripts/inline'
  * the stylesheet, the font script, Vite's client without a build, and the area's
  * script with the chunks it imports.
  */
-export default function AssetTags({ area }: { area: 'site' | 'admin' }) {
+export default function AssetTags({ area, modeScript = true }: { area: 'site' | 'admin'; modeScript?: boolean }) {
   const { stylesheet, script, chunks, fonts, dev } = assets(area)
 
   return (
     <>
-      <script>{raw(bootScript)}</script>
+      {modeScript && <script>{raw(bootScript)}</script>}
       {fonts.map((href) => (
         <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="" />
       ))}

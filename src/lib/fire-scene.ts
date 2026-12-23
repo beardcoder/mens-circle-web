@@ -8,7 +8,7 @@
 /** The drawing's own tones beside the land layers: shadows, the soil at the foot, the outer flame and its core. */
 export const tones = { shadow: '#26302b', soil: '#2a3530', flameOuter: '#b8370f', flameCore: '#f4c9a8' }
 
-export const FIRE = { x: 720, y: 412 }
+const FIRE = { x: 720, y: 412 }
 const RX = 190
 const RY = 52
 /** Where the plain meets the hills, at the fire. */
@@ -106,8 +106,6 @@ export const circleOf = (places = PLACES, taken = PLACES - 1): Circle => {
 }
 
 export const seats: Seat[] = circleOf().seated
-export const seatsBehind = seats.filter((s) => !s.front)
-export const seatsInFront = seats.filter((s) => s.front)
 
 // A seated man, cross-legged, base centre at 0,0, the fire to his right.
 export const figure = ['-46,0 -34,-14 0,-20 34,-14 46,0', '-22,-14 -18,-54 -8,-62 8,-62 18,-54 22,-14', '-7,-90 7,-90 13,-78 7,-66 -7,-66 -13,-78']

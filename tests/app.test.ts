@@ -181,3 +181,50 @@ test('the text of an evening cannot leave its JSON-LD script', async () => {
   expect(html).toContain('application/ld+json')
   expect(html).not.toContain('<script>alert(1)')
 })
+
+test('a fixed path wins over the pattern beside it, and the folder middleware guards both', async () => {
+  db().insert(events).values({ id: 'abend', title: 'Männerkreis', slug: 'abend', event_date: '2099-01-01', start_time: '19:00', is_published: true }).run()
+
+  const fresh = await get('/admin/termine/neu', { authorization: HOST })
+  const known = await get('/admin/termine/abend', { authorization: HOST })
+
+  expect(await fresh.text()).toContain('<title>Neuer Termin')
+  expect(await known.text()).toContain('Donnerstag, 1. Januar 2099')
+  expect((await get('/admin/termine/neu')).status).toBe(401)
+  expect((await get('/admin')).status).toBe(401)
+})
+
+test('the flyer of an evening is a page to print, out of the index', async () => {
+  db()
+    .insert(events)
+    .values({
+      title: 'Männerkreis',
+      slug: 'flyerabend',
+      event_date: '2099-01-01',
+      start_time: '19:00',
+      end_time: '21:30',
+      location: 'Gemeindehaus',
+      street: 'Am Platz 1',
+      postal_code: '94315',
+      city: 'Straubing',
+      is_published: true,
+    })
+    .run()
+
+  const flyer = await get('/event/flyerabend/flyer')
+  const html = await flyer.text()
+
+  expect(flyer.status).toBe(200)
+  expect(html).toStartWith('<!DOCTYPE html>')
+  expect(html).toContain('<meta name="robots" content="noindex"/>')
+  expect(html).toContain('Donnerstag, 1. Januar 2099')
+  expect(html).toContain('Am Platz 1, 94315 Straubing')
+  expect(html).toContain('/event/flyerabend</span>')
+  expect((await get('/event/keiner/flyer')).status).toBe(404)
+
+  const old = await get('/event/flyerabend/flyer.pdf')
+
+  expect(old.status).toBe(301)
+  expect(old.headers.get('location')).toBe('/event/flyerabend/flyer')
+  expect((await get('/flyer')).headers.get('location')).toBe('/event/flyerabend/flyer')
+})

@@ -2,12 +2,14 @@
 
 Website for the Männerkreis, a [Hono](https://hono.dev) app on Bun with its own back
 office (`/admin`): events, registrations, people and voices live in one SQLite file
-(drizzle-orm on `bun:sqlite`, migrations in `drizzle/`). `src/app.tsx` mounts every area
-as a Hono app of its own: a page in `src/routes/` reads from the database and renders
-with Hono's JSX (`c.render`) on the server; what moves in the browser (the menu, the
+(drizzle-orm on `bun:sqlite`, migrations in `drizzle/`). Every URL is a file under
+`src/pages/`, as in Next.js (`event/[slug].tsx` is `/event/:slug`): a page reads from the
+database, and the router (`src/router.tsx`) renders it with Hono's JSX into its layout on
+the server; what moves in the browser (the menu, the
 display option, every form) is a Hono client component (`hono/jsx/dom`), rendered again
-in the browser as an island. Every write is a POST route with Hono's validator
-middleware, its handlers in `src/actions/` (one file per type), sent by fetch and
+in the browser as an island. Every write is a file under `src/pages/api/` or
+`src/pages/admin/api/` exporting `POST` with Hono's validator middleware, its work in
+`src/actions/` (one file per type), sent by fetch and
 answered with JSON. The back office sits behind Hono's basic auth and
 is built from the site's own components; the site renders its mails itself and sends
 them through listmonk (confirmation, reminder, the host's messages to an evening). The
@@ -98,7 +100,7 @@ running server for `/health`.
   restores a seat, exports the list as CSV and sends a message to everyone on it. A full
   evening takes no public sign-ups (no waiting list). A submitted voice waits under
   "Stimmen" until it is published.
-- Page content and section order: directly in `src/routes/*.tsx`
+- Page content and section order: directly in `src/pages/**/*.tsx`
 - Section markup: `src/components/site/blocks/`; content arrives as explicit props and children at its page location
 - Home, `/event` and event pages: server-rendered dates, seats and approved voices from the database
   (`src/server/db/queries.ts`); only the client components render again in the browser
@@ -110,6 +112,6 @@ running server for `/health`.
 - Participant mails: `src/server/mail/`, sent through listmonk's `/api/tx` (`src/server/mailer.ts`)
 - Design rules: `CLAUDE.md` ("Design")
 - Calendar file of an evening: `/api/public/events/<slug>/ics`
-- Legal pages: `src/routes/impressum.tsx`, `src/routes/datenschutz.tsx`
+- Legal pages: `src/pages/impressum.tsx`, `src/pages/datenschutz.tsx`
 - Site settings, navigation: `src/data/site.json`, `src/data/navigation.json`
 - Newsletter: listmonk admin; its templates are in `listmonk-templates/`

@@ -94,6 +94,7 @@ const PAGES = [
   '/event/testabend',
   '/event/voll',
   '/event/vorbei',
+  '/event/voll/flyer',
   '/teile-deine-erfahrung',
   '/warum-ich-den-maennerkreis-leite',
   '/impressum',
