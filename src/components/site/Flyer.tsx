@@ -1,6 +1,5 @@
 import site from '@data/site.json'
 import type { EventDTO } from '@lib/event'
-import { tones } from '@lib/fire-scene'
 import { fullAddress } from '@lib/format'
 import { formatDateLong, formatTimeRange } from '@lib/time'
 import { link } from '@lib/ui'
@@ -25,7 +24,7 @@ export default function Flyer({ event, siteUrl }: { event: FlyerEvent; siteUrl: 
         <PrintButton />
       </div>
       <div class="px-gutter print:p-0">
-        <article class="@container mx-auto aspect-[210/297] w-full max-w-[210mm] overflow-hidden bg-surface text-fg [page:flyer] [print-color-adjust:exact] print:aspect-auto print:h-screen print:w-screen print:max-w-none">
+        <article class="@container isolate mx-auto aspect-[210/297] w-full max-w-[210mm] overflow-hidden bg-surface text-fg [page:flyer] [print-color-adjust:exact] print:aspect-auto print:h-screen print:w-screen print:max-w-none">
           <div class="flex h-full flex-col">
             <header class="mx-[7cqw] flex items-baseline justify-between border-b-[0.34cqw] border-fg pt-[5.5cqw] pb-[1.8cqw]">
               <span class="font-display text-[2.9cqw] leading-none font-extrabold">{site.siteName}</span>
@@ -38,21 +37,20 @@ export default function Flyer({ event, siteUrl }: { event: FlyerEvent; siteUrl: 
               <br />
               hören zu.
             </p>
-            <FireCircle still class="-mt-[5cqw] h-[48cqw] shrink-0" />
-            <div class="relative">
-              <div class="absolute inset-x-0 top-0 h-[6.7cqw]" style={`background-color:${tones.soil}`} />
-              <div class="surface-dark relative mx-[7cqw] -mt-[2.4cqw] border-l-[1.35cqw] border-accent py-[3cqw] pr-[5.4cqw] pl-[4cqw] [clip-path:polygon(0_0,100%_0,100%_calc(100%-4.4cqw),calc(100%-4.4cqw)_100%,0_100%)]">
-                <p class="truncate text-[1.85cqw] font-bold text-link">{event.title}</p>
-                <p
-                  class="mt-[0.6cqw] font-display text-[length:var(--date-size)] leading-[1.05] font-extrabold whitespace-nowrap"
-                  style={`--date-size:${dateSize}cqw`}
-                >
-                  {date}
-                </p>
-                <p class="font-display text-[5cqw] leading-[1.1] font-extrabold">{formatTimeRange(event.start_time, event.end_time)}</p>
-                <p class="mt-[1.4cqw] truncate text-[2.1cqw] font-bold">{event.location}</p>
-                <p class="truncate text-[2.1cqw] text-fg-muted">{fullAddress(event)}</p>
-              </div>
+            <div class="relative h-[42cqw] shrink-0">
+              <FireCircle still class="absolute inset-x-0 bottom-0 -z-10 aspect-[1000/1020]" />
+            </div>
+            <div class="surface-dark px-[7cqw] pt-[2cqw] pb-[3.4cqw]">
+              <p class="truncate text-[1.85cqw] font-bold text-link">{event.title}</p>
+              <p
+                class="mt-[0.6cqw] font-display text-[length:var(--date-size)] leading-[1.05] font-extrabold whitespace-nowrap"
+                style={`--date-size:${dateSize}cqw`}
+              >
+                {date}
+              </p>
+              <p class="font-display text-[5cqw] leading-[1.1] font-extrabold">{formatTimeRange(event.start_time, event.end_time)}</p>
+              <p class="mt-[1.4cqw] truncate text-[2.1cqw] font-bold">{event.location}</p>
+              <p class="truncate text-[2.1cqw] text-fg-muted">{fullAddress(event)}</p>
             </div>
             <ul class="mx-[7cqw] mt-[2.6cqw] flex flex-wrap gap-x-[3.4cqw] font-display text-[3.2cqw] font-extrabold">
               {PROMISES.map((promise) => (

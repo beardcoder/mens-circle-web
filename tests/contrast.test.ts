@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 
 import { BRAND } from '../src/lib/brand/palette'
 import { contrast as ratio } from './support/color'
-import { declarations, parseTheme } from './support/theme-tokens'
+import { declarations, parseTheme, resolve, splitModes } from './support/theme-tokens'
 
 const css = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8')
 const tokens = parseTheme(css)
@@ -14,6 +14,18 @@ const role = (name: string, mode: 'light' | 'dark'): string => {
   expect(hex, `${name} (${mode}) has no hex`).toBeTruthy()
 
   return hex!
+}
+
+const utility = (name: string): Map<string, { light: string; dark: string }> => {
+  const start = css.indexOf(`@utility ${name} {`)
+
+  return new Map(
+    declarations(css.slice(start, css.indexOf('}', start))).map((d) => {
+      const modes = splitModes(d.value)
+
+      return [d.name.replace(/^--(color-)?/, ''), { light: resolve(modes.light, tokens.primitives) ?? '', dark: resolve(modes.dark, tokens.primitives) ?? '' }]
+    }),
+  )
 }
 
 const GROUNDS = {
@@ -53,3 +65,30 @@ test('the dark ground re-declares each role with its dark value', () => {
     expect(squeeze(theme.get(name)!), name).toEndWith(`,${squeeze(value)})`)
   }
 })
+
+test('moss: text ≥ 4.5:1, control lines and the accent ≥ 3:1', () => {
+  const moss = utility('surface-moss')
+
+  for (const text of ['fg', 'fg-soft', 'fg-muted', 'link', 'danger']) {
+    expect(ratio(moss.get(text)!.light, BRAND.moss), text).toBeGreaterThanOrEqual(4.5)
+  }
+
+  for (const drawn of ['line-bold', 'accent']) {
+    expect(ratio(moss.get(drawn)!.light, BRAND.moss), drawn).toBeGreaterThanOrEqual(3)
+  }
+})
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`${mode}: text on the evening sky ≥ 4.5:1 on every ring`, () => {
+    const scene = utility('scene')
+    const text = utility('on-scene')
+
+    for (const ring of ['scene-ring-1', 'scene-ring-2', 'scene-ring-3', 'scene-ring-4']) {
+      const sky = scene.get(ring)![mode]
+
+      expect(ratio(role('fg', mode), sky), `fg on ${ring}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(text.get('link')![mode], sky), `link on ${ring}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(text.get('fg-muted')![mode], sky), `fg-muted on ${ring}`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+}

@@ -18,12 +18,12 @@ export default function Fact({ label, value, layout = 'column', wideOnly = false
         'min-w-0',
         row
           ? 'grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 border-t-2 border-line-bold py-4 sm:grid-cols-[6rem_minmax(0,1fr)]'
-          : 'content-start border-t-4 border-line-bold pt-4 pr-4 pl-gutter',
+          : 'content-start border-t-4 border-line-bold pt-4',
         wideOnly ? 'hidden lg:grid' : 'grid',
       )}
     >
       <dt class={cx('text-fg-muted', row && 'pt-1')}>{label}</dt>
-      <dd class={cx('font-display font-extrabold text-balance', row ? 'text-[1.625rem] leading-[1.05]' : 'mt-1 text-sub')}>{value}</dd>
+      <dd class={cx('font-display font-extrabold text-balance hyphens-auto', row ? 'text-[1.625rem] leading-[1.05]' : 'mt-1 text-sub')}>{value}</dd>
       {hasNote && <dd class={cx('text-base text-fg-muted', row ? 'col-start-2 mt-1 min-w-0' : 'mt-2')}>{children}</dd>}
     </div>
   )

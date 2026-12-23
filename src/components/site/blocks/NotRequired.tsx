@@ -10,23 +10,20 @@ interface Props extends PropsWithChildren {
 export default function NotRequired({ anchor, title, children }: Props) {
   return (
     <Section id={anchor} ground="alt" cut="up" labelledby={`${anchor}-title`}>
-      <h2 id={`${anchor}-title`} data-reveal class="text-poster whitespace-nowrap md:-ml-[calc(var(--edge)*0.6)]">
-        {title}
-      </h2>
-      <ul class="mt-12 -mr-(--edge) border-t-2 border-line-bold">{children}</ul>
+      <div class="@container">
+        <h2 id={`${anchor}-title`} data-reveal class="text-poster whitespace-nowrap">
+          {title}
+        </h2>
+      </div>
+      <ul class="mt-10 border-t-4 border-line-bold md:mt-14">{children}</ul>
     </Section>
   )
 }
 
-interface ItemProps extends PropsWithChildren {
-  title: string
-  indent: number
-}
-
-export function NotRequiredItem({ title, indent, children }: ItemProps) {
+export function NotRequiredItem({ title, children }: PropsWithChildren<{ title: string }>) {
   return (
-    <li class="grid gap-x-12 gap-y-3 border-b-2 border-line-bold py-6 pr-(--edge) md:grid-cols-12 md:items-baseline md:py-7" style={`--indent: ${indent}%`}>
-      <h3 class="pl-[calc(var(--indent)*0.4)] text-[clamp(2rem,4.6vw,4.25rem)] leading-none md:col-span-7 md:pl-(--indent) xl:pl-[calc(var(--indent)*1.5)]">
+    <li class="grid gap-x-grid gap-y-3 border-b-2 border-line-bold py-5 md:grid-cols-12 md:items-center md:py-6">
+      <h3 class="text-[clamp(2rem,4.2vw,3.75rem)] leading-none md:col-span-7">
         <span class="sr-only">Nicht nötig: </span>
         <span data-strike>{title}</span>
       </h3>

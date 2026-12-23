@@ -21,7 +21,7 @@ test('declarations keep multi-line values whole and leave comments out', () => {
 })
 
 test('the primitives resolve to hex in both modes', () => {
-  expect(Object.keys(tokens.primitives)).toEqual(['paper', 'ink', 'char', 'moss', 'accent'])
+  expect(Object.keys(tokens.primitives)).toEqual(['paper', 'ink', 'char', 'moss', 'accent', 'glow'])
   expect(tokens.primitives.paper).toBe('#efece6')
 })
 

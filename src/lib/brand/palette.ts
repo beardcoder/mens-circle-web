@@ -4,6 +4,7 @@ export const BRAND = {
   char: '#0b0d0c',
   moss: '#3b4a3a',
   accent: '#e2491b',
+  glow: '#f4c9a8',
 } as const
 
 export const MAIL = {

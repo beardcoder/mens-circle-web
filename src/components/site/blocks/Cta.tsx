@@ -1,7 +1,6 @@
 import { button } from '@lib/ui'
 
-import Container from '@components/shared/Container'
-import FireCircle from '@components/site/brand/FireCircle'
+import NightScene from '@components/site/blocks/NightScene'
 
 interface Props {
   title: string
@@ -11,20 +10,15 @@ interface Props {
 
 export default function Cta({ title, buttonLink, buttonText }: Props) {
   return (
-    <>
-      <div class="surface-alt">
-        <FireCircle class="h-[34vh] max-h-80 min-h-48" />
-      </div>
-      <section aria-labelledby="cta-title" class="surface-dark">
-        <Container class="flex flex-wrap items-center justify-between gap-6 py-14">
-          <h2 id="cta-title" class="text-section">
-            {title}
-          </h2>
-          <a class={button({ size: 'lg' })} href={buttonLink} data-umami-event="cta-click" data-umami-event-location="cta-block">
-            {buttonText}
-          </a>
-        </Container>
-      </section>
-    </>
+    <NightScene id="naechster-kreis">
+      <h2 id="naechster-kreis-title" class="text-section lg:col-span-9">
+        {title}
+      </h2>
+      <p class="lg:col-span-3 lg:justify-self-end">
+        <a class={button({ size: 'lg' })} href={buttonLink} data-umami-event="cta-click" data-umami-event-location="cta-block">
+          {buttonText}
+        </a>
+      </p>
+    </NightScene>
   )
 }

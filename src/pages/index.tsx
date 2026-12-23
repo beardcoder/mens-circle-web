@@ -64,13 +64,11 @@ export default function Home({ events, voices }: Loaded<typeof load>) {
       <Hero
         primary={{ href: '/event', label: 'Termine ansehen' }}
         secondary={{ href: '#abend', label: 'So läuft ein Abend' }}
-        breathLink="#atmen"
         title={
           <>
             Einer redet.
             <br />
-            Die anderen
-            <br />
+            Die anderen <br class="lg:hidden" />
             hören zu.
           </>
         }
@@ -95,24 +93,12 @@ export default function Home({ events, voices }: Loaded<typeof load>) {
       </Facts>
 
       <NotRequired anchor="musst-du-nicht" title="Das musst du nicht">
-        <NotRequiredItem title="Etwas erzählen" indent={0}>
-          Du kannst den ganzen Abend zuhören. Wenn du dran bist, kannst du einfach weitergeben.
-        </NotRequiredItem>
-        <NotRequiredItem title="Vorerfahrung haben" indent={14}>
-          Ich erkläre den Ablauf vor Ort. Du kannst ohne Vorbereitung kommen.
-        </NotRequiredItem>
-        <NotRequiredItem title="Bei Übungen mitmachen" indent={5}>
-          Bei den Atem- und Körperübungen entscheidest du jedes Mal, ob du mitmachst.
-        </NotRequiredItem>
-        <NotRequiredItem title="An etwas glauben" indent={22}>
-          Du entscheidest selbst, was Mannsein für dich bedeutet.
-        </NotRequiredItem>
-        <NotRequiredItem title="Mitglied werden" indent={9}>
-          Deine Anmeldung gilt für den Abend, den du ausgesucht hast.
-        </NotRequiredItem>
-        <NotRequiredItem title="Jemanden kennen" indent={17}>
-          Viele kommen beim ersten Mal allein. Du lernst mich und die anderen vor Ort kennen.
-        </NotRequiredItem>
+        <NotRequiredItem title="Etwas erzählen">Du kannst den ganzen Abend zuhören. Wenn du dran bist, kannst du einfach weitergeben.</NotRequiredItem>
+        <NotRequiredItem title="Vorerfahrung haben">Ich erkläre den Ablauf vor Ort. Du kannst ohne Vorbereitung kommen.</NotRequiredItem>
+        <NotRequiredItem title="Bei Übungen mitmachen">Bei den Atem- und Körperübungen entscheidest du jedes Mal, ob du mitmachst.</NotRequiredItem>
+        <NotRequiredItem title="An etwas glauben">Du entscheidest selbst, was Mannsein für dich bedeutet.</NotRequiredItem>
+        <NotRequiredItem title="Mitglied werden">Deine Anmeldung gilt für den Abend, den du ausgesucht hast.</NotRequiredItem>
+        <NotRequiredItem title="Jemanden kennen">Viele kommen beim ersten Mal allein. Du lernst mich und die anderen vor Ort kennen.</NotRequiredItem>
       </NotRequired>
 
       <JourneySteps
@@ -121,16 +107,16 @@ export default function Home({ events, voices }: Loaded<typeof load>) {
         subtitle="Worüber wir an einem Abend sprechen, ergibt sich aus dem, was die Männer in der ersten Runde erzählen."
         steps={
           <>
-            <JourneyStep number={1} title="Ankommen">
+            <JourneyStep number={1} drawing="arriving" title="Ankommen">
               Wir setzen uns in den Kreis. Ich gehe mit euch die Absprachen durch. Oft nehmen wir uns einen Moment, um ruhig zu atmen.
             </JourneyStep>
-            <JourneyStep number={2} title="Erste Runde">
+            <JourneyStep number={2} drawing="round" title="Erste Runde">
               Jeder kommt einmal dran. Du kannst erzählen, wie es dir gerade geht, oder die Runde weitergeben.
             </JourneyStep>
-            <JourneyStep number={3} title="Zeit für ein Thema">
+            <JourneyStep number={3} drawing="topic" title="Zeit für ein Thema">
               Wenn einer länger bei etwas bleiben möchte, nehmen wir uns Zeit dafür. Rat geben wir erst, wenn jemand darum bittet.
             </JourneyStep>
-            <JourneyStep number={4} title="Abschlussrunde">
+            <JourneyStep number={4} drawing="closing" title="Abschlussrunde">
               In der letzten Runde kannst du sagen, was du aus dem Gespräch mitnimmst.
             </JourneyStep>
           </>

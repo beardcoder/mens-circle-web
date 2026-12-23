@@ -5,7 +5,7 @@ import { eventDay, formatDateLong, formatDayMonthYear, formatTimeRange, zonedTim
 const DESCRIPTION_LIMIT = 200
 const TITLE_LIMIT = 60
 
-export const OG_DEFAULT_IMAGE = '/images/og-default.png?v=14'
+export const OG_DEFAULT_IMAGE = '/images/og-default.png?v=15'
 
 const oneLine = (value: string): string => value.replace(/[ \t\r\n]+/g, ' ').trim()
 

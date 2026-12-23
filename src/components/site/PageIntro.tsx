@@ -1,6 +1,7 @@
 import type { Child, PropsWithChildren } from 'hono/jsx'
 
 import Container from '@components/shared/Container'
+import Rings from '@components/site/brand/Rings'
 
 interface Props extends PropsWithChildren {
   eyebrow?: string
@@ -15,8 +16,9 @@ export default function PageIntro({ eyebrow, title, lead, children }: Props) {
     <section
       data-opening
       aria-labelledby="page-title"
-      class="border-b-2 border-line-bold pt-[calc(var(--spacing-header)+3rem)] pb-12 md:pt-[calc(var(--spacing-header)+5rem)] md:pb-20"
+      class="on-scene relative isolate overflow-clip border-b-4 border-line-bold pt-[calc(var(--spacing-header)+3rem)] pb-12 md:pt-[calc(var(--spacing-header)+5rem)] md:pb-20"
     >
+      <Rings class="absolute -right-[50vw] bottom-0 -z-10 w-[130vw] translate-y-1/2 md:-right-[22vw] md:w-[86vw]" />
       <Container class="grid justify-items-start">
         {eyebrow && (
           <p data-enter class="mb-3 font-sans text-base font-semibold text-fg-muted">

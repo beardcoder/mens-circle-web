@@ -95,7 +95,7 @@ export default function About() {
               Runde. Zuhören reicht.
             </p>
           </Prose>
-          <figure class="lg:col-span-5">
+          <figure class="max-lg:order-first lg:col-span-5">
             <img
               src={photo(800)}
               srcset={`${photo(480)} 480w, ${photo(800)} 800w, ${photo(1024)} 1024w`}

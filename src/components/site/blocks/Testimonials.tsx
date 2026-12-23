@@ -21,13 +21,13 @@ export default function Testimonials({ items, anchor, title, errorText, linkUrl,
   const single = items?.length === 1
 
   return (
-    <Section id={anchor} cut="down" labelledby={`${anchor}-title`}>
+    <Section id={anchor} ground="moss" cut="down" labelledby={`${anchor}-title`}>
       <h2 id={`${anchor}-title`} data-reveal class={cx('text-section', !items?.length && 'sr-only')}>
         {title}
       </h2>
       {items === null && <p class="text-fg-muted">{errorText}</p>}
       {items?.length ? (
-        <ul role="list" class={cx('mt-14 grid gap-x-12 gap-y-12', !single && 'lg:grid-cols-3')}>
+        <ul role="list" class={cx('mt-10 grid gap-x-grid gap-y-12 md:mt-14', !single && 'lg:grid-cols-3')}>
           {items.map((item) => (
             <li>
               <figure
@@ -36,10 +36,12 @@ export default function Testimonials({ items, anchor, title, errorText, linkUrl,
                 <blockquote class={cx('whitespace-pre-line wrap-anywhere', single ? 'font-display text-quote font-extrabold lg:col-span-9' : 'text-lg')}>
                   „{item.quote}“
                 </blockquote>
-                <figcaption class={cx('text-base', single ? 'lg:col-span-3' : 'mt-5')}>
-                  <strong>{item.author}</strong>
-                  {item.role && <span class="text-fg-muted">, {item.role}</span>}
-                </figcaption>
+                {(item.author || item.role) && (
+                  <figcaption class={cx('text-base', single ? 'lg:col-span-3' : 'mt-5')}>
+                    <strong class="font-display text-xl font-extrabold">{item.author}</strong>
+                    {item.role && <span class="text-fg-muted">, {item.role}</span>}
+                  </figcaption>
+                )}
               </figure>
             </li>
           ))}

@@ -63,15 +63,11 @@ export default function EventIntro({ event }: Props) {
         data-opening
         aria-labelledby="event-title"
         class={cx(
-          '@container relative isolate overflow-clip pt-[calc(var(--spacing-header)+1.25rem)] pb-band lg:pt-[calc(var(--spacing-header)+2.75rem)]',
-          seats && 'lg:pb-[19vw]',
+          'on-scene @container relative isolate overflow-clip pt-[calc(var(--spacing-header)+1.25rem)] lg:pt-[calc(var(--spacing-header)+2.75rem)]',
+          seats ? 'pb-land' : 'pb-band',
         )}
       >
-        {seats && (
-          <div class="absolute inset-x-0 bottom-0 -z-10 max-lg:hidden">
-            <FireCircle seats={seats} sky={600} moon={{ x: 790, y: 120 }} class="aspect-[1440/1120]" />
-          </div>
-        )}
+        {seats && <FireCircle seats={seats} class="absolute inset-x-0 bottom-0 -z-10" />}
         <Container>
           <div class="grid items-start gap-x-grid gap-y-8 pt-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-y-12 lg:pt-5">
             <div class="min-w-0 lg:col-span-7">
@@ -151,12 +147,6 @@ export default function EventIntro({ event }: Props) {
           </div>
         </Container>
       </section>
-
-      {seats && (
-        <div class="surface-alt lg:hidden">
-          <FireCircle seats={seats} class="h-[50vh] max-h-136 min-h-64" />
-        </div>
-      )}
 
       <EventDock title={title} day={eventDay(event.event_date)} dateLabel={dateLabel} hours={hours} />
     </>

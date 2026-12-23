@@ -48,16 +48,18 @@
   --text-quote--line-height: 1.02;
   --text-sub: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
   --text-sub--line-height: 1;
-  --text-section: clamp(2.6rem, 1.4rem + 4.8vw, 5.5rem);
+  --text-section: clamp(2.75rem, 1.5rem + 4.8vw, 5.75rem);
   --text-section--line-height: 0.92;
   --text-page: clamp(2.6rem, 1.3rem + 5.6vw, 5.25rem);
   --text-page--line-height: 1;
-  --text-hero: clamp(3.4rem, 0.8rem + 10.4vw, 11rem);
-  --text-hero--line-height: 1.04;
-  --text-index: clamp(5rem, 2rem + 11vw, 15rem);
-  --text-index--line-height: 0.8;
-  --text-poster: clamp(2.75rem, 0.5rem + 10.5vw, 12.5rem);
+  --text-hero: min(21cqw, 9.5rem);
+  --text-hero--line-height: 0.98;
+  --text-hero-wide: 11.4cqw;
+  --text-hero-wide--line-height: 1;
+  --text-poster: 14cqw;
   --text-poster--line-height: 0.9;
+  --text-date: 14cqw;
+  --text-date--line-height: 0.92;
 
   --spacing-section: var(--space-section);
   --spacing-band: var(--space-band);
@@ -66,6 +68,7 @@
   --spacing-gutter: var(--space-gutter);
   --spacing-card: var(--space-card);
   --spacing-panel: var(--space-panel);
+  --spacing-land: var(--space-land);
   --spacing-header: 4.5rem;
   --spacing-clearance: 6rem;
 
@@ -116,6 +119,58 @@
   background-color: var(--color-surface);
 }
 
+@utility surface-moss {
+  --color-surface: var(--p-moss);
+  --color-fg: var(--p-paper);
+  --color-fg-soft: color-mix(in srgb, var(--p-paper) 92%, var(--p-moss));
+  --color-fg-muted: color-mix(in srgb, var(--p-paper) 78%, var(--p-moss));
+  --color-link: var(--p-glow);
+  --color-accent: var(--p-glow);
+  --color-on-accent: var(--p-char);
+  --color-line: color-mix(in srgb, var(--p-paper) 20%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--p-paper) 36%, transparent);
+  --color-line-bold: var(--p-paper);
+  --color-moss: color-mix(in srgb, var(--p-moss) 60%, var(--p-paper));
+  --color-danger: var(--p-glow);
+  color-scheme: dark;
+  color: var(--color-fg);
+  background-color: var(--color-surface);
+}
+
+@utility on-scene {
+  --color-link: light-dark(color-mix(in srgb, var(--p-accent) 30%, var(--p-ink)), color-mix(in srgb, var(--p-accent) 36%, var(--p-paper)));
+  --color-fg-muted: light-dark(color-mix(in srgb, var(--p-ink) 88%, var(--p-paper)), color-mix(in srgb, var(--p-paper) 82%, var(--p-ink)));
+}
+
+@utility scene {
+  --scene-ring-1: light-dark(color-mix(in srgb, var(--p-accent) 48%, var(--p-glow)), color-mix(in srgb, var(--p-moss) 97%, var(--p-paper)));
+  --scene-ring-2: light-dark(color-mix(in srgb, var(--p-accent) 22%, var(--p-glow)), color-mix(in srgb, var(--p-moss) 76%, var(--p-char)));
+  --scene-ring-3: light-dark(color-mix(in srgb, var(--p-glow) 88%, var(--p-paper)), color-mix(in srgb, var(--p-moss) 54%, var(--p-char)));
+  --scene-ring-4: light-dark(color-mix(in srgb, var(--p-glow) 40%, var(--p-paper)), color-mix(in srgb, var(--p-moss) 34%, var(--p-char)));
+  --scene-disc: light-dark(color-mix(in srgb, var(--p-glow) 30%, white), color-mix(in srgb, var(--p-moss) 88%, var(--p-paper)));
+  --scene-disc-lit: color-mix(in srgb, var(--p-glow) 30%, white);
+  --scene-star: light-dark(transparent, color-mix(in srgb, var(--p-paper) 60%, var(--p-moss)));
+  --scene-hill-far: light-dark(color-mix(in srgb, var(--p-moss) 32%, var(--p-glow)), color-mix(in srgb, var(--p-moss) 42%, var(--p-char)));
+  --scene-hill-near: light-dark(color-mix(in srgb, var(--p-moss) 62%, var(--p-glow)), color-mix(in srgb, var(--p-moss) 28%, var(--p-char)));
+  --scene-tree: light-dark(color-mix(in srgb, var(--p-moss) 70%, var(--p-ink)), color-mix(in srgb, var(--p-moss) 10%, var(--p-char)));
+  --scene-field: light-dark(var(--p-moss), color-mix(in srgb, var(--p-moss) 50%, var(--p-char)));
+  --scene-light-1: light-dark(color-mix(in srgb, var(--p-glow) 8%, var(--p-moss)), color-mix(in srgb, var(--p-moss) 80%, var(--p-ink)));
+  --scene-light-2: light-dark(color-mix(in srgb, var(--p-glow) 20%, var(--p-moss)), color-mix(in srgb, var(--p-glow) 10%, var(--p-moss)));
+  --scene-light-3: light-dark(color-mix(in srgb, var(--p-glow) 38%, var(--p-moss)), color-mix(in srgb, var(--p-glow) 26%, var(--p-moss)));
+  --scene-soil: var(--p-ink);
+  --scene-shadow: color-mix(in srgb, var(--p-char) 28%, transparent);
+  --scene-man: light-dark(var(--p-ink), var(--p-char));
+  --scene-man-far: light-dark(color-mix(in srgb, var(--p-ink) 82%, var(--p-moss)), color-mix(in srgb, var(--p-ink) 60%, var(--p-char)));
+  --scene-arm: light-dark(color-mix(in srgb, var(--p-paper) 11%, var(--p-ink)), color-mix(in srgb, var(--p-paper) 9%, var(--p-ink)));
+  --scene-stone-1: color-mix(in srgb, var(--p-paper) 38%, var(--p-ink));
+  --scene-stone-2: color-mix(in srgb, var(--p-paper) 26%, var(--p-ink));
+  --scene-log: var(--p-ink);
+  --scene-smoke: light-dark(color-mix(in srgb, var(--p-ink) 40%, var(--p-glow)), color-mix(in srgb, var(--p-paper) 40%, var(--p-moss)));
+  --scene-flame-outer: color-mix(in srgb, var(--p-accent) 80%, var(--p-char));
+  --scene-flame-warm: color-mix(in srgb, var(--p-accent) 45%, var(--p-glow));
+  --scene-flame-core: color-mix(in srgb, var(--p-glow) 30%, white);
+}
+
 @utility cut {
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.7rem), calc(100% - 0.7rem) 100%, 0 100%);
 }
@@ -145,6 +200,7 @@
     --p-char: #0b0d0c;
     --p-moss: #3b4a3a;
     --p-accent: #e2491b;
+    --p-glow: #f4c9a8;
 
     --cut: clamp(1.25rem, 4vw, 4.5rem);
     --edge: max(var(--space-gutter), calc((100vw - 80rem) / 2));
@@ -156,6 +212,7 @@
     --space-grid: 2rem;
     --space-card: 1.5rem;
     --space-panel: 1.5rem;
+    --space-land: 72vw;
 
     @media (width >= 48rem) {
       --space-gutter: 2.5rem;
@@ -165,12 +222,14 @@
       --space-grid: 3rem;
       --space-card: 2rem;
       --space-panel: 2rem;
+      --space-land: 46vw;
     }
 
     @media (width >= 64rem) {
       --space-gutter: 4rem;
       --space-section: 8rem;
       --space-band: 5rem;
+      --space-land: calc(26vw + max(0px, (100vw - 100rem) * 0.2));
       --space-group: 4rem;
     }
 

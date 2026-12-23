@@ -15,7 +15,7 @@ export default function Moderator({ anchor, title, children }: Props) {
   const photo960 = assetUrl('images/markus-kreis-960.avif')
 
   return (
-    <Section id={anchor} ground="alt" cut="up" labelledby={`${anchor}-title`} innerClass="grid items-center gap-12 lg:grid-cols-12">
+    <Section id={anchor} ground="alt" cut="up" labelledby={`${anchor}-title`} innerClass="grid items-center gap-x-grid gap-y-10 lg:grid-cols-12">
       <div class="cut-lg lg:col-span-7 lg:-ml-(--edge)">
         <img
           src={photo960}
@@ -30,7 +30,7 @@ export default function Moderator({ anchor, title, children }: Props) {
         />
       </div>
       <div class="lg:col-span-5 lg:col-start-8">
-        <h2 id={`${anchor}-title`} data-reveal class="text-section">
+        <h2 id={`${anchor}-title`} data-reveal class="text-page">
           {title}
         </h2>
         <div class="mt-6 grid max-w-[52ch] gap-4">{children}</div>

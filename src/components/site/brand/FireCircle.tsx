@@ -1,16 +1,34 @@
 import { cx } from '@lib/ui'
-import { atSeat, circleOf, figure, figureLit, flames, freeSeat, ground, horizon, logs, moonPath, skyStars, stars, stones, tones } from '@lib/fire-scene'
+import {
+  circleOf,
+  disc,
+  field,
+  flames,
+  freeSeat,
+  hills,
+  LAND,
+  light,
+  logs,
+  moonPath,
+  rings,
+  type Seat,
+  SKY,
+  smoke,
+  soil,
+  stars,
+  stones,
+  trees,
+  WIDTH,
+} from '@lib/fire-scene'
 
 interface Props {
   people?: boolean
   seats?: { total: number; taken: number }
-  sky?: number
-  moon?: { x: number; y: number }
   still?: boolean
   class?: string
 }
 
-const sparkList = [
+const sparks = [
   [47, 0, 7, 2],
   [49, 1.4, 9, -3],
   [50, 3.1, 6, 4],
@@ -25,91 +43,89 @@ const sparkList = [
   [52, 8.4, 6, -3],
 ]
 
-export default function FireCircle({ people = true, seats: places, sky = 0, moon = { x: 1180, y: 96 }, still = false, class: className }: Props) {
-  const circle = places ? circleOf(places.total + 1, places.taken) : circleOf()
-  const seatsBehind = circle.seated.filter((s) => !s.front)
-  const seatsInFront = circle.seated.filter((s) => s.front)
-  const allStars = sky > 0 ? [...stars, ...skyStars(sky)] : stars
-  const moonY = moon.y - sky
-  const lit = moonPath(new Date(), moon.x, moonY, 22)
-  const sparkBottom = (22 * 520) / (520 + sky)
-  const smokeRise = 150 + sky * 0.6
+const ringFills = ['fill-(--scene-ring-4)', 'fill-(--scene-ring-3)', 'fill-(--scene-ring-2)', 'fill-(--scene-ring-1)']
+const lightFills = ['fill-(--scene-light-1)', 'fill-(--scene-light-2)', 'fill-(--scene-light-3)']
+const hillFills = ['fill-(--scene-hill-far)', 'fill-(--scene-hill-near)']
+
+const HEIGHT = SKY + LAND
+const frame = { viewBox: `0 ${-SKY} ${WIDTH} ${HEIGHT}`, preserveAspectRatio: 'xMidYMax slice' }
+
+function Man({ seat }: { seat: Seat }) {
+  return (
+    <g>
+      {seat.body.map((points) => (
+        <polygon class={seat.near ? 'fill-(--scene-man)' : 'fill-(--scene-man-far)'} points={points} />
+      ))}
+      {seat.arm && <polygon class="fill-(--scene-arm)" points={seat.arm} />}
+      {seat.lit.map((points) => (
+        <polygon class="fill-accent" points={points} />
+      ))}
+    </g>
+  )
+}
+
+export default function FireCircle({ people = true, seats, still = false, class: className }: Props) {
+  const circle = seats ? circleOf(seats.total + 1, seats.taken) : circleOf()
 
   return (
-    <div aria-hidden="true" class={cx('pointer-events-none relative w-full overflow-hidden', 'min-h-[20vw]', className)}>
-      <svg class="block size-full" viewBox={`0 ${-sky} 1440 ${520 + sky}`} preserveAspectRatio="xMidYMax slice">
-        {allStars.map((points) => (
-          <polygon class="fill-fg-muted" opacity="0.55" points={points} />
+    <div
+      aria-hidden="true"
+      class={cx('scene pointer-events-none aspect-[690/1020] w-full overflow-hidden md:aspect-[1000/1020] lg:aspect-[1440/1020]', className)}
+    >
+      <svg {...frame} data-rings={!still || undefined} class="absolute inset-0 size-full">
+        {rings.map((r, i) => (
+          <circle class={ringFills[i]} cx={disc.x} cy={disc.y} r={r} />
         ))}
-        <g>
-          <circle cx={moon.x} cy={moonY} r="22" fill="none" class="stroke-fg-muted" stroke-width="1.5" opacity="0.35" />
-          <path class="fill-fg-muted" opacity="0.8" d={lit} />
-        </g>
-        {horizon.map((layer) => (
-          <g data-ridge style={`--depth:${layer.depth}`}>
-            <polygon fill={layer.fill} points={layer.points} />
-          </g>
+      </svg>
+      <svg {...frame} class="relative block size-full">
+        {stars.map((points) => (
+          <polygon class="fill-(--scene-star)" points={points} />
         ))}
-        {ground.map((layer) => (
-          <polygon fill={layer.fill} points={layer.points} />
+        <circle class="fill-(--scene-disc)" cx={disc.x} cy={disc.y} r={disc.r} />
+        <path class="fill-(--scene-disc-lit)" d={moonPath(new Date())} />
+        {hills.map((points, i) => (
+          <polygon class={hillFills[i]} points={points} />
         ))}
-        {people && circle.seated.map((s) => <polygon fill={tones.shadow} opacity="0.7" points={s.shadow} />)}
-        {people &&
-          seatsBehind.map((s) => (
-            <g>
-              {figure.map((part) => (
-                <polygon class="fill-fg-muted" points={atSeat(part, s)} />
-              ))}
-              {figureLit.map((facet) => (
-                <polygon class="fill-accent" opacity="0.85" points={atSeat(facet, s)} />
-              ))}
-            </g>
-          ))}
-        {!still && (
-          <>
-            <polygon data-smoke style={`--wait:0s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="716,300 728,288 734,304 722,314" />
-            <polygon data-smoke style={`--wait:-3s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="704,292 714,278 722,296 710,304" />
-            <polygon data-smoke style={`--wait:-6s;--rise:-${smokeRise}px`} class="fill-fg-muted" points="728,296 740,284 744,300 734,310" />
-          </>
-        )}
-        {stones.map((stone) => (
-          <polygon fill={stone.fill} points={stone.points} />
+        {trees.map((points) => (
+          <polygon class="fill-(--scene-tree)" points={points} />
+        ))}
+        <polygon class="fill-(--scene-field)" points={field} />
+        {light.map((points, i) => (
+          <polygon class={lightFills[i]} points={points} />
+        ))}
+        <polygon class="fill-(--scene-soil)" points={soil} />
+        {people && circle.seated.map((seat) => <polygon class="fill-(--scene-shadow)" points={seat.shadow} />)}
+        {people && circle.seated.map((seat) => !seat.near && <Man seat={seat} />)}
+        {!still && smoke.map((points, i) => <polygon data-smoke style={`--wait:${i * -3}s`} class="fill-(--scene-smoke)" points={points} />)}
+        {stones.map((points, i) => (
+          <polygon class={i % 2 ? 'fill-(--scene-stone-1)' : 'fill-(--scene-stone-2)'} points={points} />
         ))}
         {logs.map((points) => (
-          <polygon fill="#1a1d1c" points={points} />
+          <polygon class="fill-(--scene-log)" points={points} />
         ))}
-        <g transform={`translate(722 414) scale(${circle.flameScale}) translate(-722 -414)`}>
+        <g transform={`translate(720 412) scale(${circle.flameScale}) translate(-720 -412)`}>
           <g data-flame="outer">
-            <polygon fill={tones.flameOuter} points={flames.outer} />
+            <polygon class="fill-(--scene-flame-outer)" points={flames.outer} />
           </g>
           <g data-flame="inner">
             <polygon class="fill-accent" points={flames.inner} />
           </g>
+          <g data-flame="inner">
+            <polygon class="fill-(--scene-flame-warm)" points={flames.warm} />
+          </g>
           <g data-flame="core">
-            <polygon fill={tones.flameCore} points={flames.core} />
+            <polygon class="fill-(--scene-flame-core)" points={flames.core} />
           </g>
         </g>
-        {people && (
-          <>
-            {circle.empty.map((points) => (
-              <polygon fill="none" class="stroke-accent" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.6" points={points} />
-            ))}
-            <polygon fill="none" class="stroke-accent" stroke-width="2.5" points={freeSeat} />
-            {seatsInFront.map((s) => (
-              <g>
-                {figure.map((part) => (
-                  <polygon fill="#1a1d1c" points={atSeat(part, s)} />
-                ))}
-                {figureLit.map((facet) => (
-                  <polygon class="fill-accent" points={atSeat(facet, s)} />
-                ))}
-              </g>
-            ))}
-          </>
-        )}
+        {people &&
+          circle.empty.map((points) => (
+            <polygon fill="none" class="stroke-(color:--scene-flame-warm)" stroke-width="2" stroke-dasharray="7 6" points={points} />
+          ))}
+        {people && <polygon class="fill-(--scene-light-3) stroke-accent" stroke-width="3" points={freeSeat} />}
+        {people && circle.seated.map((seat) => seat.near && <Man seat={seat} />)}
       </svg>
-      {sparkList.slice(0, still ? 0 : circle.embers).map(([left, wait, dur, drift]) => (
-        <span data-spark style={`bottom:${sparkBottom}%;left:${left}%;--wait:${wait}s;--dur:${dur}s;--drift:${drift}rem`} />
+      {sparks.slice(0, still ? 0 : circle.embers).map(([left, wait, dur, drift]) => (
+        <span data-spark style={`left:${left}%;--wait:${wait}s;--dur:${dur}s;--drift:${drift}rem`} />
       ))}
     </div>
   )

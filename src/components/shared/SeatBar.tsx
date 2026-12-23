@@ -27,6 +27,11 @@ export const seatSlots = (seats: Seats): boolean[] | null => {
   return Array.from({ length: total }, (_, i) => i < taken)
 }
 
+const man = [
+  '8,106 3,98 14,89 27,86 31,79 26,68 23,56 28,46 39,40 50,37 62,37 73,40 84,46 89,56 86,68 81,79 85,86 98,89 109,98 104,106',
+  '47,26 45,15 50,5 56,3 62,5 67,15 65,26 60,36 52,36',
+]
+
 interface Props {
   seats: Seats
   text: string
@@ -41,12 +46,17 @@ export default function SeatBar({ seats, text, taking = false, class: className 
   return (
     <div class={cx('grid gap-3', className)}>
       {slots && (
-        <span aria-hidden="true" class="flex gap-1.5">
+        <span aria-hidden="true" class="flex gap-1 md:gap-1.5">
           {slots.map((taken, i) => (
-            <span
+            <svg
+              viewBox="0 0 112 109"
               data-seat={taken ? 'taken' : after?.[i] ? 'taking' : 'free'}
-              class="h-7 min-w-2 flex-1 border-2 border-accent data-[seat=taken]:border-fg data-[seat=taken]:bg-fg data-[seat=taking]:border-fg data-[seat=taking]:bg-fg"
-            />
+              class="min-w-0 max-w-14 flex-1 overflow-visible fill-none stroke-accent stroke-2 data-[seat=taken]:fill-fg data-[seat=taken]:stroke-fg data-[seat=taking]:fill-fg data-[seat=taking]:stroke-fg"
+            >
+              {man.map((points) => (
+                <polygon points={points} vector-effect="non-scaling-stroke" />
+              ))}
+            </svg>
           ))}
         </span>
       )}

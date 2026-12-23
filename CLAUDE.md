@@ -249,33 +249,42 @@ are plain files: replace by hand and bump `?v=`.
 
 ## Design
 
-- Idea: fire and rock. Men in a circle by a fire on a wide evening plain, the front
-  place free for the visitor. Stone and basalt grounds, moss, one ember accent; tall,
-  heavy, condensed titles on wide bands; thick rules instead of boxes; straight edges,
-  cut corners, diagonal section edges; breath as motif (four seconds in, six out).
+- Idea: one evening by the fire. Men sit in a circle on a wide plain, one speaks, the
+  front place is free for the visitor. Behind them flat rings spread over the sky: by day
+  round a low sun, by night round the moon (its real phase). The home page opens in the
+  evening and closes at night. Printed-poster look: flat cut shapes, tall, heavy,
+  condensed titles, thick rules instead of boxes, cut corners, diagonal section edges;
+  breath as motif (four seconds in, six out: the rings, the pacer).
 - Voice: lower the threshold first, then the offer. "du", plain short German, the host
   in the first person. Words: Kreis, Abend, zuhören, reden, atmen, Grundregeln, Platz.
   Never: Reise, Transformation, Energie, Heilung, Raum halten, Safe Space, Community,
   therapy talk, promises, dashes for effect, slogan contrasts, triads. Testimonials
   verbatim. Each point once per page.
-- Colours are roles mixed in `theme.css` from five primitives (`--p-paper #efece6`,
-  `--p-ink #1a1d1c`, `--p-char #0b0d0c`, `--p-moss #3b4a3a`, `--p-accent #e2491b`),
-  mirrored in `lib/brand/palette.ts`, never in markup. The ember is large or drawn
-  (≥ 3:1), never small text. Text pairs ≥ 4.5:1 in both modes (`tests/contrast.test.ts`).
-  Day/night follow the system (`light-dark()`), `ModeToggle` pins it. Flat grounds: no
-  gradient, glow, texture or shadow.
+- Colours are roles mixed in `theme.css` from six primitives (`--p-paper #efece6`,
+  `--p-ink #1a1d1c`, `--p-char #0b0d0c`, `--p-moss #3b4a3a`, `--p-accent #e2491b`,
+  `--p-glow #f4c9a8`), mirrored in `lib/brand/palette.ts`, never in markup. The ember is
+  large or drawn (≥ 3:1), never small text; on moss `--color-accent` is the glow. Text
+  pairs ≥ 4.5:1 in both modes, on every ring of the sky too (`tests/contrast.test.ts`).
+  The scene's colours are `--scene-*`, declared by the `scene` utility on the drawing
+  itself so a dark section around it gives the night; a section with text over the sky
+  takes `on-scene` (stronger links and muted text). Text never lies over the disc: the
+  space below it is `pb-land`. Day/night follow the system (`light-dark()`), `ModeToggle`
+  pins it. Flat grounds: light comes in steps, no gradient, blur, texture or shadow.
 - Layout: content 1280px (`Container`), twelve columns from `lg`, stacked below.
   Breakpoints `sm` 36rem, `md` 48rem, `lg` 64rem, `nav` 68.75rem, `xl` 80rem; splits
   that would squeeze text on a tablet start at `lg`. Spacing only from the tokens
-  (`section`, `band`, `group`, `grid`, `gutter`). `Section ground` alternates
-  `default` / `alt` / `dark`; `cut="up" | "down"` gives the diagonal edge.
+  (`section`, `band`, `group`, `grid`, `gutter`, `land`). Everything starts and ends on
+  the container's edges. `Section ground` alternates `default` / `alt` / `dark` / `moss`
+  (one moss section a page); `cut="up" | "down"` gives the diagonal edge.
 - Type: Big Shoulders Display (titles) and Public Sans, local, preloaded,
   `font-display: optional`, metric-matched fallbacks (`src/styles/fonts.css`). Upper case only in the home statement. Dates: weekday on one
   line, the date whole on the next; bind words that must not part with `⁠`.
 - Shapes: no radius anywhere, no shadow, no cards or boxes: rows between thick rules.
-  Buttons `cut`, photos `cut-lg`. Fields square, 2px `line-bold`, 3px `danger` when refused.
-- Motifs, each one component: `FireCircle`, `BreathPacer`, `SeatBar`, `Lockup`, the
-  strike (`data-strike`). Never: mandalas, lotus, chakras, pastel, mountains, stock photos.
+  No coloured stripe beside a text. Buttons `cut`, photos `cut-lg`. Fields square, 2px `line-bold`, 3px `danger` when refused.
+- Motifs, each one component: `FireCircle` (the scene, geometry in `lib/fire-scene.ts`;
+  with `seats` every taken place has a man), `Rings` (the sky behind a page title),
+  `NightScene` (the closing section), `StepDiagram` (the circle from above, one per step),
+  `BreathPacer`, `SeatBar` (a man per place), `Lockup`, the strike (`data-strike`). Never: mandalas, lotus, chakras, pastel, mountains, stock photos.
 - Use the shared components (`EventSummary`, `SeatBar`, `PageIntro`, `Fact`, `Button`,
   `Icon`, `Form` + `Field` + `Submit` + `FormStatus`, `PrivacyConsent`, `Prose`); do not
   restyle a copy.

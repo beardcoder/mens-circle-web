@@ -66,7 +66,7 @@ export const declarations = (body: string): Declaration[] => {
 
 const HEX = /#[0-9a-f]{6}\b/i
 
-const splitModes = (value: string): { light: string; dark: string } => {
+export const splitModes = (value: string): { light: string; dark: string } => {
   const inner = /^light-dark\((.*)\)$/.exec(value)?.[1]
 
   if (!inner) return { light: value, dark: value }
@@ -84,7 +84,7 @@ const splitModes = (value: string): { light: string; dark: string } => {
 
 const MIX = /^color-mix\(in srgb, var\(--p-([\w-]+)\) ([\d.]+)%, var\(--p-([\w-]+)\)\)$/
 
-const resolve = (value: string, primitives: ThemeTokens['primitives']): string | null => {
+export const resolve = (value: string, primitives: ThemeTokens['primitives']): string | null => {
   const ref = /^var\(--p-([\w-]+)\)$/.exec(value.trim())
 
   if (ref) return primitives[ref[1]] ?? null

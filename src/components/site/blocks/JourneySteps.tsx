@@ -1,5 +1,6 @@
 import type { Child, PropsWithChildren } from 'hono/jsx'
 
+import StepDiagram, { type Step } from '@components/site/brand/StepDiagram'
 import Section from '@components/site/ui/Section'
 
 interface Props {
@@ -15,13 +16,13 @@ export default function JourneySteps({ anchor, title, subtitle, steps }: Props) 
       <div itemscope itemtype="https://schema.org/ItemList">
         <meta itemprop="name" content={title} />
         <meta itemprop="description" content={subtitle} />
-        <div class="grid gap-6 md:grid-cols-12">
-          <h2 id={`${anchor}-title`} data-reveal class="text-section md:col-span-6">
+        <div class="grid items-end gap-x-grid gap-y-5 lg:grid-cols-12">
+          <h2 id={`${anchor}-title`} data-reveal class="text-section lg:col-span-7">
             {title}
           </h2>
-          <p class="text-lg md:col-span-5 md:col-start-8">{subtitle}</p>
+          <p class="max-w-[46ch] text-lg lg:col-span-5">{subtitle}</p>
         </div>
-        <ol role="list" class="mt-24 grid gap-x-10 gap-y-20 sm:grid-cols-2 lg:mt-48 lg:-mr-(--edge) lg:grid-cols-4">
+        <ol role="list" class="mt-12 grid gap-x-grid gap-y-12 sm:grid-cols-2 md:mt-16 lg:grid-cols-4">
           {steps}
         </ol>
       </div>
@@ -29,14 +30,17 @@ export default function JourneySteps({ anchor, title, subtitle, steps }: Props) 
   )
 }
 
-export function JourneyStep({ title, number, children }: PropsWithChildren<{ title: string; number: number }>) {
+export function JourneyStep({ title, number, drawing, children }: PropsWithChildren<{ title: string; number: number; drawing: Step }>) {
   return (
-    <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" class="border-t-4 border-line-bold pr-6">
+    <li
+      itemprop="itemListElement"
+      itemscope
+      itemtype="https://schema.org/ListItem"
+      class="grid grid-cols-[6rem_minmax(0,1fr)] content-start gap-x-6 sm:grid-cols-1"
+    >
       <meta itemprop="position" content={String(number)} />
-      <span aria-hidden="true" data-reveal class="mt-[-0.55em] block w-max bg-surface pr-3 font-display text-index font-extrabold text-accent">
-        {number}
-      </span>
-      <h3 itemprop="name" class="mt-5 text-sub">
+      <StepDiagram step={drawing} class="w-full max-sm:row-span-2 sm:max-lg:max-w-60" />
+      <h3 itemprop="name" class="text-sub sm:mt-6">
         {title}
       </h3>
       <p itemprop="description" class="mt-3">

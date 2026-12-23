@@ -13,7 +13,7 @@ export default function Footer() {
   return (
     <footer id="footer" class="surface-dark relative overflow-clip pb-24 print:hidden">
       <Container class="relative">
-        <div class="grid gap-x-grid gap-y-10 border-t border-line pt-band pb-group sm:grid-cols-2 lg:grid-cols-12">
+        <div class="grid gap-x-grid gap-y-10 pt-band pb-group sm:grid-cols-2 lg:grid-cols-12">
           <div class="max-w-[38ch] sm:col-span-2 lg:col-span-5">
             <a href="/" class="mb-4 inline-flex min-h-11 items-center text-sub">
               <Lockup />

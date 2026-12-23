@@ -56,7 +56,7 @@ export default function EventStory({ event }: Props) {
             <p>Wir vereinbaren vorher, dass wir Persönliches für uns behalten. Wer spricht, kann ausreden. Einen Rat geben wir, wenn jemand darum bittet.</p>
           </Prose>
         )}
-        <div class="mt-10 border-l-4 border-accent pl-5">
+        <div class="mt-10 border-t-4 border-line-bold pt-5">
           <h3 class="text-sub text-fg">Wenn du zum ersten Mal kommst</h3>
           <p class="mt-3 max-w-measure text-md text-fg-soft">
             Du kannst ohne Vorbereitung kommen. Ich erkläre den Ablauf zu Beginn. Wenn wir eine Atem- oder Körperübung machen, entscheidest du, ob du mitmachst.

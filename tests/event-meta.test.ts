@@ -102,7 +102,7 @@ test('the Event node joins the site graph instead of starting a second one', () 
   expect(schema.endDate).toBe('2026-09-18T21:30:00+02:00')
   expect(schema.maximumAttendeeCapacity).toBe(12)
   expect(schema.remainingAttendeeCapacity).toBe(4)
-  expect(schema.image).toEqual(['https://mens-circle.de/images/og-default.png?v=14'])
+  expect(schema.image).toEqual(['https://mens-circle.de/images/og-default.png?v=15'])
   expect(schema.offers).toMatchObject({ availability: 'https://schema.org/InStock', validThrough: schema.startDate })
 })
 

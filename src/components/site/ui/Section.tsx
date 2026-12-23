@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'hono/jsx'
 import { cx } from '@lib/ui'
 import Container from '@components/shared/Container'
 
-type Ground = 'default' | 'alt' | 'dark'
+type Ground = 'default' | 'alt' | 'dark' | 'moss'
 type Space = 'default' | 'band' | 'none'
 type Cut = 'up' | 'down'
 
@@ -20,6 +20,7 @@ const GROUNDS: Record<Ground, string> = {
   default: 'bg-ground',
   alt: 'surface-alt',
   dark: 'surface-dark',
+  moss: 'surface-moss',
 }
 
 const SPACES: Record<Space, string> = {
