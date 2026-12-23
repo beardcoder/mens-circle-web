@@ -4,7 +4,6 @@
  */
 import { Hono } from 'hono'
 
-import { escapeHtml } from '@lib/html'
 import type { AppEnv } from '@lib/page'
 import { listEvents } from '@server/db/queries'
 
@@ -18,8 +17,13 @@ const lastmod = (value: string): string => {
   return Number.isNaN(time) ? '' : new Date(time).toISOString()
 }
 
-/** One `<url>`; an unescaped `&` from a hand-set slug would make the whole document unparseable. */
-const entry = (url: URL, modified = ''): string => `<url><loc>${escapeHtml(url.href)}</loc>${modified && `<lastmod>${modified}</lastmod>`}</url>`
+/** One `<url>`, escaped by JSX: an `&` from a hand-set slug would make the whole document unparseable. */
+const Entry = ({ url, modified = '' }: { url: URL; modified?: string }) => (
+  <url>
+    <loc>{url.href}</loc>
+    {modified && <lastmod>{modified}</lastmod>}
+  </url>
+)
 
 export default new Hono<AppEnv>().get('/', (c) => {
   let events
@@ -34,13 +38,19 @@ export default new Hono<AppEnv>().get('/', (c) => {
   }
 
   // A urlset with no events is still valid: an empty calendar yields the pages alone.
-  const urls = [
-    ...sitemapPaths.map((path) => entry(new URL(path, c.var.site))),
-    ...events.map((event) => entry(new URL(`/event/${event.slug}`, c.var.site), lastmod(event.updated_at))),
-  ]
+  const urlset = (
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      {sitemapPaths.map((path) => (
+        <Entry url={new URL(path, c.var.site)} />
+      ))}
+      {events.map((event) => (
+        <Entry url={new URL(`/event/${event.slug}`, c.var.site)} modified={lastmod(event.updated_at)} />
+      ))}
+    </urlset>
+  )
 
   // The page cache spares the database; crawlers may keep it an hour.
-  return c.body(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join('')}</urlset>`, 200, {
+  return c.body(`<?xml version="1.0" encoding="UTF-8"?>${String(urlset)}`, 200, {
     'Content-Type': 'application/xml; charset=utf-8',
     'Cache-Control': 'public, max-age=3600, must-revalidate',
   })

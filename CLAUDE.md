@@ -54,7 +54,7 @@ src/actions/            the writes: one file per type with its forms' Zod schema
                         answerWrite (onError), done()
 src/server/             db (client, schema, queries: the reads several routes share), cache-storage
                         (the page cache's store), cancel-link, config, flyer, mailer (listmonk) +
-                        mail/ (one file per mail, frame.ts), ratelimit (clientIp), scheduler
+                        mail/ (one JSX file per mail, frame.tsx), ratelimit (clientIp), scheduler
 src/components/         site/, admin/, shared/: JSX components, render props only; a client component
                         is `island(name, Component)` (shared/island.tsx); shared/Form.tsx: the forms
                         (Form, Submit, FormStatus, FieldError), shared/Icon.tsx: every icon
@@ -62,7 +62,7 @@ src/client/             site.ts and admin.ts: the islands of the site and of the
                         rendered by mount.tsx (hono/jsx/dom); built by Vite
 src/layouts/            SiteLayout, AdminLayout
 src/lib/                pure code for everyone (event, registration, ics, event-seo, time, format,
-                        text, html, assets, ui recipes + cx, brand palette) and the page context (page.ts)
+                        text, assets, ui recipes + cx, brand palette) and the page context (page.ts)
 scripts/compile.ts      `bun compile` of server.ts with every file it reads at run time (`--asset`)
 ```
 
@@ -219,7 +219,8 @@ which `/datenschutz` prints; change both together). No `Bun.cron`.
 **Email.** Rendered here, sent through listmonk's `/api/tx` in `external` mode
 (`server/mailer.ts`, one pass-through template, `LISTMONK_TX_TEMPLATE_ID`; without it nothing
 is sent; participants never become subscribers). One file and function per mail in
-`server/mail/` (HTML and text together), the shared frame in `mail/frame.ts`. A failed mail
+`server/mail/` (hono/jsx for the HTML, the text beside it), the shared frame in `mail/frame.tsx`
+(Outlook's conditional comments as `raw()`). A failed mail
 is logged and never fails the sign-up. Participant mails carry the signed cancel link.
 Mail colours come from `lib/brand/palette.ts` (held equal to the CSS primitives by
 `tests/brand.test.ts`); the brand name and the contact address only from `src/data/site.json`. listmonk's

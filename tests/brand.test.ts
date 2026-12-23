@@ -27,14 +27,14 @@ test('every colour in the mail templates is a brand colour', () => {
   const known = new Set<string>([...Object.values(BRAND), ...Object.values(MAIL)])
 
   const dirs = [
-    { dir: new URL('../listmonk-templates/', import.meta.url), ext: '.html' },
-    { dir: new URL('../src/server/mail/', import.meta.url), ext: '.ts' },
+    { dir: new URL('../listmonk-templates/', import.meta.url), ext: /\.html$/ },
+    { dir: new URL('../src/server/mail/', import.meta.url), ext: /\.tsx?$/ },
   ]
 
   let files = 0
 
   for (const { dir, ext } of dirs) {
-    for (const file of readdirSync(dir).filter((name) => name.endsWith(ext))) {
+    for (const file of readdirSync(dir).filter((name) => ext.test(name))) {
       const html = readFileSync(new URL(file, dir), 'utf8')
 
       files++
