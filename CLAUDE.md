@@ -25,7 +25,7 @@ bun test               # in-process tests
 bun run test:pages     # build + production HTML, headers, writes, back office (disposable database)
 bun run test:browser   # build + Chromium: console/CSP errors, axe, forms
                        # either against build/mens-circle: SERVER_BINARY=build/mens-circle
-bun run brand:logo     # after editing src/lib/brand/logo.ts
+bun run brand:logo     # after editing scripts/brand/logo.ts
 bun run db:generate    # after editing src/server/db/schema.ts
 ```
 
@@ -62,7 +62,7 @@ src/client/             site.ts and admin.ts: the islands of the site and of the
                         rendered by mount.tsx (hono/jsx/dom); built by Vite
 src/layouts/            SiteLayout, AdminLayout
 src/lib/                pure code for everyone (event, registration, ics, event-seo, time, format,
-                        text, html, assets, ui recipes + cx, brand) and the page context (page.ts)
+                        text, html, assets, ui recipes + cx, brand palette) and the page context (page.ts)
 scripts/compile.ts      `bun compile` of server.ts with every file it reads at run time (`--asset`)
 ```
 
@@ -127,7 +127,7 @@ fixed path is mounted before a pattern that would take it (`/termine/neu` before
 `/termine/:id`). A page reads what it shows (`c.req.param`, `c.req.query`, the database)
 and returns `c.render(…)`, or `c.redirect`, `c.notFound()`, a file with `c.body`; a
 failed read sets `c.status(503)` and `Cache-Control: no-store`. Hono answers HEAD from
-GET. The sitemap lists `sitemapPaths` in `src/app.tsx`.
+GET. The sitemap (`routes/sitemap.ts`) lists its `sitemapPaths` and the published events.
 
 **Data.** `DATABASE_PATH` (default `./data/mens-circle.db`), opened on first use with
 WAL and foreign keys; opening applies `drizzle/`. A schema change is: edit `schema.ts`,
@@ -225,8 +225,8 @@ Mail colours come from `lib/brand/palette.ts` (held equal to the CSS primitives 
 `tests/brand.test.ts`); the brand name and the contact address only from `src/data/site.json`. listmonk's
 templates live in `listmonk-templates/`.
 
-**Generated files.** Favicons, app icons, JSON-LD logo and mail marks come from
-`src/lib/brand/logo.ts` (`brand:logo`); never hand-edit them. `public/images/og-*.png`
+**Generated files.** Favicons, app icons and the JSON-LD logo come from
+`scripts/brand/logo.ts` (`brand:logo`); never hand-edit them. `public/images/og-*.png`
 are plain files: replace by hand and bump `?v=`.
 
 **Tests.** Nothing opens or reads on import. In-process tests pass their own env to

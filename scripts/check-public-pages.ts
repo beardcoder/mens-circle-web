@@ -416,7 +416,7 @@ try {
     assert([301, 302, 308].includes(redirect.status))
     assert.match(redirect.headers.get('location') ?? '', /\/event$/)
 
-    const sitemap = await fetch(`${origin}/sitemap-0.xml`).then((r) => r.text())
+    const sitemap = await fetch(`${origin}/sitemap.xml`).then((r) => r.text())
 
     const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname)
 
@@ -429,10 +429,15 @@ try {
 
     assert(!paths.some((path) => path.startsWith('/admin')))
 
-    const events = await fetch(`${origin}/sitemap-events.xml`).then((r) => r.text())
+    assert.match(sitemap, /\/event\/testabend<\/loc><lastmod>/)
+    assert.doesNotMatch(sitemap, /\/event\/private</)
 
-    assert.match(events, /\/event\/testabend</)
-    assert.doesNotMatch(events, /\/event\/private</)
+    for (const retired of ['/sitemap-index.xml', '/sitemap-0.xml', '/sitemap-events.xml']) {
+      const moved = await fetch(`${origin}${retired}`, { redirect: 'manual' })
+
+      assert.equal(moved.status, 301)
+      assert.match(moved.headers.get('location') ?? '', /\/sitemap\.xml$/)
+    }
 
     const islands = (html: string): number => html.match(/data-island=/g)?.length ?? 0
 

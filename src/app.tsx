@@ -41,7 +41,7 @@ import llms from './routes/llms'
 import nextFlyer from './routes/next-flyer'
 import notFound from './routes/not-found'
 import share from './routes/share'
-import sitemaps from './routes/sitemaps'
+import sitemap, { sitemapPaths } from './routes/sitemap'
 
 /**
  * The `Cache-Control` of every answer unless a route sets its own: the build's hashed
@@ -55,11 +55,8 @@ const PRIVATE = /^\/(?:admin|anmeldung)(?:\/|$)/
 
 export const cacheControlForRoute = (pathname: string): string => (PRIVATE.test(pathname) ? NO_STORE : REVALIDATE)
 
-/** The public pages a crawler may index, in the sitemap. */
-export const sitemapPaths = ['/', '/event', '/warum-ich-den-maennerkreis-leite', '/teile-deine-erfahrung', '/impressum', '/datenschutz']
-
 /** What the page cache keeps: the public pages and files, five minutes each, emptied by every write. */
-const cachedPaths = [...sitemapPaths, '/event/:slug', '/event/:slug/flyer.pdf', '/api/public/events/*', '/llms.txt', '/sitemap-*']
+const cachedPaths = [...sitemapPaths, '/event/:slug', '/event/:slug/flyer.pdf', '/api/public/events/*', '/llms.txt', '/sitemap.xml']
 
 /** Retired URLs: where they live now (301). */
 const redirects: Record<string, string> = {
@@ -69,8 +66,10 @@ const redirects: Record<string, string> = {
   '/home': '/',
   '/atemuebung': '/',
   '/atemuebung/app': '/',
-  // Crawlers that guess /sitemap.xml are sent to the index.
-  '/sitemap.xml': '/sitemap-index.xml',
+  // The sitemaps as Astro split them.
+  '/sitemap-index.xml': '/sitemap.xml',
+  '/sitemap-0.xml': '/sitemap.xml',
+  '/sitemap-events.xml': '/sitemap.xml',
   // Where the form for the dates by mail posted without JavaScript.
   '/newsletter': '/event#benachrichtigung',
 }
@@ -126,12 +125,12 @@ const pageCache = cache({ cacheName: PAGE_CACHE, wait: true, keyGenerator: (c) =
 for (const path of cachedPaths) app.get(path, pageCache)
 
 app.use('/assets/*', serveStatic({ root: `${root}dist`, onFound: (_path, c) => c.header('Cache-Control', IMMUTABLE) }))
-// The mails' two faces, for webmail and listmonk's browser view on other origins.
-app.use(
-  '/fonts/mail/*',
+// The site's two faces for the mails, for webmail and listmonk's browser view on other origins.
+app.get(
+  '/fonts/mail/:font{[a-z-]+\\.woff2}',
   serveStatic({
-    root: `${root}src/assets`,
-    rewriteRequestPath: (path) => path.replace('/fonts/mail/', '/mail/'),
+    root: `${root}src/assets/fonts`,
+    rewriteRequestPath: (path) => path.replace('/fonts/mail/', '/'),
     onFound: (_path, c) => {
       c.header('Access-Control-Allow-Origin', '*')
       c.header('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000')
@@ -157,7 +156,7 @@ app.route('/api/public/events', apiEvents)
 app.route('/api', api)
 app.route('/health', health)
 app.route('/llms.txt', llms)
-app.route('/', sitemaps(sitemapPaths))
+app.route('/sitemap.xml', sitemap)
 app.route('/admin', admin)
 
 app.get('*', serveStatic({ root: `${root}public`, onFound: (_path, c) => c.header('Cache-Control', REVALIDATE) }))

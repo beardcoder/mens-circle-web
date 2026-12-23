@@ -1,7 +1,7 @@
 /**
  * Regenerates every icon file (favicons, touch and app icons, the JSON-LD logo) from
  * the drawing in
- * `src/lib/brand/logo.ts` in the brand's colours: `bun scripts/brand-logo.ts`.
+ * `scripts/brand/logo.ts` in the brand's colours: `bun scripts/brand-logo.ts`.
  * Change the drawing there, never a file; `tests/brand-logo.test.ts` fails when an
  * SVG drifts.
  */
@@ -10,8 +10,8 @@ import { dirname, relative, resolve } from 'node:path'
 
 import sharp from 'sharp'
 
-import { ico } from '../src/lib/brand/ico'
-import { type MarkOptions, markSvg } from '../src/lib/brand/logo'
+import { ico } from './brand/ico'
+import { type MarkOptions, markSvg } from './brand/logo'
 import { BRAND } from '../src/lib/brand/palette'
 
 const ROOT = resolve(import.meta.dir, '..')
@@ -33,15 +33,12 @@ export const SVG_VARIANTS: Record<string, MarkOptions> = {
   'public/favicon.svg': { size: 16, ...TAB },
 }
 
-/** Every referenced PNG at its existing name and size. */
+/** Every referenced PNG at its existing name and size; a tab takes favicon.svg, or favicon.ico. */
 const PNG_VARIANTS: [path: string, size: number, opts: Variant][] = [
   ['public/images/logo-color.png', 512, MARK], // JSON-LD logo (SeoHead)
-  ['public/favicon-16x16.png', 16, TAB],
-  ['public/favicon-32x32.png', 32, TAB],
   ['public/favicon-180x180.png', 180, TILE], // apple-touch-icon
-  ...[72, 96, 128, 144, 152, 192, 384, 512].map(
-    (size): [string, number, Variant] => [`public/favicon-${size}x${size}.png`, size, TILE], // manifest, "any maskable"
-  ),
+  ['public/favicon-192x192.png', 192, TILE], // manifest, "any maskable"
+  ['public/favicon-512x512.png', 512, TILE], // manifest, "any maskable"
 ]
 
 const ICO_SIZES = [16, 32, 48]

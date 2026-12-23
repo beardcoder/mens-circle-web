@@ -14,9 +14,10 @@ const assets = [
   'dist/.vite/manifest.json',
   // The migrations, applied when the database opens (server/db/client.ts).
   'drizzle',
-  // The flyer's and the mails' fonts (server/flyer.ts, /fonts/mail in src/app.tsx).
+  // The flyer's fonts (server/flyer.ts) and the mails' (/fonts/mail in src/app.tsx).
   'src/assets/pdf-fonts',
-  'src/assets/mail',
+  'src/assets/fonts/big-shoulders-display.woff2',
+  'src/assets/fonts/public-sans.woff2',
   // Read by fontkit (pdfkit) when it loads.
   'node_modules/unicode-properties/data.trie',
 ]
