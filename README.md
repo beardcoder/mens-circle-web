@@ -48,8 +48,8 @@ listmonk (`LISTMONK_*`, `LISTMONK_TX_TEMPLATE_ID`) no mail leaves; the log names
 1. Dockerfile resource, persistent volume on `/data`, port `8090`. The image builds
    `build/mens-circle` (`bun run compile`) and runs only that executable on Debian slim.
 2. `PUBLIC_SITE_URL`, `PUBLIC_UMAMI_ID` and `PUBLIC_UMAMI_ENDPOINT` may be build or
-   runtime variables; the server reads them at start. The server runs as `bun` (uid 1000); the entrypoint hands a root-owned `/data`
-   volume (from an older image) to it on start.
+   runtime variables; the server reads them at start. The server runs as `bun` (uid 1000)
+   and needs `/data` to be writable for it.
 3. Runtime variables:
 
 | Variable                                                  | Purpose                                                                        |

@@ -29,7 +29,6 @@ RUN apt-get update \
 ENV TZ=Europe/Berlin NODE_ENV=production HOST=0.0.0.0 PORT=8090
 WORKDIR /app
 COPY --from=build /app/build/mens-circle /app/mens-circle
-COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 # Read when the server starts, so build variables (Coolify) work as well as runtime ones.
 # Analytics loads only when both Umami values are given.
@@ -38,9 +37,8 @@ ARG PUBLIC_UMAMI_ID
 ARG PUBLIC_UMAMI_ENDPOINT
 ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL PUBLIC_UMAMI_ID=$PUBLIC_UMAMI_ID PUBLIC_UMAMI_ENDPOINT=$PUBLIC_UMAMI_ENDPOINT
 
-# The entrypoint starts as root only to hand /data to bun (a volume created by an
-# older image is root's), then runs the server as bun. The reminders and the
-# deletion of old registrations run inside the server (scheduler.ts).
+# The server runs as bun and owns /data. The reminders and the deletion of old
+# registrations run inside it (scheduler.ts).
 ENV DATABASE_PATH=/data/mens-circle.db
 VOLUME ["/data"]
 EXPOSE 8090
@@ -49,4 +47,5 @@ EXPOSE 8090
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["/app/mens-circle", "--health"]
 
-ENTRYPOINT ["docker-entrypoint.sh"]
+USER bun
+ENTRYPOINT ["/app/mens-circle"]
