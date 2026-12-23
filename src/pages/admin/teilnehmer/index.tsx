@@ -1,4 +1,3 @@
-/** `/admin/teilnehmer`: everyone on a list, now or before; `?q=` searches name, address and phone. */
 import { and, count, eq, like, max, or, sql } from 'drizzle-orm'
 import site from '@data/site.json'
 import type { Loaded, PageContext } from '@lib/page'
@@ -11,7 +10,6 @@ import { byName, events, participants, registrations, seatHeld } from '@server/d
 import Icon from '@components/shared/Icon'
 import type { AdminPageProps } from '@layouts/AdminLayout'
 
-/** Everyone, by name, with the evenings they held a seat on (among those still stored) and the day of the latest; `search` matches name, address or phone. */
 const listParticipants = (search = '') => {
   const term = `%${search.trim().replace(/[%_]/g, '')}%`
 

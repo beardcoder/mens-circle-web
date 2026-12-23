@@ -11,17 +11,14 @@ import EventDock from '@components/site/event/EventDock'
 import EventRegister from '@components/site/event/EventRegister'
 import Button from '@components/site/ui/Button'
 
-/** The opening of an event page, with the registration (EventRegister). */
 interface Props {
   event: EventDTO
 }
 
-/** A quiet link beside an action or under a fact: underlined, with a small arrow. */
 const textLink =
   'group/link inline-flex min-h-11 items-center gap-1.5 font-sans text-base font-bold text-link underline decoration-2 underline-offset-[0.2em] hover:decoration-[3px]'
 const arrow = 'size-[1em] shrink-0 transition-transform duration-180 group-hover/link:translate-x-1 group-active/link:translate-x-1.5'
 
-/** What a man needs before he decides, as rows between lines; the fee stands with the registration. */
 const factsOf = (hours: string, where: string) => [
   { label: 'Zeit', value: hours || 'Abends', href: '', linkLabel: '', lgOnly: !!hours },
   ...(where
@@ -44,11 +41,6 @@ const factsOf = (hours: string, where: string) => [
   },
 ]
 
-/**
- * A title as its lead and its last word, which pages set in the accent, the way an
- * `<em>` does in the home opening ("Männerkreis in" / "Straubing"). A one-word title
- * has no accent. Content never decides layout: every title is set the same way.
- */
 export const accentLastWord = (title: string): { lead: string; accent: string } => {
   const text = title.trim()
   const at = text.lastIndexOf(' ')
@@ -60,7 +52,6 @@ export default function EventIntro({ event }: Props) {
   const view = eventView(event, 'Dieser Abend', false)
   const dateLabel = view.title.join(' ')
   const hours = formatTimeRange(event.start_time, event.end_time)
-  /** This evening's circle: every registration sits at the fire (none once it is past). */
   const seats = event.is_past ? null : { total: event.max_participants, taken: event.max_participants - event.available_spots }
   const title = accentLastWord(event.title)
   const where = [event.location || event.street, event.city].filter(Boolean).join(', ')
@@ -68,8 +59,6 @@ export default function EventIntro({ event }: Props) {
 
   return (
     <>
-      {/* The opening arrives once on load (global.css, "The opening"); once the title has scrolled under the bar, the dock
-          shows it (EventDock). */}
       <section
         data-opening
         aria-labelledby="event-title"
@@ -78,25 +67,20 @@ export default function EventIntro({ event }: Props) {
           seats && 'lg:pb-[19vw]',
         )}
       >
-        {/* From `lg` the evening's circle is the backdrop of the opening: its sky reaches up behind the title. */}
         {seats && (
           <div class="absolute inset-x-0 bottom-0 -z-10 max-lg:hidden">
             <FireCircle seats={seats} sky={600} moon={{ x: 790, y: 120 }} class="aspect-[1440/1120]" />
           </div>
         )}
         <Container>
-          {/* From `lg` the date and the title stand beside the registration, which starts at the
-              top of the page; on phones the registration follows the title, then the facts. */}
           <div class="grid items-start gap-x-grid gap-y-8 pt-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-y-12 lg:pt-5">
             <div class="min-w-0 lg:col-span-7">
-              {/* The date is what tells one evening from the next, so it stands at a heading's size. */}
               <p data-enter class="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-display text-sub font-extrabold text-fg">
                 <time datetime={view.datetime} class="relative z-31 print:opacity-100!">
                   {view.title.map((line) => (
                     <span class="max-sm:block">{line} </span>
                   ))}
                 </time>
-                {/* On phones the registration follows at once, so the hours stand here; from `lg` they are a row of the facts. */}
                 {hours && <span class="font-sans text-base font-semibold text-fg-muted max-sm:basis-full lg:hidden">{hours}</span>}
               </p>
               {where && (
@@ -168,7 +152,6 @@ export default function EventIntro({ event }: Props) {
         </Container>
       </section>
 
-      {/* Below `lg` the circle follows the opening as a band. */}
       {seats && (
         <div class="surface-alt lg:hidden">
           <FireCircle seats={seats} class="h-[50vh] max-h-136 min-h-64" />

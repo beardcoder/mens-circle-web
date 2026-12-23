@@ -13,7 +13,6 @@ test('every taken place has a man, every other one an outline', () => {
   expect(circleOf(13, 3).seated).toHaveLength(3)
   expect(circleOf(13, 3).empty).toHaveLength(9)
   expect(circleOf(9, 0).seated).toHaveLength(0)
-  // Clamped to 4 places: three around the fire beside the visitor's.
   expect(circleOf(3, 9).seated).toHaveLength(3)
 })
 

@@ -1,4 +1,3 @@
-/** Voices (`testimonial.*`): sent by a visitor (waiting for the host), or typed in by the host (public at once). */
 import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -8,7 +7,6 @@ import { nowIso, testimonials } from '@server/db/schema'
 
 import { done } from './guards'
 
-/** A visitor's voice, from `/teile-deine-erfahrung`. */
 export const submissionFields = z.object({
   quote: required(1000, 'Bitte schreib ein paar Sätze über deinen Abend.')
     .min(10, { error: 'Dein Text braucht mindestens 10 Zeichen.' })
@@ -19,14 +17,12 @@ export const submissionFields = z.object({
   website,
 })
 
-/** A voice the host types in. */
 export const voiceFields = z.object({
   quote: required(1000, 'Der Text braucht ein paar Sätze.').min(10, { error: 'Der Text braucht mindestens 10 Zeichen.' }),
   name: text(100),
   role: text(100),
 })
 
-/** A voice the host corrects: the fields and the row. */
 export const voiceChange = voiceFields.extend({ id })
 
 const SUBMITTED = 'Danke, dein Text ist angekommen. Ich lese ihn, bevor er auf der Website erscheint.'
@@ -38,7 +34,6 @@ const insert = (voice: z.output<typeof voiceFields>, published: boolean): void =
     .run()
 }
 
-/** Publishing keeps the first day it went public. */
 const setPublished = (voiceId: string, published: boolean): void => {
   db()
     .update(testimonials)
@@ -49,7 +44,6 @@ const setPublished = (voiceId: string, published: boolean): void => {
 
 const VOICES = '/admin/stimmen'
 
-/** A host action on one voice that only names it; back to the voices with the note `ok`. */
 const onVoice =
   (change: (voiceId: string) => void, ok: string) =>
   (voiceId: string): { to: string } => {
@@ -59,9 +53,6 @@ const onVoice =
   }
 
 export const testimonial = {
-  /* ── The visitor ─────────────────────────────────────────────────────────── */
-
-  /** Stored unpublished: the voice appears once the host publishes it. */
   submit(input: z.output<typeof submissionFields>) {
     if (input.website?.trim()) return { message: SUBMITTED }
 
@@ -69,8 +60,6 @@ export const testimonial = {
 
     return { message: SUBMITTED }
   },
-
-  /* ── The host ────────────────────────────────────────────────────────────── */
 
   create(voice: z.output<typeof voiceFields>) {
     insert(voice, true)

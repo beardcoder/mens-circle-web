@@ -14,15 +14,13 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'no-console': 'warn',
+      'no-empty': ['error', { allowEmptyCatch: true }],
       complexity: ['error', 12],
       'max-depth': ['error', 4],
     },
   },
   {
-    // Components, browser code and pure code never reach the database or the server lib:
-    // a page (src/pages) reads and passes the data in as props.
     files: ['src/components/**', 'src/layouts/**', 'src/lib/**', 'src/scripts/**', 'src/client/**'],
-    // The page context holds the URL being rendered across awaits (AsyncLocalStorage).
     ignores: ['src/lib/page.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
@@ -61,6 +59,5 @@ export default defineConfig([
   stylistic.configs.recommended,
   eslintConfigPrettier,
   // Prettier owns the layout. eslint-config-prettier does not know this newer stylistic rule
-  // yet, and it wants the opposite of Prettier's trailing commas in wrapped argument lists.
   { rules: { '@stylistic/list-style': 'off' } },
 ])

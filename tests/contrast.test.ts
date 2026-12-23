@@ -5,10 +5,6 @@ import { BRAND } from '../src/lib/brand/palette'
 import { contrast as ratio } from './support/color'
 import { declarations, parseTheme } from './support/theme-tokens'
 
-// The design system's promise (CLAUDE.md, "Design"): every text pair ≥ 4.5:1 on every
-// ground in both modes, control lines and the accent (large or drawn) ≥ 3:1. Read
-// from theme.css itself: the roles, resolved from the primitives.
-
 const css = readFileSync(new URL('../src/styles/theme.css', import.meta.url), 'utf8')
 const tokens = parseTheme(css)
 
@@ -20,7 +16,6 @@ const role = (name: string, mode: 'light' | 'dark'): string => {
   return hex!
 }
 
-// The dark ground (`surface-dark`) is ink under the dark roles, in both modes.
 const GROUNDS = {
   light: (): string[] => [role('ground', 'light'), role('ground-alt', 'light')],
   dark: (): string[] => [role('ground', 'dark'), role('ground-alt', 'dark'), BRAND.ink],

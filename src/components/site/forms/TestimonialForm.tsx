@@ -1,10 +1,3 @@
-/**
- * "Teile deine Erfahrung", a client component: stored unpublished for moderation.
- * Required fields carry `required`; the rest say "(optional)". Sent by fetch to its POST
- * handler (`/api/stimme`): the message under the button and an empty form, or each
- * field's message under the field with the entries kept. The count under the text
- * follows the typing.
- */
 import { useState } from 'hono/jsx'
 import { button, control, cx } from '@lib/ui'
 
@@ -33,7 +26,6 @@ function TestimonialForm({ class: className }: { class?: string }) {
           onInput={(input: Event) => setCount((input.target as HTMLTextAreaElement).value.length)}
           class={control('md', 'multiline')}
         ></textarea>
-        {/* The rule and the live count on one line under the field. */}
         <span class="mt-2 flex justify-between gap-4 text-sm text-fg-muted">
           <span id="testimonial-quote-hint">Mindestens 10, höchstens 1000 Zeichen.</span>
           <span data-char-count aria-hidden="true" class="tabular-nums">

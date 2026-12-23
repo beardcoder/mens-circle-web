@@ -301,5 +301,9 @@ are plain files: replace by hand and bump `?v=`.
   flyers and the 404 stay out. An event outside Straubing names its place in the `<title>` (≤ 60 chars).
 - Browser code lives in its component (a client component, `island()`); a page's islands
   are listed once in `src/client/site.ts` or `src/client/admin.ts`.
+- No comments in code, styles or configuration: names and structure say what a thing
+  does, CLAUDE.md and the README say why. Only tool directives stay (`eslint-disable`,
+  `@ts-expect-error`, `@vite-ignore`, `# syntax=`) and Outlook's conditional comments in
+  the mails.
 - ESLint layout: blank line after declarations, around blocks, before `return`; imports
   grouped (side effects, `node:`/`bun:`, packages, aliases, relative).

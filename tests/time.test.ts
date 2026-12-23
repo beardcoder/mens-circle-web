@@ -28,7 +28,6 @@ test('wall-clock times become the right instants in summer and winter', () => {
   expect(zonedTime('2026-07-15', '19:00')?.date.toISOString()).toBe('2026-07-15T17:00:00.000Z')
   expect(zonedTime('2026-12-10', '19:00')?.date.toISOString()).toBe('2026-12-10T18:00:00.000Z')
   expect(zonedTime('2026-12-10', '19:00')?.iso).toBe('2026-12-10T19:00:00+01:00')
-  // The days the clocks change: before and after the switch.
   expect(zonedTime('2026-03-29', '01:30')?.iso).toBe('2026-03-29T01:30:00+01:00')
   expect(zonedTime('2026-03-29', '19:00')?.iso).toBe('2026-03-29T19:00:00+02:00')
   expect(zonedTime('2026-10-25', '19:00')?.iso).toBe('2026-10-25T19:00:00+01:00')
@@ -36,13 +35,11 @@ test('wall-clock times become the right instants in summer and winter', () => {
 })
 
 test('today and the past follow Berlin midnight, not UTC midnight', () => {
-  // 23:30 UTC on 14 July is already 15 July in Berlin.
   const lateNight = new Date('2026-07-14T23:30:00Z')
 
   expect(todayBerlin(lateNight)).toBe('2026-07-15')
   expect(isPast('2026-07-14', lateNight)).toBe(true)
   expect(isPast('2026-07-15', lateNight)).toBe(false)
-  // 22:30 UTC on 14 July is still the 14th in winter time, but the 15th in summer.
   expect(todayBerlin(new Date('2026-01-14T22:30:00Z'))).toBe('2026-01-14')
   expect(isPast('2026-01-14', new Date('2026-01-14T22:30:00Z'))).toBe(false)
   expect(addDays('2026-12-31', 1)).toBe('2027-01-01')

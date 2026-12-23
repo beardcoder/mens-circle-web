@@ -4,7 +4,6 @@ import { rowDisc } from '@lib/ui'
 
 import Icon from '@components/shared/Icon'
 
-/** One evening in the back office's lists: a whole row as the link to its page. */
 interface Props {
   event: EventRecord
 }

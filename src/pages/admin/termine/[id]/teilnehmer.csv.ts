@@ -1,9 +1,7 @@
-/** `/admin/termine/:id/teilnehmer.csv`: the evening's list as a CSV file (semicolons and a BOM, as Excel in German reads it). */
 import type { PageContext } from '@lib/page'
 import { holdsASeat } from '@lib/registration'
 import { findEvent, listRegistrations } from '@server/db/queries'
 
-/** Quoted, and never starting with a character a spreadsheet would run as a formula. */
 const cell = (value: string): string => `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`
 
 export const GET = (c: PageContext) => {

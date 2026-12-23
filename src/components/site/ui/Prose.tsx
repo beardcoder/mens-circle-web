@@ -2,12 +2,7 @@ import type { PropsWithChildren } from 'hono/jsx'
 
 import { cx } from '@lib/ui'
 
-/**
- * Shared typography for running text (children): paragraphs, links, lists, subheadings,
- * quotes and tables, on the reading measure. Element styles are descendant variants.
- */
 interface Props extends PropsWithChildren {
-  /** `measure` a line of running text (~62 characters); `column` the wider reading column of the legal pages. */
   width?: 'measure' | 'column'
   class?: string
 }

@@ -1,9 +1,3 @@
-/**
- * Registrations (`registration.*`): the visitor's sign-up and cancel link, and the
- * host's work on an evening's list. Taking a seat (the visitor's sign-up and the host
- * seating someone by hand share one rule: one seat per address and evening, counted and
- * inserted in one transaction). A mail that fails is logged and never undoes the seat.
- */
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -22,7 +16,6 @@ import { eveningPage, eventOf } from './events'
 import { done, gone, refuse } from './guards'
 import { personFields } from './participants'
 
-/** The public sign-up for an evening. */
 export const signUpFields = z.object({
   event_id: required(100, 'Bitte wähle einen Termin aus.'),
   first_name: required(100, 'Bitte gib deinen Vornamen an.'),
@@ -33,27 +26,17 @@ export const signUpFields = z.object({
   website,
 })
 
-/** The button on the cancel page: the signed token from the mail. */
 export const cancelFields = z.object({ token: z.string().optional() })
 
-/** Someone the host seats by hand on an evening; `notify` sends the confirmation. */
 export const seatFields = personFields.extend({ event: id, notify: checkbox })
 
-/** The host's private note on a registration. */
 export const noteFields = ref.extend({ note: text(1000) })
 
 type Seat = { ok: true; registration: RegistrationRecord; seatsTaken: number } | { ok: false; reason: 'duplicate' | 'full' }
 
-/**
- * Takes a seat, in one transaction: the count and the insert cannot be parted by
- * another sign-up. The person is created or brought up to date with what was typed;
- * a cancelled registration of theirs is taken up again (one row per person and
- * evening). `overbook` lets the host seat someone on a full evening.
- */
 const takeSeat = (event: EventRecord, person: Person, overbook: boolean): Seat =>
   db().transaction(
     (tx): Seat => {
-      // Counted again inside the transaction: the caller's copy may be stale.
       const current = findEvent(event.id)
 
       if (!current) return { ok: false, reason: 'full' }
@@ -100,7 +83,6 @@ const takeSeat = (event: EventRecord, person: Person, overbook: boolean): Seat =
 
 const confirmationMessage = (firstName: string): string => `Dein Platz ist reserviert, ${firstName}. Die Bestätigung kommt per E-Mail.`
 
-/** Sends the confirmation with the calendar and cancel links; stamps the registration when it left. */
 const sendConfirmation = async (event: EventRecord, registration: RegistrationRecord): Promise<boolean> => {
   const cancelUrl = await cancelUrlFor(registration.id, event.event_date)
   const sent = await deliver(registrationConfirmation(event, registration, cancelUrl))
@@ -110,7 +92,6 @@ const sendConfirmation = async (event: EventRecord, registration: RegistrationRe
   return sent
 }
 
-/** The registration a form names, or a refusal when it is gone. */
 const registrationOf = (registrationId: string): RegistrationRecord => {
   const found = findRegistration(registrationId)
 
@@ -119,7 +100,6 @@ const registrationOf = (registrationId: string): RegistrationRecord => {
   return found
 }
 
-/** A host action on one registration that only names it; back to its evening with the note `ok`. */
 const onRegistration =
   (change: (registrationId: string) => void, ok: string) =>
   (registrationId: string): { to: string } => {
@@ -130,15 +110,11 @@ const onRegistration =
     return done(eveningPage(event_id), ok)
   }
 
-/** Frees the seat; the row stays (cancelled). */
 const cancelSeat = (registrationId: string): void => {
   db().update(registrations).set({ status: 'cancelled', cancelled_at: nowIso() }).where(eq(registrations.id, registrationId)).run()
 }
 
 export const registration = {
-  /* ── The visitor ─────────────────────────────────────────────────────────── */
-
-  /** The sign-up on an evening's page: a published, upcoming evening with a free seat, one seat per address. */
   async register(input: z.output<typeof signUpFields>) {
     if (input.website?.trim()) return { message: confirmationMessage(input.first_name) }
 
@@ -161,11 +137,6 @@ export const registration = {
     return { message: confirmationMessage(seat.registration.first_name) }
   },
 
-  /**
-   * The button on `/anmeldung/absagen`: the signed token from the mail frees the seat
-   * once. Back to the same page, which then says what came of it (`&abgesagt` after
-   * this cancel, else what the link shows now).
-   */
   async cancelByLink({ token }: z.output<typeof cancelFields>) {
     const registrationId = await readCancelToken(token)
     const found = registrationId ? findRegistration(registrationId) : null
@@ -178,9 +149,6 @@ export const registration = {
     return { to: `${page}&abgesagt` }
   },
 
-  /* ── The host ────────────────────────────────────────────────────────────── */
-
-  /** Seats someone by hand, also on a full evening; `notify` sends the confirmation as for a sign-up. */
   async add({ event: eventId, notify, ...fields }: z.output<typeof seatFields>) {
     const evening = eventOf(eventId)
     const seat = takeSeat(evening, fields, true)
@@ -194,7 +162,6 @@ export const registration = {
 
   cancel: onRegistration(cancelSeat, 'cancelled'),
 
-  /** Seats the person again (the host may overbook). */
   restore: onRegistration((registrationId) => {
     db()
       .update(registrations)
@@ -203,7 +170,6 @@ export const registration = {
       .run()
   }, 'restored'),
 
-  /** The host's private note on a registration. */
   note({ id: registrationId, note }: z.output<typeof noteFields>) {
     const { event_id } = registrationOf(registrationId)
 
@@ -212,7 +178,6 @@ export const registration = {
     return done(eveningPage(event_id), 'saved')
   },
 
-  /** Sends the confirmation again (and stamps it). */
   async resend(registrationId: string) {
     const found = registrationOf(registrationId)
 
@@ -223,7 +188,6 @@ export const registration = {
     return done(eveningPage(found.event_id), 'resent')
   },
 
-  /** Gone for good, without a word to them (cancelling is enough to free the seat); a person on no other list goes with it. */
   remove: onRegistration((registrationId) => {
     db().delete(registrations).where(eq(registrations.id, registrationId)).run()
     deleteUnlistedParticipants()

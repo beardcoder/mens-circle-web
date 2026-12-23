@@ -1,12 +1,3 @@
-/**
- * The site as one Hono app. Every area is a Hono app of its own, mounted at its path
- * (`app.route`): the pages and files in src/routes, the visitors' writes under /api
- * (routes/api.ts), the back office under /admin (routes/admin, behind basic auth).
- * Around them only Hono's middleware: the request context, security headers, the
- * CSRF check on every write, the page cache (hono/cache), ETags, the files of the
- * build and of public/. `vite` serves this module in development
- * (@hono/vite-dev-server); server.ts serves it with Bun in production.
- */
 import { fileURLToPath } from 'node:url'
 
 import { serveStatic } from '@hono/bun'
@@ -29,11 +20,6 @@ import { contentSecurityPolicy, sameSiteWrites } from './security'
 import pages, { notFound } from './router'
 import { sitemapPaths } from './pages/sitemap.xml'
 
-/**
- * The `Cache-Control` of every answer unless a route sets its own: the build's hashed
- * files are immutable, public pages and files are revalidated (ETag) before reuse, the
- * back office and the signed cancel links are never stored, nor is an answer to a write.
- */
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 const REVALIDATE = 'public, max-age=0, must-revalidate'
 const NO_STORE = 'private, no-store'
@@ -41,10 +27,8 @@ const PRIVATE = /^\/(?:admin|anmeldung)(?:\/|$)/
 
 export const cacheControlForRoute = (pathname: string): string => (PRIVATE.test(pathname) ? NO_STORE : REVALIDATE)
 
-/** What the page cache keeps: the public pages and files, five minutes each, emptied by every write. */
 const cachedPaths = [...sitemapPaths, '/event/:slug', '/event/:slug/flyer', '/api/public/events/*', '/llms.txt', '/sitemap.xml']
 
-/** Retired URLs: where they live now (301). */
 const redirects: Record<string, string> = {
   '/events': '/event',
   '/events/:slug': '/event/:slug',
@@ -52,19 +36,16 @@ const redirects: Record<string, string> = {
   '/home': '/',
   '/atemuebung': '/',
   '/atemuebung/app': '/',
-  // The sitemaps as Astro split them.
   '/sitemap-index.xml': '/sitemap.xml',
   '/sitemap-0.xml': '/sitemap.xml',
   '/sitemap-events.xml': '/sitemap.xml',
   '/flyer.pdf': '/flyer',
   '/event/:slug/flyer.pdf': '/event/:slug/flyer',
-  // Where the form for the dates by mail posted without JavaScript.
   '/newsletter': '/event#benachrichtigung',
 }
 
 const PAGE_CACHE = 'pages'
 
-// The project, or /$bunfs/root in the compiled executable: dist/ and public/ sit there.
 const root = fileURLToPath(new URL('..', import.meta.url))
 const site = new URL(config.APP_URL)
 const tracking = analytics()
@@ -84,10 +65,8 @@ app.use(
     xFrameOptions: 'DENY',
     referrerPolicy: 'strict-origin-when-cross-origin',
     permissionsPolicy: { camera: [], microphone: [], geolocation: [], payment: [], usb: [] },
-    // Webmail loads the mail fonts from here (/fonts/mail); Cloudflare sets HSTS.
     crossOriginResourcePolicy: false,
     strictTransportSecurity: false,
-    // A route's own header stands (the cancel page sends no referrer at all).
     overwrite: false,
   }),
 )
@@ -100,7 +79,6 @@ app.use(async (c, next) => {
   else if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', cacheControlForRoute(c.req.path))
 })
 app.get('*', etag())
-// Every accepted write empties the page cache.
 app.post('*', async (c, next) => {
   await next()
 
@@ -113,7 +91,6 @@ const pageCache = cache({ cacheName: PAGE_CACHE, wait: true, keyGenerator: (c) =
 for (const path of cachedPaths) app.get(path, pageCache)
 
 app.use('/assets/*', serveStatic({ root: `${root}dist`, onFound: (_path, c) => c.header('Cache-Control', IMMUTABLE) }))
-// The site's two faces for the mails, for webmail and listmonk's browser view on other origins.
 app.get(
   '/fonts/mail/:font{[a-z-]+\\.woff2}',
   serveStatic({

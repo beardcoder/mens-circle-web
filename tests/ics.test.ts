@@ -24,7 +24,6 @@ const row = {
 const ev = calendarEventFrom(row, 'https://mens-circle.de')
 const now = new Date('2026-07-02T08:00:00Z')
 
-/** The file with its folded lines joined again (RFC 5545 3.1). */
 const unfolded = (ics: string) => ics.replace(/\r\n /g, '')
 
 test('times are Berlin wall clock; a missing or early end means 90 minutes', () => {
@@ -54,7 +53,6 @@ test('the entry carries everything Apple Calendar shows', () => {
   expect(ics).toContain('STATUS:CONFIRMED')
   expect(ics).toContain('TRIGGER:-P1D')
   expect(ics).toContain('TRIGGER:-PT1H')
-  // The notes: description, the way in, the fee and the page, escaped.
   expect(ics).toContain('DESCRIPTION:Ein Abend im Kreis.\\nMit Zeit zum Zuhören\\; ohne Ratschläge\\, ohne Druck.')
   expect(ics).toContain('So findest du hin: Eingang über den Hof\\, erster Stock')
   expect(ics).toContain('Beitrag: Spendenbasis (Empfehlung 15–25 €)')

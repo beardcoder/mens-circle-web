@@ -3,8 +3,6 @@ import { expect, test } from 'bun:test'
 import { type EventDTO, eventPlace } from '../src/lib/event'
 import { buildEventMeta, buildEventSchema, eventWhenWhere } from '../src/lib/event-seo'
 
-// Pure string and JSON-LD assertions: no database, no server, no fetch.
-
 const SITE = new URL('https://mens-circle.de')
 
 const event = (overrides: Partial<EventDTO> = {}): EventDTO => ({
@@ -35,7 +33,6 @@ test('held outside the home town, the title names the place before the brand', (
 
   expect(meta.title).toBe('Männerkreis am 18. September 2026 in Geiselhöring')
   expect(meta.title.length).toBeLessThanOrEqual(60)
-  // Short enough, both stay.
   expect(buildEventMeta(event({ title: 'Kreis', city: 'Bogen', event_date: '2026-05-02T00:00:00.000Z' })).title).toBe(
     'Kreis am 2. Mai 2026 in Bogen – Männerkreis Niederbayern',
   )
@@ -44,15 +41,12 @@ test('held outside the home town, the title names the place before the brand', (
 test('the share title and description carry date, time, place and seats', () => {
   const meta = buildEventMeta(event())
 
-  // The single question a forwarded link has to answer, in the bold line.
   expect(meta.ogTitle).toBe('Männerkreis am Freitag, 18. September 2026 in Straubing')
-  // The <title> stays short enough to survive a SERP and names the brand once.
   expect(meta.title).toBe('Männerkreis am 18. September 2026 – Männerkreis Niederbayern')
   expect(meta.title.length).toBeLessThanOrEqual(60)
 
   expect(meta.description).toContain('Freitag, 18. September 2026, 19:00–21:30 Uhr in Straubing')
   expect(meta.description).toContain('Noch 4 von 12 Plätzen frei.')
-  // The evening's own first sentence closes it out.
   expect(meta.description).toContain('Ein Abend über Grenzen.')
   expect(meta.description.length).toBeLessThanOrEqual(200)
 
@@ -65,13 +59,10 @@ test('the share title and description carry date, time, place and seats', () => 
 test('a full evening offers the waiting list, a past one says so', () => {
   expect(buildEventMeta(event({ is_full: true, available_spots: 0 })).description).toContain('ausgebucht')
   expect(buildEventMeta(event({ is_past: true })).description).toContain('bereits stattgefunden')
-  // No seat count is promised in either state.
   expect(buildEventMeta(event({ is_past: true })).description).not.toContain('Plätzen frei')
 })
 
 test('the brand is appended once, never twice', () => {
-  // An empty admin title falls back to the circle's own name; appending the site
-  // name again would say it twice.
   const meta = buildEventMeta(event({ title: '   ' }))
 
   expect(meta.title).toBe('Männerkreis Niederbayern am 18. September 2026')
@@ -102,8 +93,6 @@ test('the Event node joins the site graph instead of starting a second one', () 
   const schema = buildEventSchema(event(), SITE)
   const url = 'https://mens-circle.de/event/2026-09-18'
 
-  // /event references the meeting as `subEvent: { '@id': <canonical url> }`.
-  // Without this id that reference dangles.
   expect(schema['@id']).toBe(url)
   expect(schema.url).toBe(url)
   expect(schema.superEvent).toMatchObject({ '@id': 'https://mens-circle.de/#series' })
@@ -123,8 +112,6 @@ test('availability and seat counts stay honest for full and past evenings', () =
   expect(full.offers).toMatchObject({ availability: 'https://schema.org/SoldOut' })
   expect(full).not.toHaveProperty('remainingAttendeeCapacity')
 
-  // A past event cannot be booked either, and "InStock" there gets the rich
-  // result pulled.
   const past = buildEventSchema(event({ is_past: true }), SITE)
 
   expect(past.offers).toMatchObject({ availability: 'https://schema.org/SoldOut' })

@@ -1,9 +1,3 @@
-/**
- * Reads the colours out of `src/styles/theme.css`, the one source of truth: the
- * primitives (`--p-*` on `:root`) and the colour roles of the `@theme` block with
- * their light and dark values. The brand and contrast tests use it, so they keep
- * no copy that could drift. Pure: give it the file's text.
- */
 import { mix } from './color'
 
 interface Declaration {
@@ -13,20 +7,16 @@ interface Declaration {
 
 interface Colour {
   name: string
-  /** Resolved hex per mode, or `null` where the value has none (a mix with `transparent`). */
   light: string | null
   dark: string | null
-  /** No single hex in one of the modes. */
   derived: boolean
 }
 
 interface ThemeTokens {
-  /** Each primitive's hex, the same in both modes. */
   primitives: Record<string, string>
   colours: Colour[]
 }
 
-/** The text between the brace that opens after `start` and its partner. */
 const block = (css: string, start: number): string => {
   const open = css.indexOf('{', start)
   let depth = 0
@@ -44,7 +34,6 @@ const block = (css: string, start: number): string => {
   return ''
 }
 
-/** Splits a block into its custom property declarations, a value over several lines whole. */
 export const declarations = (body: string): Declaration[] => {
   const found: Declaration[] = []
   const pattern = /(--[\w-]+)\s*:\s*/g
@@ -77,7 +66,6 @@ export const declarations = (body: string): Declaration[] => {
 
 const HEX = /#[0-9a-f]{6}\b/i
 
-/** `light-dark(a, b)` or one value into both modes; the comma that parts them is the one outside any bracket. */
 const splitModes = (value: string): { light: string; dark: string } => {
   const inner = /^light-dark\((.*)\)$/.exec(value)?.[1]
 
@@ -96,7 +84,6 @@ const splitModes = (value: string): { light: string; dark: string } => {
 
 const MIX = /^color-mix\(in srgb, var\(--p-([\w-]+)\) ([\d.]+)%, var\(--p-([\w-]+)\)\)$/
 
-/** A primitive, two primitives mixed, or a hex; anything else (a mix with `transparent`) has no hex. */
 const resolve = (value: string, primitives: ThemeTokens['primitives']): string | null => {
   const ref = /^var\(--p-([\w-]+)\)$/.exec(value.trim())
 

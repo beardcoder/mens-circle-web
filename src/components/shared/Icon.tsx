@@ -1,11 +1,5 @@
-/**
- * The site's icons as one component: `<Icon name="arrow" class="size-5" />`. Each is
- * drawn on a 24-unit square in the text colour and is decoration (`aria-hidden`); the
- * words beside it say what it means. Inline SVG needs no `xmlns`.
- */
 import type { Child } from 'hono/jsx'
 
-/** Drawn with a line. */
 const line = (width: number) => ({
   fill: 'none',
   stroke: 'currentColor',

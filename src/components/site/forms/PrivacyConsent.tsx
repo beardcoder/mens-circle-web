@@ -3,7 +3,6 @@ import { checkbox, link } from '@lib/ui'
 
 import { FieldError, useFormId } from '@components/shared/Form'
 
-/** The required consent box of a public form: the link to the privacy policy, what is agreed to (children), and its error line. */
 export default function PrivacyConsent({ children }: PropsWithChildren) {
   const form = useFormId()
 

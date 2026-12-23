@@ -1,10 +1,6 @@
 import { currentPage } from '@lib/page'
 import { button, label } from '@lib/ui'
 
-/**
- * Where a list of dates would stand but none can be shown: none is planned yet, or
- * the read `failed`, which never reads as "no date planned".
- */
 interface Props {
   failed: boolean
 }

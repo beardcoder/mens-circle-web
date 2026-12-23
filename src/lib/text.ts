@@ -1,9 +1,3 @@
-/**
- * The plain text the host types (an event's description, a message to the
- * participants) as blocks: blank lines part paragraphs, lines that start with "- "
- * form a list, a single line break stays one. The event page (EventStory) and the
- * message mail render the blocks.
- */
 const LIST_ITEM = /^\s*[-–•*]\s+(.+)$/
 
 export const textBlocks = (text: string): Array<{ list: boolean; lines: string[] }> =>

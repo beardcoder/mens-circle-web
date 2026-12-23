@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-/** A view's text as JSX renders it: a line break inside text is one space. */
 const text = (path: string) =>
   read(path)
     .replace(/\{\s*['"] ['"]\s*\}/g, ' ')
@@ -14,7 +13,6 @@ test('the privacy policy names the retention the job applies', () => {
 
   expect(policy).toMatch(/import \{\s*DEFAULT_RETENTION_DAYS as DAYS\s*\} from ['"]@lib\/registration['"]/)
   expect(policy).toContain('{DAYS} Tage nach dem Termin')
-  // No hard-coded period that could drift from the constant.
   expect(policy).not.toMatch(/\b\d+ Tage nach dem Termin/)
 })
 

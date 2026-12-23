@@ -13,7 +13,6 @@ interface Props {
 export default function EventStory({ event }: Props) {
   return (
     <Section ground="alt" labelledby="ueber-den-abend" innerClass="grid items-start gap-x-grid gap-y-8 lg:grid-cols-12">
-      {/* The heading stays beside the text while it is read. */}
       <div class="min-w-0 lg:sticky lg:top-[calc(var(--spacing-header)+5.5rem)] lg:col-span-5">
         <h2 id="ueber-den-abend" class="max-w-[10em] scroll-mt-14 text-section text-fg">
           Was dich an dem Abend erwartet

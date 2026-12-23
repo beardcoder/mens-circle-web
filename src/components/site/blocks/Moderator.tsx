@@ -4,11 +4,6 @@ import { button } from '@lib/ui'
 
 import Section from '@components/site/ui/Section'
 
-/**
- * The host, on the stone band: his photograph cut at one corner and running to
- * the window's left edge, beside it who he is and why he leads the evenings.
- * Pre-sized files with a written `srcset`.
- */
 interface Props extends PropsWithChildren {
   anchor: string
   title: string

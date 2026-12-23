@@ -1,4 +1,3 @@
-/** `/admin/termine/:id/bearbeiten`: an evening's details, and deleting it. */
 import type { Loaded, PageContext } from '@lib/page'
 import { formatDateLong } from '@lib/time'
 import { button, cx } from '@lib/ui'

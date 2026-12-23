@@ -6,7 +6,6 @@
     "moduleResolution": "Bundler",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["bun", "vite/client"],
-    // Views are Hono's JSX, rendered to HTML on the server (c.render, jsxRenderer).
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx",
     "strict": true,

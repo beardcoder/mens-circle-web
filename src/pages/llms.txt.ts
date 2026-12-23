@@ -1,4 +1,3 @@
-/** `GET /llms.txt`: the site in a few lines for language models. */
 import site from '@data/site.json'
 import type { PageContext } from '@lib/page'
 

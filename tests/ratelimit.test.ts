@@ -4,10 +4,8 @@ import { rateLimiter } from 'hono-rate-limiter'
 
 import { clientIp, parseTrustedProxy, type TrustedProxy } from '../src/server/ratelimit'
 
-/** Bun's server as Hono sees it (`env`): it names the socket's peer address. */
 const server = (peer?: string) => ({ requestIP: () => (peer ? { address: peer, family: 'IPv4', port: 40000 } : null) })
 
-/** The address clientIp keys a request by, read inside a Hono app as the writes read it. */
 async function ipOf(headers: Record<string, string>, peer: string | undefined, trust: TrustedProxy): Promise<string> {
   const app = new Hono().get('/', (c) => c.text(clientIp(c, trust)))
 

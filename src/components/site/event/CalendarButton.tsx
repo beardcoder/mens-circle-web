@@ -10,12 +10,9 @@ interface Props {
   event: EventDTO
 }
 
-/** "In Kalender speichern": a secondary button that opens a native popover with the two ways into a calendar. */
 export default function CalendarButton({ event }: Props) {
   const calendarEvent = calendarEventFrom(event, currentPage().site)
   const googleHref = googleCalendarUrl(calendarEvent)
-  // A real URL, not a data: link: iOS Safari opens text/calendar from a URL in the
-  // Calendar app, but does nothing with a data: link or the download attribute.
   const icsHref = `/api/public/events/${encodeURIComponent(event.slug)}/ics`
 
   if (!googleHref) return null
@@ -26,7 +23,6 @@ export default function CalendarButton({ event }: Props) {
         In Kalender speichern
       </Button>
 
-      {/* The popover is the card: centred in the top layer. */}
       <div
         id="calendar-modal"
         popover

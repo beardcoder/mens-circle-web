@@ -1,4 +1,3 @@
-/** The participant's confirmation, with the calendar link and their cancel link. */
 import type { PropsWithChildren } from 'hono/jsx'
 
 import site from '@data/site.json'

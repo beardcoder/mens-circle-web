@@ -1,4 +1,3 @@
-/** A message to everyone who holds a seat on an evening: a client component. */
 import { button, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
@@ -7,7 +6,6 @@ import { island } from '@components/shared/island'
 
 interface Props {
   event: string
-  /** How many hold a seat; with none there is no one to write to. */
   seats: number
 }
 

@@ -7,14 +7,9 @@ import Button from '@components/site/ui/Button'
 import Section from '@components/site/ui/Section'
 
 interface Props {
-  /** Address stays visible even when coordinates or the map are unavailable. */
   event: EventDTO
 }
 
-/**
- * Anfahrt: the address, the map (EventMap, a client component) and the route links,
- * which work even when the map cannot draw itself.
- */
 export default function EventMapSection({ event }: Props) {
   const lat = event.latitude
   const lng = event.longitude
@@ -52,7 +47,6 @@ export default function EventMapSection({ event }: Props) {
 
       {hasMap && (
         <div class="min-w-0 lg:col-span-7 lg:row-start-1">
-          {/* A fixed frame so the map can never push the page around as it loads. */}
           <div class="aspect-4/3 overflow-clip border-2 border-line-bold has-data-[state=failed]:aspect-auto sm:aspect-video">
             <EventMap lat={lat} lng={lng} title={event.location} />
           </div>

@@ -1,4 +1,3 @@
-/** `/`: the circle in one page, from the statement and the next evening to the questions and the dates by mail. */
 import { asc, desc, eq, sql } from 'drizzle-orm'
 
 import site from '@data/site.json'
@@ -23,10 +22,6 @@ import Testimonials, { type TestimonialDTO } from '@components/site/blocks/Testi
 import AccordionItem from '@components/site/ui/AccordionItem'
 import type { SitePageProps } from '@layouts/SiteLayout'
 
-/**
- * Published voices in curated order, newest first; null when they cannot be read (the
- * page then renders without them and is not stored).
- */
 const readPublishedTestimonials = (): TestimonialDTO[] | null => {
   try {
     return db()

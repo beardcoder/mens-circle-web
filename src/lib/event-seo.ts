@@ -1,20 +1,14 @@
-/** Share and search metadata for one event, and the pages' JSON-LD (embedded via SeoHead: the series, one meeting, breadcrumbs). */
 import site from '@data/site.json'
 import { type EventDTO, eventPlace } from '@lib/event'
 import { eventDay, formatDateLong, formatDayMonthYear, formatTimeRange, zonedTime } from '@lib/time'
 
-/** Chat previews show more than a SERP's ~160 chars, so budget for the preview. */
 const DESCRIPTION_LIMIT = 200
-/** What a SERP shows of a <title>. */
 const TITLE_LIMIT = 60
 
-/** The 1200×630 poster every page shares unless it has its own, an event's too; `?v=` busts the share caches when it is redrawn. */
 export const OG_DEFAULT_IMAGE = '/images/og-default.png?v=14'
 
-/** The host's plain text on one line. ASCII white space only: a no-break space binds a dash to its word on purpose. */
 const oneLine = (value: string): string => value.replace(/[ \t\r\n]+/g, ' ').trim()
 
-/** Cut to `limit` on a word boundary. */
 function truncate(text: string, limit = DESCRIPTION_LIMIT): string {
   if (text.length <= limit) return text
 
@@ -25,13 +19,10 @@ function truncate(text: string, limit = DESCRIPTION_LIMIT): string {
   return `${kept.replace(/[\s.,;:–-]+$/, '')}…`
 }
 
-/** The event's own title, or the circle's name when it was left empty. */
 const eventName = (event: EventDTO): string => oneLine(event.title) || site.siteName
 
-/** "Freitag, 16. Oktober 2026, 19:00–21:30 Uhr", or empty without a date and time. */
 const eventWhen = (event: EventDTO): string => [formatDateLong(event.event_date), formatTimeRange(event.start_time, event.end_time)].filter(Boolean).join(', ')
 
-/** The single line answering "when and where" for a forwarded link. */
 export const eventWhenWhere = (event: EventDTO): string => {
   const when = eventWhen(event)
   const place = eventPlace(event)
@@ -39,7 +30,6 @@ export const eventWhenWhere = (event: EventDTO): string => {
   return when ? `${when} in ${place}` : `Männerkreis in ${place}`
 }
 
-/** The seat situation, in the words the registration section uses. */
 function statusSentence(event: EventDTO): string {
   if (event.is_past) return 'Dieser Abend hat bereits stattgefunden.'
 
@@ -48,11 +38,8 @@ function statusSentence(event: EventDTO): string {
   return `Noch ${event.available_spots} von ${event.max_participants} Plätzen frei.`
 }
 
-/** Terminate a fragment: the description parts are joined with a plain space,
- *  so a missing full stop would run two facts together. */
 const asSentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`)
 
-/** Closing clause: the event's own text, else its fee, else the evergreen line. */
 function tailSentence(event: EventDTO): string {
   const own = oneLine(event.description)
     .split(/(?<=[.!?])\s/)[0]
@@ -65,7 +52,6 @@ function tailSentence(event: EventDTO): string {
   return fee ? asSentence(fee) : 'Teilnahme auf Spendenbasis.'
 }
 
-/** Two facts a card can render as labelled fields (Slack and X both do). */
 function shareDetails(event: EventDTO): { label: string; value: string }[] {
   return [
     { label: event.is_past ? 'Termin (vorbei)' : 'Termin', value: eventWhen(event) || 'Termin folgt' },
@@ -75,11 +61,8 @@ function shareDetails(event: EventDTO): { label: string; value: string }[] {
 
 interface EventMeta {
   title: string
-  /** No SERP length pressure, so this carries the weekday and place too. */
   ogTitle: string
-  /** Shared by `<meta name="description">`, `og:description` and the JSON-LD. */
   description: string
-  /** Fields for `twitter:label1/data1` and `label2/data2`. */
   details: { label: string; value: string }[]
 }
 
@@ -89,12 +72,8 @@ export function buildEventMeta(event: EventDTO): EventMeta {
   const day = formatDayMonthYear(event.event_date)
   const longDate = formatDateLong(event.event_date)
 
-  // Only append the brand when the title does not already carry it — saying the
-  // name twice eats the 60 chars a SERP shows.
   const brand = name.toLowerCase().includes(site.siteName.toLowerCase()) ? '' : ` – ${site.siteName}`
 
-  // Held outside the home town, the place is what a local search asks for: it goes
-  // into the title, and the brand stays only while both fit (WebSite names the site).
   const elsewhere = place.toLowerCase() !== site.geo.locality.toLowerCase()
   const base = day ? `${name} am ${day}${elsewhere ? ` in ${place}` : ''}` : name
   const title = !elsewhere || `${base}${brand}`.length <= TITLE_LIMIT ? `${base}${brand}` : base
@@ -116,7 +95,6 @@ const organizer = (siteUrl: URL): Schema => ({
   url: siteUrl.origin,
 })
 
-/** Meetings run on a donation basis, marked up as a free offer. */
 const freeOffer = (url: string, availability = 'https://schema.org/InStock'): Schema => ({
   '@type': 'Offer',
   price: '0',
@@ -125,7 +103,6 @@ const freeOffer = (url: string, availability = 'https://schema.org/InStock'): Sc
   url,
 })
 
-/** The recurring circle as one `EventSeries` entity under one site-level `@id` (`/#series`), emitted by both the home page and /event. */
 export function eventSeriesSchema(siteUrl: URL): Schema {
   const seriesUrl = new URL('/event', siteUrl).href
 
@@ -155,7 +132,6 @@ export function eventSeriesSchema(siteUrl: URL): Schema {
   }
 }
 
-/** Home, then each `[name, url]` level below it. */
 export function breadcrumbSchema(siteUrl: URL, levels: [name: string, url: string][]): Schema {
   return {
     '@context': 'https://schema.org',
@@ -169,12 +145,10 @@ export function breadcrumbSchema(siteUrl: URL, levels: [name: string, url: strin
   }
 }
 
-/** An event day and "HH:MM" as a local ISO datetime with the Berlin offset; the day alone without a time. */
 function localDateTime(day: string, time: string): string {
   return zonedTime(day, time)?.iso ?? eventDay(day)
 }
 
-/** Locality, region and country fall back to the circle's home town so the address is never half-stated; street and postal code are left out instead. */
 function buildPlace(event: EventDTO): Record<string, unknown> {
   const hasCoordinates = event.latitude != null && event.longitude != null
 
@@ -193,7 +167,6 @@ function buildPlace(event: EventDTO): Record<string, unknown> {
   }
 }
 
-/** Seat numbers, but only where the page states them: a past or full event shows no count, and sold-out is already carried by `offers.availability`. */
 function capacity(event: EventDTO): Record<string, number> {
   const max = { maximumAttendeeCapacity: event.max_participants }
 
@@ -232,10 +205,7 @@ export function buildEventSchema(event: EventDTO, siteUrl: URL, meta: EventMeta 
       url: new URL('/event', siteUrl).href,
     },
     offers: {
-      // A past event cannot be booked either — "InStock" there gets the rich
-      // result pulled.
       ...freeOffer(url, event.is_full || event.is_past ? 'https://schema.org/SoldOut' : undefined),
-      // Registration closes when the event starts.
       validThrough: startDate,
     },
   }

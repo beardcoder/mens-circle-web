@@ -1,8 +1,3 @@
-/**
- * A voice's text, name and addition, as client components: a stored one to edit (and
- * delete: a form of its own, `<id>-remove`, whose button sits beside Speichern), and a
- * new one the host types in, published at once (NewVoiceForm).
- */
 import { button, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
@@ -15,7 +10,6 @@ interface Voice {
   role: string
 }
 
-/** The three fields, each with its error line under it. */
 function VoiceFields({ id, voice, hints }: { id: string; voice: Voice; hints: { quote?: string; role?: string } }) {
   return (
     <>

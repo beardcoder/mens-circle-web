@@ -1,7 +1,3 @@
-/**
- * A message the host writes to everyone on an evening's list (the back office,
- * "Nachricht an die Teilnehmer"), in the frame of the other participant mails.
- */
 import type { EventRecord } from '@lib/event'
 import type { Person } from '@lib/registration'
 import { textBlocks } from '@lib/text'
@@ -10,7 +6,6 @@ import type { Message } from '@server/mailer'
 
 import { cancelLine, eventUrl, lines, mailHtml, MailLink, PARAGRAPH, ParticipantFooter, SANS, SignOff, textDetail } from './frame'
 
-/** The host's plain text as mail paragraphs and lists. */
 const MessageText = ({ text }: { text: string }) => (
   <>
     {textBlocks(text).map((block) =>

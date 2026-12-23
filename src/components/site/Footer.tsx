@@ -7,19 +7,9 @@ import Icon from '@components/shared/Icon'
 import Lockup from '@components/site/brand/Lockup'
 import ModeToggle from '@components/site/ModeToggle'
 
-/**
- * The compact footer on the dark ground, the same on every page: the word mark
- * with one line about the circle, the navigation, the contact, then the
- * legal links and the display option. No invitation of its own: a page that ends
- * on one sets it itself. A line at its top parts it from a last band on the same
- * dark ground (the home page's dates by mail, a page's closing invitation); after
- * a lighter ground the edge itself parts them.
- */
-
 const footerLink = 'inline-flex min-h-11 items-center gap-3 text-base text-fg hover:underline'
 
 export default function Footer() {
-  // Bottom space keeps the last row clear of the fixed back-to-top button.
   return (
     <footer id="footer" class="surface-dark relative overflow-clip pb-24 print:hidden">
       <Container class="relative">
@@ -47,7 +37,6 @@ export default function Footer() {
           <div class="lg:col-span-3 lg:col-start-10">
             <h2 class="mb-2 font-bold">Kontakt</h2>
             <ul role="list">
-              {/* `mailto:` and `tel:` stay in place; the external ones open in a new tab, announced as part of the name. */}
               <li>
                 <a
                   href={site.whatsappCommunityLink}

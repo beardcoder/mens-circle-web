@@ -1,10 +1,5 @@
 import { cx } from '@lib/ui'
 
-/**
- * The breath pacer: a hexagon that widens for about four seconds and releases for
- * six, with "Ein" or "Aus" in its centre (global.css, "Fire, breath and land").
- * Decorative; without motion it rests and shows no word.
- */
 interface Props {
   class?: string
 }

@@ -1,13 +1,4 @@
 /* eslint-disable no-console */
-/**
- * Sends the site's mails through listmonk's transactional API (`POST /api/tx`). The
- * site renders each mail itself (`server/mail/`); one listmonk template
- * (`listmonk-templates/tx-site-mail.html`, `LISTMONK_TX_TEMPLATE_ID`) passes the HTML
- * through. `external` mode (listmonk ≥ 6.1 with `altbody`) sends to the address without
- * making it a subscriber, so participants never land in listmonk. Without the template
- * nothing leaves: the mail is named in the log (never its address) and `deliver`
- * answers false. A failed mail is logged and never fails what caused it.
- */
 import site from '@data/site.json'
 import { config, mailConfigured } from '@server/config'
 
@@ -20,7 +11,6 @@ export interface Message {
 
 type Send = (message: Message) => Promise<void>
 
-/** A POST to listmonk's API (`/api/<path>`), answered with the status only: listmonk's error text may name an address. */
 export const postToListmonk = async (path: string, body: unknown): Promise<number> => {
   const res = await fetch(`${config.LISTMONK_URL}/api/${path}`, {
     method: 'POST',
@@ -51,12 +41,10 @@ const listmonk: Send = async (message) => {
 
 let send: Send | null = null
 
-/** Tests (and nothing else) replace the transport; `null` restores listmonk. */
 export const useMailTransport = (transport: Send | null): void => {
   send = transport
 }
 
-/** True when listmonk took the mail. */
 export const deliver = async (message: Message): Promise<boolean> => {
   if (!send && !mailConfigured()) {
     console.warn('[mail] not sent, listmonk is not configured for mails:', message.subject)

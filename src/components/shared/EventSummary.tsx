@@ -9,7 +9,6 @@ interface Props {
 }
 
 export default function EventSummary({ view, location }: Props) {
-  /** With seats to show, the seats become the bar; a past evening keeps them in words. */
   const rows = [
     { label: 'Zeit', value: view.facts.time },
     { label: 'Ort', value: view.facts.place },
@@ -17,8 +16,6 @@ export default function EventSummary({ view, location }: Props) {
     ...(view.seats ? [] : [{ label: 'Plätze', value: view.facts.seats }]),
   ]
 
-  // Open on its ground, no card: the date, the facts as small columns, the seat bar
-  // (how full the circle is) and the fitting action.
   return (
     <div data-state={view.state} class="@container grid grid-cols-[minmax(0,1fr)] content-start">
       <p class={label}>{view.kicker}</p>

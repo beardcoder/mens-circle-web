@@ -1,8 +1,3 @@
-/**
- * The button of a cancel link (`/anmeldung/absagen`), a client component: it posts the
- * token by fetch to `/api/absage`, which frees the seat and sends the browser back to
- * the page with `abgesagt`; a refusal (the rate limit) shows under the buttons.
- */
 import { button, cx } from '@lib/ui'
 
 import Form, { FormStatus, Submit } from '@components/shared/Form'
@@ -11,7 +6,6 @@ import Button from '@components/site/ui/Button'
 
 interface Props {
   token: string
-  /** The evening's page, beside the button. */
   slug: string | null
 }
 

@@ -1,12 +1,3 @@
-/**
- * The menu button and the phone menu, a client component in the header's bar. The menu
- * is a native modal `<dialog>`: `showModal()` gives the focus trap, Escape and the
- * return of the focus to the button. Opening focuses the dialog itself, not its first
- * link, so no ring lands on the mark; Tab moves on from there. It opens as a circle
- * from the button (`--nav-origin`) and its links rise in; under reduced motion it
- * fades. A link to a place on this page closes the menu first, then scrolls there (the
- * CSS scroll padding clears the bar).
- */
 import { useEffect, useRef, useState } from 'hono/jsx'
 import { button, cx } from '@lib/ui'
 
@@ -19,18 +10,14 @@ import ModeToggle from '@components/site/ModeToggle'
 interface Props {
   links: Array<{ url: string; label: string; umamiTarget: string; current: boolean }>
   cta: { url: string; label: string; current: boolean }
-  /** The word mark stands the same in the bar and in the open menu. */
   stack: 'event' | 'site'
 }
 
-/** The word mark's link, the same in the bar and in the menu. */
 export const markLink = 'flex min-h-11 min-w-0 items-center text-[1.35rem] leading-none md:text-[1.6rem]'
 
-/** What you press is square, with a 2px edge. */
 const squareButton =
   'inline-flex min-h-11 items-center justify-center gap-2 border-2 border-current px-4 text-base font-bold transition-colors duration-150 ease-out hover:bg-fg hover:text-surface'
 
-/** A link's fragment when it targets the current page, else `null`. */
 const samePageHash = (link: HTMLAnchorElement): string | null => {
   const url = new URL(link.href, location.href)
   const samePage = url.origin === location.origin && url.pathname === location.pathname
@@ -42,7 +29,6 @@ function PhoneMenu({ links, cta, stack }: Props) {
   const menu = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
 
-  // A hidden modal still makes the document inert: it closes when the desktop navigation takes over.
   useEffect(() => {
     const wide = matchMedia('(min-width: 68.75rem)')
     const close = (change: MediaQueryListEvent): void => {
@@ -54,7 +40,6 @@ function PhoneMenu({ links, cta, stack }: Props) {
     return () => wide.removeEventListener('change', close)
   }, [])
 
-  /** The button's state, and the page holding still behind the open menu (`data-menu-open`, theme.css). */
   const markOpen = (value: boolean): void => {
     setOpen(value)
     document.documentElement.toggleAttribute('data-menu-open', value)
@@ -69,8 +54,6 @@ function PhoneMenu({ links, cta, stack }: Props) {
     dialog.style.setProperty('--nav-origin', `${left + width / 2}px ${top + height / 2}px`)
     dialog.showModal()
     markOpen(true)
-    // `showModal()` focuses the first link, the mark, and Safari rings it even after a
-    // tap: the dialog itself takes the focus, Tab moves on from there.
     dialog.focus()
   }
 
@@ -108,7 +91,6 @@ function PhoneMenu({ links, cta, stack }: Props) {
         <span class="max-sm:sr-only">Menü</span>
       </button>
 
-      {/* The content links, the action, then the display option. */}
       <dialog
         ref={menu}
         id="nav"
@@ -123,10 +105,7 @@ function PhoneMenu({ links, cta, stack }: Props) {
           'motion-reduce:opacity-0 motion-reduce:transition-[opacity,display,overlay] motion-reduce:transition-discrete motion-reduce:open:opacity-100 motion-reduce:starting:open:opacity-0',
         )}
       >
-        {/* The line sits on a pseudo-element: a border would take a pixel from the bar's height
-            and lift the mark and the word mark by half of it as the menu opens. */}
         <Container class="relative flex h-header items-center gap-4 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:border-b-2 after:border-line-bold">
-          {/* The bar's own sizes and lines: the word mark must not change as the menu opens over it. */}
           <a href="/" class={markLink} onClick={follow}>
             <Lockup stack={stack} />
           </a>

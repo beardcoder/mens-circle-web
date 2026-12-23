@@ -2,12 +2,6 @@ import type { Child, PropsWithChildren } from 'hono/jsx'
 import BreathPacer from '@components/site/brand/BreathPacer'
 import Section from '@components/site/ui/Section'
 
-/**
- * The breath, on the dark ground: the breath curve across the whole width (rise
- * four parts, fall six, an ember segment travelling along it), the title, the
- * text (children) and the points (prop `points`, one `<li>` each), the pacer
- * beside them, and one participant's words about it (prop `quote`, `byline`).
- */
 interface Props extends PropsWithChildren {
   anchor: string
   title: string

@@ -14,9 +14,6 @@ import { eventMessages, participants } from '../src/server/db/schema'
 import { type Message, useMailTransport } from '../src/server/mailer'
 import { deleteOldRegistrations, sendDueReminders } from '../src/server/scheduler'
 
-// The whole logic through the actions the forms post, against an in-memory database
-// and a mail transport that only collects.
-
 config.ADMIN_PASSWORD = 'registration-test-password'
 config.CANCEL_LINK_SECRET = 'registration-test-secret-of-32-characters'
 config.MAIL_ADMIN_ADDRESS = 'admin@example.invalid'
@@ -24,12 +21,6 @@ config.MAIL_ADMIN_ADDRESS = 'admin@example.invalid'
 let sent: Message[]
 let visitors = 0
 
-/**
- * A form posted to its URL in the visitors' or the host's URL table (the host's past
- * basic auth): where the browser goes next, or the message; a refusal throws its
- * message. Every visitor comes from an address of their own (Bun's server, as Hono
- * sees it), so the rate limits stay out of the way.
- */
 const post = async (path: string, fields: Record<string, string>, headers: Record<string, string> = {}): Promise<string> => {
   const address = `10.0.${Math.floor(visitors / 250)}.${visitors++ % 250}`
   const server = { requestIP: () => ({ address, family: 'IPv4', port: 40000 }) }
@@ -45,14 +36,11 @@ const post = async (path: string, fields: Record<string, string>, headers: Recor
   return answer.to ?? answer.message ?? ''
 }
 
-/** A public form under /api: the message the visitor reads. */
 const visit = (path: string, fields: Record<string, string>) => post(`/api${path}`, fields)
 
-/** A back-office form under /admin/api: where the browser goes next. */
 const act = (path: string, fields: Record<string, string>) =>
   post(`/admin/api${path}`, fields, { Authorization: `Basic ${btoa(`host:${config.ADMIN_PASSWORD}`)}` })
 
-/** A published evening from 19:00 to 21:30 with two seats; its id. */
 const newEvening = async (day: string, fields: Record<string, string> = {}): Promise<string> => {
   const to = await act('/termin/anlegen', {
     title: 'Männerkreis',
@@ -74,7 +62,6 @@ let ev: string
 const signUp = (first: string, eventId = ev) =>
   visit('/anmeldung', { event_id: eventId, first_name: first, last_name: 'Test', email: `${first}@Example.invalid`, privacy: 'on' })
 
-/** Everyone stored, by first name. */
 const people = () =>
   db()
     .select({ first: participants.first_name })
@@ -112,7 +99,6 @@ test('the same address twice, a full evening, a past or hidden one are refused',
   await expect(signUp('Anton')).rejects.toThrow('bereits')
   await signUp('Bert')
   await expect(signUp('Carl')).rejects.toThrow('alle Plätze vergeben')
-  // A refused sign-up leaves nobody behind.
   expect(people()).toEqual(['Anton', 'Bert'])
 
   await expect(signUp('Dora', await newEvening('2020-01-01'))).rejects.toThrow('Termin ist vorbei')
@@ -144,7 +130,6 @@ test('the cancel link frees the seat once, and the same man can come back', asyn
 
   await act('/anmeldung/absagen', { id: registrationOf('Carl').id })
   await signUp('Anton')
-  // One row per person and evening: the cancelled registration was taken up again.
   expect(listRegistrations(ev).filter((r) => r.first_name === 'Anton')).toHaveLength(1)
 })
 
@@ -183,7 +168,6 @@ test('the host seats someone on a full evening, cancels, restores and writes to 
 })
 
 test('reminders go out once, in the window, to seats that are not cancelled', async () => {
-  // Far in the future, so sign-up never finds the evening past; the clock is passed in below.
   const soon = await newEvening('2099-11-25')
 
   await signUp('Anton', soon)
@@ -191,13 +175,11 @@ test('reminders go out once, in the window, to seats that are not cancelled', as
   await act('/anmeldung/absagen', { id: registrationOf('Bert', soon).id })
   sent = []
 
-  // 19:00 in Berlin the evening before: "morgen".
   const before = new Date('2099-11-24T18:00:00.000Z')
 
   expect(await sendDueReminders(before)).toBe(1)
   expect(sent[0].subject).toBe('Erinnerung für morgen: Männerkreis')
   expect(await sendDueReminders(before)).toBe(0)
-  // 03:00 at night: nothing.
   expect(await sendDueReminders(new Date('2099-11-25T02:00:00.000Z'))).toBe(0)
 })
 
@@ -212,7 +194,6 @@ test('registrations of an evening past the retention are deleted, and people wit
 
   expect(deleteOldRegistrations(new Date('2026-11-24T12:00:00.000Z'), 30)).toBe(2)
   expect(listRegistrations(old)).toHaveLength(0)
-  // Whoever is on another list stays; the event itself stays too.
   expect(people()).toEqual(['Treu'])
   expect(findEvent(old)).not.toBeNull()
 
@@ -221,7 +202,6 @@ test('registrations of an evening past the retention are deleted, and people wit
 })
 
 test('the event form checks what was typed', async () => {
-  // As the form posts it: text throughout, an empty field as ''.
   const typedEvent = { title: 'Kreis', event_date: '2099-05-07', start_time: '19:00', end_time: '', max_participants: '8', coordinates: '48,8817; 12,5731' }
   const good = eventFields.safeParse(typedEvent)
 
@@ -240,7 +220,6 @@ test('the event form checks what was typed', async () => {
   expect(bad.success).toBe(false)
   expect(bad.error!.issues.map((issue) => issue.path.join('.')).toSorted()).toEqual(['coordinates', 'event_date', 'max_participants', 'start_time', 'title'])
 
-  // A stored evening, shown in the form and sent again, is the same evening.
   const stored = findEvent(
     await newEvening('2099-05-07', {
       title: 'Kreis',
@@ -253,20 +232,17 @@ test('the event form checks what was typed', async () => {
     }),
   )!
   const shown = eventFormValues(stored)
-  // An unticked box is not sent at all.
   const again = eventFields.parse(Object.fromEntries(Object.entries(shown).filter(([name, value]) => name !== 'is_published' || value)))
 
   expect(toEventInput(again)).toEqual(toEventInput(good.data!))
 })
 
 test('a new evening is suggested from the latest one, on its weekday, as a draft', async () => {
-  // The latest evening is Thursday 2099-01-01: the suggestion is the Thursday two weeks on.
   expect(suggestEvent(null, '2098-12-01')).toMatchObject({ event_date: '2099-01-15', start_time: '19:00', location: 'Gemeindehaus', is_published: '' })
 
   await act('/termin/loeschen', { id: ev })
   const past = findEvent(await newEvening('2026-11-12'))!
 
-  // Never in the past: counted from today when the latest evening is over.
   expect(suggestEvent(past, '2026-12-05').event_date).toBe('2026-12-17')
   await act('/termin/loeschen', { id: past.id })
   expect(suggestEvent(null)).toMatchObject({ title: 'Männerkreis', event_date: '' })

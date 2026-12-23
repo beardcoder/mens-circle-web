@@ -4,16 +4,10 @@ import Section from '@components/site/ui/Section'
 
 import Icon from '@components/shared/Icon'
 
-/**
- * A page's exit, as a compact band: where someone who has read it goes next. From
- * `lg` the title in the margin (columns 1–3), beside it (4–12) the links as whole
- * rows between thin lines, each a title, an optional line and a small arrow.
- */
 interface Props {
   title: string
   titleId: string
   items: { href: string; title: string; text?: string }[]
-  /** The stone band by default; the plain stone after a band of its own (the questions on /event). */
   ground?: 'default' | 'alt'
 }
 

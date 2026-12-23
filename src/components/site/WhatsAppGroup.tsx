@@ -1,7 +1,6 @@
 import site from '@data/site.json'
 import { link } from '@lib/ui'
 
-/** The line under the dates by mail that points to the WhatsApp group, for the talk between the evenings. */
 export default function WhatsAppGroup() {
   return (
     <p class="mt-8">

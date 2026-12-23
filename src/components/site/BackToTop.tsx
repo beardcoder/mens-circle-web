@@ -1,9 +1,3 @@
-/**
- * The way back to the top, a client component. Four fifths of a screen down the page
- * sits a marker: once it has scrolled past, the link shows (watched, not measured:
- * reading the scroll position could force a layout). Desktop only: on phones the bottom
- * bar is enough, and a tap on the status bar scrolls to the top.
- */
 import { useEffect, useRef, useState } from 'hono/jsx'
 
 import Icon from '@components/shared/Icon'

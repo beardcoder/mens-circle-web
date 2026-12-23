@@ -1,4 +1,3 @@
-/** The reminder the evening before ("morgen") or on the day ("heute"). */
 import type { EventRecord } from '@lib/event'
 import type { Person } from '@lib/registration'
 import type { Message } from '@server/mailer'

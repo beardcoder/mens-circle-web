@@ -1,14 +1,7 @@
-/**
- * The signed cancel link in every participant mail: an HMAC token
- * (`<base64url JSON>.<base64url HMAC>`, keyed with `CANCEL_LINK_SECRET`), bound to one
- * registration and a purpose, valid until the end of the event's day. Without a secret
- * of ≥ 32 characters nothing is signed or trusted.
- */
 import { addDays, eventDay } from '@lib/time'
 import { cancelLinksConfigured, config } from '@server/config'
 
 const PURPOSE = 'cancel'
-/** Grace after the event day ends (Berlin is at most two hours ahead of UTC). */
 const GRACE_MS = 2 * 3_600_000
 
 const encoder = new TextEncoder()
@@ -19,14 +12,12 @@ let key: Promise<CryptoKey> | null = null
 const hmacKey = () =>
   (key ??= crypto.subtle.importKey('raw', encoder.encode(config.CANCEL_LINK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']))
 
-/** The link's expiry: the end of the event's calendar day. */
 const expiresAt = (eventDate: string): number => {
   const day = eventDay(eventDate)
 
   return day ? Date.parse(`${addDays(day, 1)}T00:00:00Z`) + GRACE_MS : 0
 }
 
-/** A token for one registration, or null once the evening is over or without a secret (the mails then say "write to us"). */
 const signCancelToken = async (registrationId: string, eventDate: string): Promise<string | null> => {
   const exp = expiresAt(eventDate)
 
@@ -38,7 +29,6 @@ const signCancelToken = async (registrationId: string, eventDate: string): Promi
   return `${payload}.${base64url(new Uint8Array(sig))}`
 }
 
-/** The registration id a valid, unexpired cancel token names, else null. `subtle.verify` compares in constant time. */
 export const readCancelToken = async (token: string | null | undefined): Promise<string | null> => {
   const [payload, sig] = token?.split('.') ?? []
 
@@ -55,7 +45,6 @@ export const readCancelToken = async (token: string | null | undefined): Promise
   }
 }
 
-/** The absolute URL of the cancel page for one registration, or '' when no link can be signed. */
 export const cancelUrlFor = async (registrationId: string, eventDate: string): Promise<string> => {
   const token = await signCancelToken(registrationId, eventDate)
 

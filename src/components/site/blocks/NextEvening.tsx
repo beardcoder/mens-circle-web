@@ -5,12 +5,6 @@ import Container from '@components/shared/Container'
 import EventAvailability from '@components/site/event/EventAvailability'
 import NewsletterForm from '@components/site/forms/NewsletterForm'
 
-/**
- * A basalt slab over the foot of the opening's fire circle: the next evening
- * with its place, how many seats are free and the one action; while none is
- * planned, the sign-up for the dates. Without event data (a failed read) it says
- * so and offers to load the page again.
- */
 interface Props {
   events: PublicEvent[] | null
 }
@@ -29,7 +23,6 @@ export default function NextEvening({ events }: Props) {
                   Nächster Männerkreis
                 </h2>
                 <p class="mt-2 font-display text-section font-extrabold">
-                  {/* The weekday on its own line, the date whole on the next: no line ever starts with the year or the month. */}
                   <time datetime={next.view.datetime}>
                     {next.view.title.map((line) => (
                       <span class="block">{line} </span>

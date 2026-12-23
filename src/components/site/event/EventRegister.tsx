@@ -4,17 +4,10 @@ import { button, cx } from '@lib/ui'
 import SeatBar, { freeSeatLabel } from '@components/shared/SeatBar'
 import EventSignUp from '@components/site/event/EventSignUp'
 
-/**
- * The registration panel: for an open evening the sign-up (EventSignUp, a client
- * component); a past or full evening takes no sign-ups and points on.
- */
 interface Props {
   event: EventDTO
 }
 
-// Open, a ground and not a box: below lg a dark band from edge to edge; beside the intro it runs
-// from under the bar to the opening's foot and out to the window's right edge (EventIntro lets it
-// out of the grid; the section is the container that 100cqw measures).
 const PANEL =
   'surface-dark min-w-0 lg:scroll-mt-14 scheme-dark p-panel max-lg:-mx-gutter max-lg:px-gutter lg:pt-[calc(var(--spacing-panel)+4rem)] lg:-mr-[max(var(--spacing-gutter),calc((100cqw-80rem)/2))] lg:pr-[max(var(--spacing-gutter),calc((100cqw-80rem)/2))]'
 

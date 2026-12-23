@@ -1,5 +1,3 @@
-/** `/impressum`: who runs the site, as the law asks. */
-
 import Container from '@components/shared/Container'
 import PageIntro from '@components/site/PageIntro'
 import Prose from '@components/site/ui/Prose'

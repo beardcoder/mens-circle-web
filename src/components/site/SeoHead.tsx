@@ -4,38 +4,28 @@ import site from '@data/site.json'
 import { OG_DEFAULT_IMAGE } from '@lib/event-seo'
 import { currentPage } from '@lib/page'
 
-/** The page's head: title, description, canonical URL, social cards, robots, icons, analytics and the JSON-LD. */
 interface Props {
   title?: string
   description?: string
   ogType?: string
-  /** Open Graph / social title. Falls back to `title` (then the site name). */
   ogTitle?: string
-  /** A preview image in `public/images/`: like every `og-*.png` there, a 1200×630 PNG. */
   ogImage?: string
   ogImageAlt?: string
-  /** Up to two labelled facts for `twitter:label1/data1` and `label2/data2`. */
   socialDetails?: { label: string; value: string }[]
   robots?: string
-  /** Extra JSON-LD objects to embed (Article, FAQPage, Event, …). */
   schemas?: Record<string, unknown>[]
-  /** ISO dates for an `ogType="article"` page. Emitted as `article:*` meta. */
   publishedTime?: string
   modifiedTime?: string
 }
 
 export type SeoProps = Props
 
-/** The site's own JSON-LD: the business, Markus and the website, tied together by their `@id`s. */
 const siteSchemas = (siteUrl: URL): Record<string, unknown>[] => {
-  // One `@id` for Markus, referenced from the business below and from the Article
-  // on his page, so the three mentions tie together.
   const person = {
     '@context': 'https://schema.org',
     '@type': 'Person',
     '@id': `${siteUrl.origin}/#markus`,
     name: 'Markus Sommer',
-    // What his own page says of him, nothing more.
     description: `Markus Sommer ist in Niederbayern geboren und leitet den von ihm gegründeten Männerkreis im Raum ${site.geo.locality}.`,
     jobTitle: 'Leiter des Männerkreises',
     knowsAbout: ['Männerkreis', 'Atemübungen', 'Körperwahrnehmung'],
@@ -51,7 +41,6 @@ const siteSchemas = (siteUrl: URL): Record<string, unknown>[] => {
     name: site.siteName,
     description: site.description,
     url: siteUrl.origin,
-    // An ImageObject, not a bare URL: Google prefers explicit logo dimensions.
     logo: {
       '@type': 'ImageObject',
       url: new URL('/images/logo-color.png', siteUrl).href,
@@ -74,8 +63,6 @@ const siteSchemas = (siteUrl: URL): Record<string, unknown>[] => {
       latitude: site.geo.lat,
       longitude: site.geo.lng,
     },
-    // The circle, and the places a search names: the evenings are held in and around
-    // Straubing (Landkreis Straubing-Bogen), for men from Niederbayern.
     areaServed: [
       {
         '@type': 'GeoCircle',
@@ -91,7 +78,6 @@ const siteSchemas = (siteUrl: URL): Record<string, unknown>[] => {
       { '@type': 'AdministrativeArea', name: 'Niederbayern' },
     ],
     slogan: site.tagline,
-    // The Google business profile is also the business's map.
     hasMap: site.googleProfile,
     priceRange: '€',
     sameAs: [site.googleProfile],
@@ -111,13 +97,8 @@ const siteSchemas = (siteUrl: URL): Record<string, unknown>[] => {
   return [localBusiness, person, website]
 }
 
-/** The title in the tab and in search: the page's own, else the site's name and tagline. */
 const pageTitle = (title: string | undefined): string => title ?? `${site.siteName}${site.tagline ? ` – ${site.tagline}` : ''}`
 
-/**
- * Umami, self-hosted: only in production with both values configured (a fork or
- * staging run without them sends nothing anywhere); the CSP admits the same origin.
- */
 function Analytics() {
   const { analytics } = currentPage()
 
@@ -131,7 +112,6 @@ function Analytics() {
   )
 }
 
-/** The `article:*` facts of an `ogType="article"` page. */
 function ArticleMeta({ publishedTime, modifiedTime }: Pick<Props, 'publishedTime' | 'modifiedTime'>) {
   return (
     <>
@@ -150,8 +130,6 @@ export default function SeoHead({
   ogImage,
   ogImageAlt = `${site.siteName}. Einer redet. Die anderen hören zu.`,
   socialDetails = [],
-  // `index, follow` alone leaves Google's preview limits at their defaults. The
-  // max-* directives lift them, which is what allows a large image in Search.
   robots = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
   schemas = [],
   publishedTime,
@@ -159,10 +137,8 @@ export default function SeoHead({
 }: Props) {
   const { url, site: siteUrl } = currentPage()
 
-  // The path is already canonical: `trimTrailingSlash` (src/app.tsx) redirects a trailing slash.
   const canonical = new URL(url.pathname, siteUrl).href
   const socialTitle = ogTitle ?? title ?? site.siteName
-  // `?v=` busts the share caches (a week here, longer at the platforms) when an image is redrawn.
   const ogImageUrl = new URL(ogImage ?? OG_DEFAULT_IMAGE, siteUrl).href
 
   const cardDetails = socialDetails.slice(0, 2)
@@ -178,23 +154,18 @@ export default function SeoHead({
       <meta name="author" content="Markus Sommer" />
       <link rel="canonical" href={canonical} />
 
-      {/* The browser chrome follows the system; a pinned mode overrides both (ModeToggle). */}
       <meta name="theme-color" media="(prefers-color-scheme: light)" content={site.themeColor} />
       <meta name="theme-color" media="(prefers-color-scheme: dark)" content={site.themeColorDark} />
       <meta name="color-scheme" content="light dark" />
 
       <Analytics />
 
-      {/* Open Graph */}
       <meta property="og:type" content={ogType} />
       <meta property="og:url" content={canonical} />
       <meta property="og:title" content={socialTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={ogImageUrl} />
-      {/* Legacy, and Facebook still reads it: some of its pipeline prefers the
-          explicitly-secure URL over og:image when the two differ. Ours never do. */}
       <meta property="og:image:secure_url" content={ogImageUrl} />
-      {/* Declared dimensions must match the file, or a summary_large_image card is downgraded to a small one. */}
       <meta property="og:image:type" content="image/png" />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
@@ -203,7 +174,6 @@ export default function SeoHead({
       <meta property="og:site_name" content={site.siteName} />
       {ogType === 'article' && <ArticleMeta publishedTime={publishedTime} modifiedTime={modifiedTime} />}
 
-      {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={socialTitle} />
       <meta name="twitter:description" content={description} />
@@ -216,16 +186,13 @@ export default function SeoHead({
         </>
       ))}
 
-      {/* Robots */}
       <meta name="robots" content={robots} />
 
-      {/* Favicon */}
       <link rel="icon" href="/favicon.ico" sizes="32x32" />
       <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
       <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180x180.png" />
       <link rel="manifest" href="/manifest.webmanifest" />
 
-      {/* Structured data; `<` escaped so no text can close the script element. */}
       {allSchemas.map((schema) => (
         <script type="application/ld+json">{raw(JSON.stringify(schema).replace(/</g, '\\u003c'))}</script>
       ))}

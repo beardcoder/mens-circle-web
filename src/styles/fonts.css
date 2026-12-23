@@ -1,9 +1,3 @@
-/*
- * The two faces, local and variable, preloaded by the layouts (lib/assets.ts). Vite
- * links each relative `url()` to its hashed file in the build. `optional`: a face
- * that is not there for the first frame stays away for this page, and the metric
- * fallback (Arial adjusted to the face) keeps the layout where it would be.
- */
 @font-face {
   font-family: 'Big Shoulders Display';
   src: url('../assets/fonts/big-shoulders-display.woff2') format('woff2');

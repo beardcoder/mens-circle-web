@@ -1,10 +1,3 @@
-/**
- * The seat bar: every chair of an evening as a slot in one row, the taken ones filled
- * in the text colour, the free ones outlined in the ember, and under it how many are
- * free, in words. The row repeats the words in a shape (`aria-hidden`). The moment
- * someone joins (`taking`, EventSignUp) the next slot fills in (`data-seat='taking'`,
- * global.css).
- */
 import { cx } from '@lib/ui'
 
 type Seats = { total: number; free: number } | null
@@ -15,7 +8,6 @@ export const freeSeatLabel = (free: number): string => {
   return free === 1 ? 'Noch 1 Platz frei' : `Noch ${free} Plätze frei`
 }
 
-/** Taken seats as a share of all seats (0–1), or `null` when there is nothing to show (a past evening, no seats). */
 export const seatFill = (seats: Seats): number | null => {
   if (!seats || seats.total < 1) return null
 
@@ -24,11 +16,6 @@ export const seatFill = (seats: Seats): number | null => {
   return (seats.total - free) / seats.total
 }
 
-/**
- * The chairs of an evening as a row of slots: `true` for a taken chair, taken ones
- * first. Above 24 chairs each slot stands for a share of the group. `null` when there
- * is nothing to show.
- */
 export const seatSlots = (seats: Seats): boolean[] | null => {
   const fill = seatFill(seats)
 
@@ -42,9 +29,7 @@ export const seatSlots = (seats: Seats): boolean[] | null => {
 
 interface Props {
   seats: Seats
-  /** "Noch 3 Plätze frei", "Ausgebucht". */
   text: string
-  /** One more chair is being taken: a sign-up has just gone through. */
   taking?: boolean
   class?: string
 }

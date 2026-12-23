@@ -1,9 +1,4 @@
 /* eslint-disable no-console */
-/**
- * The reads several pages, actions and the scheduler share: the evenings (each with
- * the seats its registrations hold, counted in the same query), their lists, and the
- * clean-up after registrations go. A read only one page needs sits in that page.
- */
 import { and, asc, desc, eq, getTableColumns, gte, lt, notInArray, type SQL } from 'drizzle-orm'
 
 import { type EventRecord, eventFromRow, type PublicEvent, toPublicEvent } from '@lib/event'
@@ -12,8 +7,6 @@ import { todayBerlin } from '@lib/time'
 
 import { db } from './client'
 import { byName, events, participants, registrations, seatHeld } from './schema'
-
-/* ── Evenings ──────────────────────────────────────────────────────────────── */
 
 const selectEvents = () =>
   db()
@@ -29,16 +22,13 @@ const findOneEvent = (where: SQL | undefined): EventRecord | null => {
 export const findEvent = (id: string): EventRecord | null => findOneEvent(eq(events.id, id))
 
 export interface EventFilter {
-  /** Day, inclusive. */
   from?: string
-  /** Day, exclusive. */
   before?: string
   published?: boolean
   newestFirst?: boolean
   limit?: number
 }
 
-/** Soonest first unless `newestFirst`. */
 export const listEvents = (filter: EventFilter = {}): EventRecord[] =>
   selectEvents()
     .where(
@@ -53,12 +43,6 @@ export const listEvents = (filter: EventFilter = {}): EventRecord[] =>
     .all()
     .map(eventFromRow)
 
-/*
- * What the public pages read of the evenings. A failed read is `unavailable` (the page
- * answers 503 and caches nothing), never "no date planned" or "not found".
- */
-
-/** Every upcoming published evening, soonest first, for home and /event; null when they cannot be read. */
 export const readSchedule = (limit = 12): PublicEvent[] | null => {
   try {
     return listEvents({ from: todayBerlin(), published: true, limit }).map(toPublicEvent)
@@ -69,7 +53,6 @@ export const readSchedule = (limit = 12): PublicEvent[] | null => {
   }
 }
 
-/** One published evening by its address; drafts are not found. */
 export const readPublishedEvent = (slug: string): { status: 'ok'; event: EventRecord } | { status: 'not-found' | 'unavailable'; event: null } => {
   try {
     const event = findOneEvent(and(eq(events.slug, slug), eq(events.is_published, true)))
@@ -82,9 +65,6 @@ export const readPublishedEvent = (slug: string): { status: 'ok'; event: EventRe
   }
 }
 
-/* ── Registrations ─────────────────────────────────────────────────────────── */
-
-/** A registration with the person behind it. */
 export const registrationColumns = {
   ...getTableColumns(registrations),
   first_name: participants.first_name,
@@ -98,21 +78,18 @@ const selectRegistrations = () =>
 
 export const findRegistration = (id: string): RegistrationRecord | null => selectRegistrations().where(eq(registrations.id, id)).get() ?? null
 
-/** Everyone on an evening's list: seats first, then by name. */
 export const listRegistrations = (eventId: string): RegistrationRecord[] =>
   selectRegistrations()
     .where(eq(registrations.event_id, eventId))
     .orderBy(desc(eq(registrations.status, 'registered')), byName(participants.first_name), byName(participants.last_name))
     .all()
 
-/** Everyone who holds a seat on an evening, by name. */
 export const listSeatedRegistrations = (eventId: string): RegistrationRecord[] =>
   selectRegistrations()
     .where(and(seatHeld, eq(registrations.event_id, eventId)))
     .orderBy(byName(participants.first_name), byName(participants.last_name))
     .all()
 
-/** A person nobody is registered as any more holds no data here; runs after every deletion of registrations. */
 export const deleteUnlistedParticipants = (): void => {
   db()
     .delete(participants)

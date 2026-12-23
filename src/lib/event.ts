@@ -1,21 +1,14 @@
-/**
- * A stored event as the pages, mails and the back office read it: the `events` row
- * plus the seats its registrations hold, and the views the pages render of it (the
- * one summary every date shows, the public list). Pure, so the public pages and the
- * admin share one shape (dates stay the site's Berlin day and `HH:MM`, lib/time.ts).
- */
 import site from '@data/site.json'
 import { eventDay, formatDateLong, formatTimeRange, isPast } from '@lib/time'
 
-/** Public event shape. */
 export interface EventDTO {
   id: string
   title: string
   slug: string
   description: string
-  event_date: string // calendar day, "2026-11-12" (lib/time.ts)
-  start_time: string // HH:MM
-  end_time: string // HH:MM
+  event_date: string
+  start_time: string
+  end_time: string
   location: string
   location_details: string
   street: string
@@ -30,14 +23,12 @@ export interface EventDTO {
   is_past: boolean
 }
 
-/** The event as the server holds it: the public DTO plus what only the server needs. */
 export interface EventRecord extends EventDTO {
   is_published: boolean
   seats_taken: number
   updated_at: string
 }
 
-/** The `events` columns the site reads, as `server/db/queries.ts` selects them, with the seats counted by the query that read the row. */
 type EventRow = Omit<EventRecord, 'available_spots' | 'is_full' | 'is_past' | 'seats_taken'> & { seats_taken?: number }
 
 export const eventFromRow = (row: EventRow): EventRecord => {
@@ -72,14 +63,8 @@ export const eventFromRow = (row: EventRow): EventRecord => {
   }
 }
 
-/** City, then venue name, then home town. */
 export const eventPlace = (event: EventDTO): string => event.city?.trim() || event.location?.trim() || site.geo.locality
 
-/**
- * A fee as a short main value and a note: "Auf Spendenbasis (Empfehlung 15–25 €)"
- * becomes "Auf Spendenbasis" and "Empfehlung 15–25 €", so a long fee never blows
- * up a row of facts. Without a fee: the circle's standing rule.
- */
 export const splitFee = (costBasis = ''): { main: string; note: string } => {
   const fee = costBasis.trim()
 
@@ -96,28 +81,16 @@ export const splitFee = (costBasis = ''): { main: string; note: string } => {
   return { main: fee, note: '' }
 }
 
-/**
- * Everything an event summary shows, in every state. Scheduled and past dates
- * name time, place, fee and seats in the same four facts. Empty and error states
- * are rendered separately by EventAvailability.
- */
 export interface SummaryView {
   state: 'open' | 'full' | 'past'
-  /** The label above the date: "Nächster Termin", "Termin", … */
   kicker: string
-  /** Two fixed lines: the weekday and the date ("Freitag," / "16. Oktober 2026"), or the state in words. */
   title: [string, string]
-  /** ISO day for `<time>`, when the title is a date. */
   datetime: string
-  /** The facts as data (components choose labels and layout): time ("Abends" when none is set), place, the fee's main value (`splitFee`), seats. */
   facts: { time: string; place: string; fee: string; seats: string }
-  /** The circle's seats, drawn around the date; `null` once the evening is past. */
   seats: { total: number; free: number } | null
-  /** The situational action; `null` where the page already offers it. */
   action: { label: string; href: string } | null
 }
 
-/** "Freitag, 16. Oktober 2026" → ["Freitag,", "16. Oktober 2026"]. */
 const dateLines = (dateLabel: string): [string, string] => {
   const [weekday, ...rest] = dateLabel.split(', ')
 
@@ -130,7 +103,6 @@ const seatsText = (event: EventDTO): string => {
   return event.is_full ? 'Ausgebucht' : `${event.available_spots} von ${event.max_participants} Plätzen frei`
 }
 
-/** The summary of one event, as listed on /event or opening its own page. */
 export const eventView = (event: EventDTO, kicker: string, withAction = true): SummaryView => {
   const state = event.is_past ? 'past' : event.is_full ? 'full' : 'open'
 
@@ -150,7 +122,6 @@ export const eventView = (event: EventDTO, kicker: string, withAction = true): S
   }
 }
 
-/** An evening as home and /event list it: only what they show; never addresses or participant data. */
 export interface PublicEvent {
   slug: string
   view: SummaryView

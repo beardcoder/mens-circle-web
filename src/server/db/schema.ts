@@ -1,10 +1,3 @@
-/**
- * The site's tables, as drizzle reads and writes them. Keys are the column names, so
- * a row reads as the records in `lib/event.ts` and `lib/registration.ts` (`event_date`,
- * `first_name`). Ids are UUID text, timestamps ISO-8601 UTC, an event's day
- * "YYYY-MM-DD" in Berlin.
- * `drizzle-kit generate` turns a change here into the next migration in `drizzle/`.
- */
 import { eq, type SQL, sql } from 'drizzle-orm'
 import { index, integer, real, type SQLiteColumn, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
@@ -25,7 +18,6 @@ export const events = sqliteTable(
   {
     id: id(),
     title: text('title').notNull(),
-    /** Set once on creation (`title-day`), never changed: links in mails keep working. */
     slug: text('slug').notNull(),
     description: text('description').notNull().default(''),
     event_date: text('event_date').notNull(),
@@ -47,7 +39,6 @@ export const events = sqliteTable(
   (t) => [uniqueIndex('idx_events_slug').on(t.slug), index('idx_events_date').on(t.event_date)],
 )
 
-/** One row per address. */
 export const participants = sqliteTable(
   'participants',
   {
@@ -62,7 +53,6 @@ export const participants = sqliteTable(
   (t) => [uniqueIndex('idx_participants_email').on(t.email)],
 )
 
-/** One row per person and evening. */
 export const registrations = sqliteTable(
   'registrations',
   {
@@ -85,10 +75,8 @@ export const registrations = sqliteTable(
   (t) => [uniqueIndex('idx_registrations_participant_event').on(t.participant_id, t.event_id), index('idx_registrations_event').on(t.event_id)],
 )
 
-/** A registration that still holds its seat, in SQL (`holdsASeat()` in `lib/registration.ts`); the seat counts of events and people use it too. */
 export const seatHeld = eq(registrations.status, 'registered')
 
-/** Names sort as people read them, not by code point. */
 export const byName = (column: SQLiteColumn): SQL => sql`${column} collate nocase`
 
 export const testimonials = sqliteTable('testimonials', {
@@ -103,7 +91,6 @@ export const testimonials = sqliteTable('testimonials', {
   updated_at: updated_at(),
 })
 
-/** The host's messages to an evening's list. */
 export const eventMessages = sqliteTable(
   'event_messages',
   {
@@ -120,7 +107,6 @@ export const eventMessages = sqliteTable(
   (t) => [index('idx_event_messages_event').on(t.event_id)],
 )
 
-/** Small state between runs (`retention_day`). */
 export const meta = sqliteTable('meta', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),

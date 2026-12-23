@@ -2,12 +2,6 @@ import type { Child, PropsWithChildren } from 'hono/jsx'
 
 import Section from '@components/site/ui/Section'
 
-/**
- * The ground rules: the title and why we agree on them, then one row per rule
- * across the window, its first letter large in the ember (`Agreement`; the
- * letters spell CHAOS), and under them the host's own terms (prop `terms`, each a
- * `Term`).
- */
 interface Props extends PropsWithChildren {
   anchor: string
   title: string
@@ -30,7 +24,6 @@ export default function Agreements({ anchor, title, intro, terms, children }: Pr
   )
 }
 
-/** One rule: its letter, its name with the English word it comes from, and what it asks. */
 export function Agreement({ letter, title, english, children }: PropsWithChildren<{ letter: string; title: string; english: string }>) {
   return (
     <li class="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 border-b-2 border-line-bold px-(--edge) py-4 md:py-6 lg:grid-cols-12 lg:gap-x-12">
@@ -52,7 +45,6 @@ export function Agreement({ letter, title, english, children }: PropsWithChildre
   )
 }
 
-/** One of the host's own terms, on an ember line. */
 export function Term({ title, children }: PropsWithChildren<{ title: string }>) {
   return (
     <li class="border-l-4 border-accent pl-5">

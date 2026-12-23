@@ -1,4 +1,3 @@
-/** `/admin`: the next evening with its list, what comes after it, and what waits for the host. */
 import { count, eq } from 'drizzle-orm'
 import { eventView } from '@lib/event'
 import { todayBerlin } from '@lib/time'
@@ -12,7 +11,6 @@ import EventRow from '@components/admin/EventRow'
 import EventSummary from '@components/shared/EventSummary'
 import type { AdminPageProps } from '@layouts/AdminLayout'
 
-/** Voices waiting for the host. */
 const countWaitingTestimonials = (): number => db().select({ n: count() }).from(testimonials).where(eq(testimonials.is_published, false)).get()?.n ?? 0
 
 export const metadata: AdminPageProps = { title: 'Übersicht', current: 'uebersicht' }
@@ -23,7 +21,6 @@ export default function Overview() {
   const seated = next ? listSeatedRegistrations(next.id) : []
   const others = upcoming.filter((event) => event !== next)
   const waiting = countWaitingTestimonials()
-  /** What stands in the way of the mails, said once at the top. */
   const warnings = [
     !mailConfigured() && 'listmonk ist für die Mails nicht eingerichtet (LISTMONK_TX_TEMPLATE_ID): Bestätigungen und Erinnerungen werden nicht verschickt.',
     !cancelLinksConfigured() && 'CANCEL_LINK_SECRET fehlt: Die Mails enthalten keinen Absagelink.',

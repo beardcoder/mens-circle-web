@@ -1,4 +1,3 @@
-/** Someone seated by hand, also on a full evening: a client component. */
 import { button, checkbox, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
@@ -7,14 +6,12 @@ import { island } from '@components/shared/island'
 
 interface Props {
   event: string
-  /** Whether the confirmation box starts ticked (not for an evening that is over). */
   notify: boolean
   full: boolean
 }
 
 const wide = 'sm:col-span-2 lg:col-span-1 xl:col-span-2'
 
-/** A control with its id, name and error line. */
 const field = (name: string) => ({ ...fieldControl('add', name), autocomplete: 'off', class: control('sm') })
 
 function SeatForm({ event, notify, full }: Props) {

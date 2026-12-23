@@ -1,11 +1,5 @@
 import type { PropsWithChildren } from 'hono/jsx'
 
-/**
- * One FAQ item: a native `<details>`, so keyboard and screen readers work as
- * always. The answer opens and closes with a height transition on
- * `::details-content` where `interpolate-size` exists (global.css, "FAQ"); elsewhere,
- * and under reduced motion, it toggles at once.
- */
 interface Props extends PropsWithChildren {
   question: string
 }
@@ -21,7 +15,6 @@ export default function AccordionItem({ question, children }: Props) {
         <span itemprop="name" class="font-sans text-xl font-bold text-pretty text-fg transition-colors duration-180">
           {question}
         </span>
-        {/* A plus whose upright bar folds away into a minus when open. */}
         <span
           aria-hidden="true"
           class="shrink-0 font-display text-[2.25rem] leading-none font-extrabold text-accent transition-transform duration-180 group-open/item:rotate-45"

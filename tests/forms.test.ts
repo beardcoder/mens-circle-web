@@ -15,7 +15,6 @@ const schema = z.object({
 
 const app = new Hono().post('/', form(schema), (c) => c.json(c.req.valid('form'))).onError(answerWrite)
 
-/** A form as lib/form.ts sends it: FormData, multipart. */
 async function post(fields: Record<string, string>): Promise<{ status: number; body: Record<string, unknown> }> {
   const data = new FormData()
 

@@ -6,7 +6,6 @@ interface Props {
   anchor: string
   title: string
   subtitle: string
-  /** The steps, each a `JourneyStep`. */
   steps: Child
 }
 
@@ -30,7 +29,6 @@ export default function JourneySteps({ anchor, title, subtitle, steps }: Props) 
   )
 }
 
-/** A numeral in the ember standing on a thick rule, the step's name and words under it. */
 export function JourneyStep({ title, number, children }: PropsWithChildren<{ title: string; number: number }>) {
   return (
     <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem" class="border-t-4 border-line-bold pr-6">

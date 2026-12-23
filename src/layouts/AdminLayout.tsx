@@ -7,23 +7,12 @@ import PageNote from '@components/admin/PageNote'
 import Container from '@components/shared/Container'
 import AssetTags from '@layouts/AssetTags'
 
-/** What a back-office page hands its frame (`c.render(content, props)`, routes/admin/index.tsx). */
 export interface AdminPageProps {
   title: string
   current?: 'uebersicht' | 'termine' | 'teilnehmer' | 'stimmen'
-  /** The way back, above the title. */
   back?: { href: string; label: string }
-  /** The note after a write (`?ok=`, set by the back office's renderer in routes/admin/index.tsx). */
   note?: { text: string; tone: 'success' | 'error' }
 }
-
-/**
- * The back office's frame, rendered by its jsxRenderer and built from the site's own
- * tokens and components: the bar with the sections (from `md`), on phones the same
- * sections as a bar at the thumb, and the note line (PageNote). Its script renders the
- * client components, every form among them. Behind basic auth; never indexed, never
- * cached.
- */
 
 const SECTIONS = [
   { id: 'uebersicht', href: '/admin', label: 'Übersicht' },

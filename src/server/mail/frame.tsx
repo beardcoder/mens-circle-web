@@ -1,10 +1,3 @@
-/**
- * What every mail shares, as hono/jsx components: the document (the head, the dark
- * opening with word mark, label and title, the paper band for the body, a dark foot)
- * and the pieces more than one mail uses. One function per mail beside this file fills
- * in the body and says the same in a few lines of text. JSX escapes every value; only
- * Outlook's conditional comments and the style sheets go in as `raw()`.
- */
 import { raw } from 'hono/html'
 import type { Child, PropsWithChildren } from 'hono/jsx'
 
@@ -17,14 +10,8 @@ import { config } from '@server/config'
 export const SANS = "'Public Sans','Helvetica Neue',Helvetica,Arial,sans-serif"
 export const DISPLAY = "'Big Shoulders Display','Arial Narrow',Arial,sans-serif"
 
-/** The style of a body paragraph. */
 export const PARAGRAPH = `margin:0 0 18px;font-family:${SANS};font-size:17px;line-height:1.65;color:#1a1d1c;`
 
-/**
- * After the title: Outlook's settings and fallback faces, the web fonts for every other
- * client (from the site itself, never from a third party: no recipient's address leaves
- * our server), then the rules every client reads.
- */
 const HEAD = raw(`<!--[if mso]>
 <noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>
 <style>.em-serif { font-family: Georgia, serif !important; } .em-sans { font-family: Arial, sans-serif !important; }</style>
@@ -32,7 +19,6 @@ const HEAD = raw(`<!--[if mso]>
 <!--[if !mso]><!-->
 <style>
   @font-face { font-family:'Big Shoulders Display'; font-style:normal; font-weight:100 900; font-display:swap; src:url(https://mens-circle.de/fonts/mail/big-shoulders-display.woff2) format('woff2'); }
-  /* Dates and counts stand on the line */
   .em-serif, .em-event__date { font-feature-settings:'lnum'; font-variant-numeric:lining-nums; }
   @font-face { font-family:'Public Sans'; font-style:normal; font-weight:100 900; font-display:swap; src:url(https://mens-circle.de/fonts/mail/public-sans.woff2) format('woff2'); }
 </style>
@@ -55,19 +41,15 @@ const HEAD = raw(`<!--[if mso]>
 
 const OFFICE = { 'xmlns:v': 'urn:schemas-microsoft-com:vml', 'xmlns:o': 'urn:schemas-microsoft-com:office:office' }
 
-/** After the preview, so a client does not fill its line with the mail's first words. */
 const PREVIEW_PAD = '\u2007\u034f'.repeat(6)
 
-/** Outlook knows no `max-width`: it gets the 600px column as a table of its own. */
 const COLUMN_OPEN = raw('<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->')
 const COLUMN_CLOSE = raw('<!--[if mso]></td></tr></table><![endif]-->')
 
-/** No line longer than SMTP allows (998 characters): a break after each block, none inside Outlook's comments. */
 const BLOCK_END = /<!--[\s\S]*?-->|<\/(?:head|title|style|p|h1|h2|ul|li|div|tr|table)>/g
 
 const NBSP_DOT = '\u00a0\u00a0·\u00a0\u00a0'
 
-/** A band: its ground runs from edge to edge, its content stands on the 600px column. */
 const Band = ({ ground, padding, children }: PropsWithChildren<{ ground: string; padding: string }>) => (
   <tr>
     <td align="center" bgcolor={ground} style={`background-color:${ground};`}>
@@ -86,18 +68,13 @@ const Band = ({ ground, padding, children }: PropsWithChildren<{ ground: string;
 
 interface Mail {
   subject: string
-  /** The first words, shown by mail clients beside the subject. */
   preview: string
-  /** The small line above the title. */
   label: string
   title: string
-  /** The paper band's content. */
   body: Child
-  /** The dark band at the foot (`ParticipantFooter`, `AdminFooter`). */
   footer: Child
 }
 
-/** A whole mail as HTML: the opening on ink, the body on paper, then the foot. */
 export const mailHtml = ({ subject, preview, label, title, body, footer }: Mail): string => {
   const html = String(
     <html lang="de" xmlns="http://www.w3.org/1999/xhtml" {...OFFICE}>
@@ -116,7 +93,6 @@ export const mailHtml = ({ subject, preview, label, title, body, footer }: Mail)
           {PREVIEW_PAD}
         </div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border={0} style="background-color:#efece6;">
-          {/* The opening, as on the site: the word mark, then label and title at poster size on the dark ground. */}
           <Band ground="#1a1d1c" padding="22px 40px 44px">
             <table role="presentation" cellpadding="0" cellspacing="0" border={0}>
               <tr>
@@ -146,7 +122,6 @@ export const mailHtml = ({ subject, preview, label, title, body, footer }: Mail)
   return `<!doctype html>\n${html.replace(BLOCK_END, (end) => (end.startsWith('<!--') ? end : `${end}\n`))}`
 }
 
-/** The participant mails' foot: who we are, how to reach us, why this mail came. */
 export const ParticipantFooter = ({ email }: { email: string }) => (
   <Band ground="#1a1d1c" padding="32px 40px 34px">
     <p class="em-serif" style={`margin:0;font-family:${DISPLAY};font-size:21px;font-weight:800;line-height:1.25;color:#efece6;`}>
@@ -183,7 +158,6 @@ export const ParticipantFooter = ({ email }: { email: string }) => (
   </Band>
 )
 
-/** The host's notes carry only where they came from. */
 export const AdminFooter = () => (
   <Band ground="#1a1d1c" padding="18px 40px 22px">
     <p class="em-sans" style={`margin:0;font-family:${SANS};font-size:12px;line-height:1.6;color:#abaaa5;`}>
@@ -195,14 +169,12 @@ export const AdminFooter = () => (
   </Band>
 )
 
-/** An underlined link in the body's ink. */
 export const MailLink = ({ href, nowrap = false, children }: PropsWithChildren<{ href: string; nowrap?: boolean }>) => (
   <a href={href} class="em-link" style={`color:#1a1d1c;text-decoration:underline;text-underline-offset:3px;${nowrap ? 'white-space:nowrap;' : ''}`}>
     {children}
   </a>
 )
 
-/** The closing words and the host's name. */
 export const SignOff = ({ children }: PropsWithChildren) => (
   <>
     <p class="em-sans" style={`margin:32px 0 0;font-family:${SANS};font-size:17px;line-height:1.5;color:#1a1d1c;`}>
@@ -214,7 +186,6 @@ export const SignOff = ({ children }: PropsWithChildren) => (
   </>
 )
 
-/** The host's address as a link, for a participant without a cancel link. */
 export const ContactLink = () => (
   <MailLink href={`mailto:${site.contactEmail}`} nowrap>
     {site.contactEmail}
@@ -223,7 +194,6 @@ export const ContactLink = () => (
 
 export const eventUrl = (ev: EventRecord): string => `${config.APP_URL}/event/${ev.slug}`
 
-/** The pointer to the event page under the participant mails' details. */
 export const EventPageLine = ({ ev }: { ev: EventRecord }) => (
   <p class="em-sans" style={`margin:0 0 18px;font-family:${SANS};font-size:15px;line-height:1.65;color:#565755;`}>
     Adresse und Anfahrt findest du auch auf der <MailLink href={eventUrl(ev)}>Seite des Termins</MailLink>.
@@ -246,11 +216,6 @@ const Fact = ({ name, value, style = '' }: { name: string; value: string; style?
     </tr>
   ) : null
 
-/**
- * The date between two rules, with the facts a participant needs to come. The weekday
- * ("Donnerstag,") and the date ("26. November 2026") each keep to one line, so a
- * narrow mail breaks after the weekday.
- */
 export const DateCard = ({ ev }: { ev: EventRecord }) => {
   const dateLong = formatDateLong(ev.event_date)
   const [weekday, ...rest] = dateLong.split(', ')
@@ -291,7 +256,6 @@ export const DateCard = ({ ev }: { ev: EventRecord }) => {
   )
 }
 
-/** The one action of a mail: square, as everything you press on the site. */
 export const MailButton = ({ href, margin, children }: PropsWithChildren<{ href: string; margin: string }>) => (
   <table role="presentation" cellpadding="0" cellspacing="0" border={0} style={`margin:${margin};`}>
     <tr>
@@ -310,10 +274,8 @@ export const MailButton = ({ href, margin, children }: PropsWithChildren<{ href:
   </table>
 )
 
-/** A text part: its lines, the ones that are `false` left out. */
 export const lines = (...parts: Array<string | false>): string => parts.filter((part) => part !== false).join('\n')
 
-/** The text part's facts: what the date card says. */
 export const textDetail = (ev: EventRecord): string => {
   const timeRange = formatTimeRange(ev.start_time, ev.end_time)
   const address = fullAddress(ev)
@@ -328,6 +290,5 @@ export const textDetail = (ev: EventRecord): string => {
   )
 }
 
-/** The text part's way out: the cancel link, else the host's address. */
 export const cancelLine = (cancelUrl: string): string =>
   cancelUrl ? `Falls dir etwas dazwischenkommt, sag hier ab: ${cancelUrl}` : `Falls dir etwas dazwischenkommt, schreib mir an ${site.contactEmail}.`

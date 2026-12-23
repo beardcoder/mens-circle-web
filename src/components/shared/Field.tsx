@@ -3,15 +3,8 @@ import { fieldHint, fieldLabel } from '@lib/ui'
 
 import { FieldError, useFormId } from '@components/shared/Form'
 
-/**
- * A form field: the visible label, the control (children, `fieldControl`), an optional
- * hint and the control's error line, empty and hidden until the handler refuses the
- * field. The control's id is `<form id>-<name>`, the hint's `<form id>-<name>-hint`.
- * The same family on every form.
- */
 interface Props extends PropsWithChildren {
   label: string
-  /** The control's name. */
   name: string
   optional?: boolean
   hint?: string

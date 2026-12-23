@@ -1,34 +1,15 @@
 import { cx } from '@lib/ui'
 import { atSeat, circleOf, figure, figureLit, flames, freeSeat, ground, horizon, logs, moonPath, skyStars, stars, stones, tones } from '@lib/fire-scene'
 
-/**
- * The fire circle: a wide evening plain with a fire in the middle and men sitting
- * in a circle around it; the place at the front stays free, for the visitor. The
- * horizon's ridges drift with the scroll (`data-ridge`), smoke rises, the flames
- * flicker, and embers rise from the fire (global.css, "Fire, breath
- * and land"). Decorative. It is never lower than a fifth of the window's width:
- * the box crops the drawing from the top, and lower than that it would cut the
- * flames and the heads of the men behind the fire. Geometry in lib/fire-scene.ts.
- *
- * `seats` draws one evening: every registration sits at the fire, the free places
- * are outlined, and the fire burns bigger as the circle fills. `sky` adds that many
- * units of sky above the box, for a backdrop behind a page's opening: more stars,
- * the moon higher up, and smoke that rises into it. The moon shows its real phase.
- */
 interface Props {
   people?: boolean
-  /** The evening's places (the visitor's included) and how many are taken; without it the site's circle of six. */
   seats?: { total: number; taken: number }
-  /** Extra sky above the 1440 × 520 box, in its units. */
   sky?: number
-  /** The moon's centre in the box (before `sky` lifts it). */
   moon?: { x: number; y: number }
-  /** Without smoke and embers: a printed page shows no animation. */
   still?: boolean
   class?: string
 }
 
-/** left %, delay s, duration s, drift rem */
 const sparkList = [
   [47, 0, 7, 2],
   [49, 1.4, 9, -3],
@@ -45,14 +26,12 @@ const sparkList = [
 ]
 
 export default function FireCircle({ people = true, seats: places, sky = 0, moon = { x: 1180, y: 96 }, still = false, class: className }: Props) {
-  // The site's circle keeps its seven places: six men and the visitor's.
   const circle = places ? circleOf(places.total + 1, places.taken) : circleOf()
   const seatsBehind = circle.seated.filter((s) => !s.front)
   const seatsInFront = circle.seated.filter((s) => s.front)
   const allStars = sky > 0 ? [...stars, ...skyStars(sky)] : stars
   const moonY = moon.y - sky
   const lit = moonPath(new Date(), moon.x, moonY, 22)
-  // Embers start at the fire, wherever it stands in a taller box.
   const sparkBottom = (22 * 520) / (520 + sky)
   const smokeRise = 150 + sky * 0.6
 

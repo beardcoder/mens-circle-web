@@ -1,4 +1,3 @@
-/** People (`participant.*`), for the host: one row per address, with the evenings they held a seat on. */
 import { and, eq, ne } from 'drizzle-orm'
 import { z } from 'zod'
 
@@ -8,7 +7,6 @@ import { participants } from '@server/db/schema'
 
 import { done, gone, refuse } from './guards'
 
-/** A person as the host types them in: seated by hand (`registration.add`) or corrected (`participant.update`). */
 export const personFields = z.object({
   first_name: required(100, 'Bitte gib den Vornamen an.'),
   last_name: text(100),
@@ -20,11 +18,9 @@ export const personFields = z.object({
   phone: text(50),
 })
 
-/** A person the host corrects: the fields and the row. */
 export const personChange = personFields.extend({ id })
 
 export const participant = {
-  /** The host corrects a person's details; refused when the address belongs to someone else. */
   update({ id: personId, ...fields }: z.output<typeof personChange>) {
     if (!db().select({ id: participants.id }).from(participants).where(eq(participants.id, personId)).get()) throw gone('Diese Person')
 
@@ -41,7 +37,6 @@ export const participant = {
     return done(`/admin/teilnehmer/${personId}`, 'saved')
   },
 
-  /** Every detail and every registration of the person (the foreign key cascades), also for coming evenings; nobody is told. */
   remove(personId: string) {
     db().delete(participants).where(eq(participants.id, personId)).run()
 

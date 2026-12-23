@@ -1,8 +1,6 @@
-/** "Musterstraße 1, 94315 Straubing", from whichever parts are set. */
 export const fullAddress = (ev: { street: string; postal_code: string; city: string }): string =>
   [ev.street, [ev.postal_code, ev.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
 
-/** A phone number as `tel:` and wa.me take it: digits with the country code (German numbers assumed). */
 export const phoneLinks = (phone: string): { tel: string; whatsapp: string } | null => {
   const digits = phone.replace(/[^\d+]/g, '')
 

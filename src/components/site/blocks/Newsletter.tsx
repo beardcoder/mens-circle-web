@@ -3,10 +3,6 @@ import FireCircle from '@components/site/brand/FireCircle'
 import NewsletterForm from '@components/site/forms/NewsletterForm'
 import WhatsAppGroup from '@components/site/WhatsAppGroup'
 
-/**
- * The last band: the fire without the men on the stone, then the dark ground with
- * the dates by mail and the WhatsApp group, running into the footer.
- */
 interface Props {
   title: string
   text: string

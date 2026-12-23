@@ -1,4 +1,3 @@
-/** A person's details, a client component: a refusal marks the fields and says so under the button. */
 import { button, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'

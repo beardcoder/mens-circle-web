@@ -1,4 +1,3 @@
-/** `/admin/teilnehmer/:id`: one person: how to reach him, his evenings, his details, and deleting him. */
 import { desc, eq, getTableColumns } from 'drizzle-orm'
 import { type EventRecord, eventFromRow } from '@lib/event'
 import { phoneLinks } from '@lib/format'
@@ -16,7 +15,6 @@ import type { AdminPageProps } from '@layouts/AdminLayout'
 
 const findParticipant = (id: string) => db().select().from(participants).where(eq(participants.id, id)).get() ?? null
 
-/** A person's registrations with their evenings, newest evening first (seat counts are not read here). */
 const listRegistrationsOfParticipant = (participantId: string): Array<{ registration: RegistrationRecord; event: EventRecord }> =>
   db()
     .select({ registration: registrationColumns, event: getTableColumns(events) })

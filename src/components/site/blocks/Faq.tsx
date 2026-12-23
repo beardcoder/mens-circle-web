@@ -9,11 +9,6 @@ interface Props extends PropsWithChildren {
   title: string
 }
 
-/**
- * Questions people ask before they come, on the lighter ground under a rising edge:
- * the title and the way to ask what is not there on the left, the questions
- * (`AccordionItem`) beside it.
- */
 export default function Faq({ anchor, title, children }: Props) {
   return (
     <Section id={anchor} ground="alt" cut="up" labelledby={`${anchor}-title`}>
@@ -30,7 +25,6 @@ export default function Faq({ anchor, title, children }: Props) {
             .
           </p>
         </div>
-        {/* A thick rule over the first question; each item closes with its own rule. */}
         <div class="grid border-t-2 border-line-bold md:col-span-7">{children}</div>
       </div>
     </Section>

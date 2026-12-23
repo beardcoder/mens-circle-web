@@ -1,8 +1,3 @@
-/**
- * The one form for an evening, new or stored, a client component. Native controls (the
- * phone's own date and time pickers), a single column on phones. A refusal marks its
- * fields and says so under the button, and what was typed stays.
- */
 import { button, checkbox, control, cx } from '@lib/ui'
 
 import Field from '@components/shared/Field'
@@ -10,12 +5,9 @@ import Form, { fieldControl, FormStatus, Submit } from '@components/shared/Form'
 import { island } from '@components/shared/island'
 
 interface Props {
-  /** The POST handler it is sent to (`/admin/api/termin/anlegen` or `/admin/api/termin/speichern`). */
   action: string
-  /** What the fields show: the stored evening, or a suggestion for a new one. */
   values: Record<string, string>
   submit: string
-  /** The stored event's id, for an update. */
   id?: string
 }
 

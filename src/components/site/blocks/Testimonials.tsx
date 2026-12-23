@@ -2,13 +2,6 @@ import { cx, link } from '@lib/ui'
 
 import Section from '@components/site/ui/Section'
 
-/**
- * What men who were there wrote: every voice in full, up to three side by side,
- * each under an ember rule with its author; a single voice is set large, so the band
- * is not two thirds empty. While none is published only the
- * link to share one; a failed read says so.
- */
-/** A published voice as the public pages show it. */
 export interface TestimonialDTO {
   quote: string
   author: string | null

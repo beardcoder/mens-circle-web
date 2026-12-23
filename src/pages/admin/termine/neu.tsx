@@ -1,4 +1,3 @@
-/** `/admin/termine/neu`: a new evening, prefilled from the latest one or a copied one (`?von=<id>`); it starts as a draft. */
 import type { EventRecord } from '@lib/event'
 import type { Loaded, PageContext } from '@lib/page'
 import { addDays, todayBerlin } from '@lib/time'
@@ -9,7 +8,6 @@ import EventForm from '@components/admin/EventForm'
 import { eventFormValues } from '@actions/events'
 import type { AdminPageProps } from '@layouts/AdminLayout'
 
-/** The first day after `after` that falls on the weekday of `like`. */
 const nextSameWeekday = (like: string, after: string): string => {
   const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay()
   let day = addDays(after, 1)
@@ -19,11 +17,6 @@ const nextSameWeekday = (like: string, after: string): string => {
   return day
 }
 
-/**
- * A new evening, filled in from a template (`from`, or the latest evening): same
- * title, hours, place and seats, on the template's weekday about two weeks after
- * the latest evening (or after today, once that is over). A draft until the host publishes it.
- */
 export const suggestEvent = (from: EventRecord | null, today = todayBerlin()): Record<string, string> => {
   const [latest] = listEvents({ newestFirst: true, limit: 1 })
   const template = from ?? latest

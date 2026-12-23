@@ -1,7 +1,6 @@
 import type { PropsWithChildren } from 'hono/jsx'
 import { button, type ButtonSize, type ButtonVariant, cx } from '@lib/ui'
 
-/** A link styled as a button when it has an `href`, a real `<button>` otherwise. */
 interface Props extends PropsWithChildren {
   href?: string
   variant?: ButtonVariant

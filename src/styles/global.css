@@ -1,15 +1,9 @@
-/**
- * Public site entry: Tailwind plus the shared design system (theme.css).
- */
 @import 'tailwindcss' source('..');
 @import './fonts.css';
 @import './theme.css';
 
-/* Classes come from src/ only (`source('..')`): words in docs, mail templates or
-   tests never become utilities. Server-only code holds no markup. */
 @source not '../actions';
 
-/* Printing a page of the site: black on white, A4 margins. */
 @media print {
   body {
     font-size: 11pt;
@@ -27,12 +21,6 @@
   }
 }
 
-/* ── Page transitions ─────────────────────────────────────────────────────── */
-
-/* A page change: the new page wipes in behind a slanted edge, like the section
-   cuts, while the old one holds; the header stays put. Cross-document View
-   Transitions (`@view-transition`); a browser without them simply loads the page,
-   and under reduced motion there is no transition. */
 @view-transition {
   navigation: auto;
 }
@@ -75,14 +63,6 @@
   }
 }
 
-/* ── Fire, breath and land ────────────────────────────────────────────────── */
-
-/* The fire circle (FireCircle.tsx): sparks rise from the fire, three shards of
-   smoke drift up, the flames flicker, each layer at its own pace. The breath pacer
-   (BreathPacer.tsx): a hexagon that widens for four seconds and releases for six,
-   the word "Ein" or "Aus" in its centre. The breath curve (Breath.tsx) rises for
-   four parts, falls for six, and an ember segment travels along it. Transforms and
-   opacity only; at rest under reduced motion and in print. */
 [data-spark] {
   position: absolute;
   bottom: 22%;
@@ -135,7 +115,6 @@
     animation-delay: -1.2s;
   }
 
-  /* Three layers at prime-ish paces, so the flicker never repeats in step. */
   [data-flame='outer'] {
     animation: flame 2.3s ease-in-out infinite;
   }
@@ -183,7 +162,6 @@
   }
 }
 
-/* About four seconds in, six seconds out. */
 @keyframes breath {
   0%,
   100% {
@@ -195,7 +173,6 @@
   }
 }
 
-/* Taller and narrower, then lower and wider, leaning left and right. */
 @keyframes flame {
   0%,
   100% {
@@ -269,7 +246,6 @@
   }
 }
 
-/* What a man does not have to do: struck with one slanted ember stroke. */
 [data-strike] {
   position: relative;
   display: inline-block;
@@ -286,12 +262,6 @@
   transform: rotate(-2.5deg);
 }
 
-/* ── The opening ──────────────────────────────────────────────────────────── */
-
-/* The opening of every page arrives once on load, in about a second, and then
-   stands: the title's words rise, then the lead, the actions and the date fade up
-   one after the other. Transforms and opacity only, no script; without motion the
-   opening stands as written. */
 @media (prefers-reduced-motion: no-preference) {
   [data-opening] [data-enter='words'] [data-word] {
     animation: enter-word 700ms var(--ease-out) backwards;
@@ -303,8 +273,6 @@
     animation-delay: calc(0.3s + var(--enter-delay, 0s));
   }
 
-  /* A phone's screen is small and close: the same distance in the same time reads
-     as a jolt there, so the opening takes a little longer. */
   @media (width < 48rem) {
     [data-opening] [data-enter='words'] [data-word] {
       animation-duration: 900ms;
@@ -332,25 +300,18 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* A chair taken just now, by the registration that was sent (EventSignUp). */
   [data-seat='taking'] {
     transform-origin: bottom;
     animation: seat-take 0.6s var(--ease-out) 0.2s backwards;
   }
 }
 
-/* A chair fills from the ground up. */
 @keyframes seat-take {
   from {
     scale: 1 0;
   }
 }
 
-/* ── FAQ ─────────────────────────────────────────────────────────────────── */
-
-/* An answer unfolds natively: `::details-content` animates its height to `auto`
-   (`interpolate-size`) and fades with it, so the text does not pop in ahead of the
-   space it gets. Browsers without it, and reduced motion, toggle at once. */
 @supports (interpolate-size: allow-keywords) {
   @media (prefers-reduced-motion: no-preference) {
     [data-accordion] {
@@ -374,13 +335,6 @@
   }
 }
 
-/* ── Motion: scroll ───────────────────────────────────────────────────────── */
-
-/* Driven by scroll and view timelines, no script; browsers without them show
-   everything at rest. An ember line at the left edge grows with the page's scroll;
-   the horizon's ridges drift at their own depth (`--depth`) while the opening
-   scrolls away; titles and numerals slide in once along the diagonal as they
-   enter (`data-reveal`, `--delay` to stagger). */
 @supports (animation-timeline: scroll()) {
   @media screen and (prefers-reduced-motion: no-preference) {
     [data-scroll-line] {
@@ -394,10 +348,6 @@
       animation-range: 0 100vh;
     }
 
-    /* The range is measured in the window, not in the element: a short title
-       measured by its own height would be in place after a few pixels, which a
-       thumb's flick on a phone passes at once. It arrives over the lowest
-       quarter of the window (a third on phones), so it is always seen moving. */
     [data-reveal] {
       animation: reveal linear both;
       animation-timeline: view();
@@ -443,14 +393,8 @@
   }
 }
 
-/* The desktop event dock follows the scroll. */
 @supports (animation-timeline: view()) {
   @media screen and (prefers-reduced-motion: no-preference) {
-    /* The event page's dock under the bar follows the title: as the title passes
-       under the bar the dock slides out from behind it, and back in as the title
-       returns. The title's own view timeline drives it (`body` lifts the name to
-       where the dock can see it; the inset is the bar), so the dock is always
-       exactly as far in as the title is out. */
     body {
       timeline-scope: --event-title;
     }
@@ -468,7 +412,6 @@
   }
 }
 
-/* Both ends are written out: the dock's own classes rest it hidden for the fallback. */
 @keyframes dock-slide {
   from {
     opacity: 0;

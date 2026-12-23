@@ -1,39 +1,30 @@
-# build output
 dist/
 build/
 
-# dependencies
 node_modules/
 
-# SQLite runtime data (persisted in a Coolify volume, never committed)
 data/
 *.db
 *.db-wal
 *.db-shm
 
-# logs / env
 *.log
 .env
 .env.local
 .env.production
 
-# os / editor
 .DS_Store
 .idea/
 .vscode/
 .shots/
 
-# Local browser verification artifacts
 .playwright-cli/
 output/playwright/
 
-# Local secrets
 .env.*.local
 
-# Codex local configuration
 .codex/
 
-# Local agent tooling (ruflo, Claude Flow, Codex): never part of the project
 .agents/
 .claude-flow/
 .swarm/

@@ -1,4 +1,3 @@
-/** `/admin/termine/:id`: one evening for the host: its seats, its list, someone seated by hand and a message to everyone on it. */
 import { desc, eq } from 'drizzle-orm'
 import type { EventRecord } from '@lib/event'
 import { fullAddress } from '@lib/format'
@@ -18,14 +17,12 @@ import RegistrationRow from '@components/admin/RegistrationRow'
 import SeatForm from '@components/admin/SeatForm'
 import type { AdminPageProps } from '@layouts/AdminLayout'
 
-/** The messages sent to the evening's list, newest first. */
 const listMessages = (eventId: string) =>
   db().select().from(eventMessages).where(eq(eventMessages.event_id, eventId)).orderBy(desc(eventMessages.sent_at)).all()
 
 const quiet = cx(link, 'inline-flex min-h-11 items-center text-base font-bold')
 const heading = 'font-display text-xl font-extrabold text-fg'
 
-/** The list: who holds a seat, then who gave theirs back. */
 function People({ event, seated, others }: { event: EventRecord; seated: RegistrationRecord[]; others: RegistrationRecord[] }) {
   const allAddresses = seated.map((registration) => registration.email).join(',')
 
@@ -70,7 +67,6 @@ function People({ event, seated, others }: { event: EventRecord; seated: Registr
   )
 }
 
-/** Someone seated by hand, also on a full evening. */
 function AddPerson({ event }: { event: EventRecord }) {
   return (
     <section aria-labelledby="add-title" class="border-t-2 border-line-bold pt-4">
@@ -82,7 +78,6 @@ function AddPerson({ event }: { event: EventRecord }) {
   )
 }
 
-/** A message to everyone who holds a seat, and the ones sent before. */
 function Message({ event, seats, messages, mailReady }: { event: EventRecord; seats: number; messages: ReturnType<typeof listMessages>; mailReady: boolean }) {
   return (
     <section aria-labelledby="message-title" class="border-t-2 border-line-bold pt-4">

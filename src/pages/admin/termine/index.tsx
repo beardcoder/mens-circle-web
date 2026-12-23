@@ -1,4 +1,3 @@
-/** `/admin/termine`: the coming evenings, drafts included, and the last fifty past ones. */
 import { todayBerlin } from '@lib/time'
 import { button, cx } from '@lib/ui'
 import { listEvents } from '@server/db/queries'

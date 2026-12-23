@@ -1,4 +1,3 @@
-/** `/admin/stimmen`: the voices waiting for release and the published ones; edit, delete, or type one in. */
 import { asc, desc } from 'drizzle-orm'
 import { formatInstant } from '@lib/time'
 import { button } from '@lib/ui'
@@ -9,12 +8,10 @@ import Action from '@components/admin/Action'
 import VoiceForm, { NewVoiceForm } from '@components/admin/VoiceForm'
 import type { AdminPageProps } from '@layouts/AdminLayout'
 
-/** Every voice: the waiting ones first, then newest first. */
 const listTestimonials = () => db().select().from(testimonials).orderBy(asc(testimonials.is_published), desc(testimonials.created_at)).all()
 
 type Voice = ReturnType<typeof listTestimonials>[number]
 
-/** One voice: the text, who and when, release or withdraw, and behind `<details>` its edit and delete (VoiceForm). */
 function VoiceRow({ voice }: { voice: Voice }) {
   return (
     <li class="grid gap-3 border-b border-line-strong py-5">

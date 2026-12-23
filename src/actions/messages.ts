@@ -1,7 +1,3 @@
-/**
- * Messages to an evening's list (`message.*`), for the host: one mail to everyone who
- * holds a seat, each with their own cancel link, logged in `event_messages`.
- */
 import { z } from 'zod'
 
 import { id, required } from './fields'
@@ -22,7 +18,6 @@ export const messageFields = z.object({
 })
 
 export const message = {
-  /** To everyone who holds a seat, each with their own cancel link. */
   async send({ event: eventId, subject, body }: z.output<typeof messageFields>) {
     const evening = eventOf(eventId)
     let sent = 0

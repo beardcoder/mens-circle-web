@@ -1,4 +1,3 @@
-/** Every unknown path (`app.notFound`, status 404): where the visitor can go instead. */
 import site from '@data/site.json'
 import type { PageContext } from '@lib/page'
 import { link } from '@lib/ui'

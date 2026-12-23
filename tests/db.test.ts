@@ -8,7 +8,6 @@ import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/bun-sqlite'
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator'
 
-/** A database migrated only up to `tag`, as production stood then; `rest()` applies the migrations after it. */
 const databaseAt = (tag: string) => {
   const folder = mkdtempSync(join(tmpdir(), 'migrations-'))
   const journal = JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8')) as { entries: Array<{ tag: string }> }

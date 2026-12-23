@@ -26,7 +26,6 @@ describe('logo files', () => {
 })
 
 describe('the icon on the pixel grid', () => {
-  /** The x of the upright sides (every corner but the two points). */
   const xs = (points: readonly (readonly [number, number])[]): number[] => points.filter((_, i) => i % 3 !== 0).map(([x]) => x)
 
   test.each([16, 32, 48])('the tab drawing at %ipx: every corner on a whole or half pixel, upright sides on pixel edges', (size) => {
@@ -39,7 +38,6 @@ describe('the icon on the pixel grid', () => {
 
     for (const x of [...xs(outer), ...xs(inner), ...xs(centre)]) expect(Number.isInteger(x)).toBe(true)
 
-    // Symmetric about the middle, and the points stay inside the square.
     expect(outer[0]).toEqual([size / 2, 0])
     expect(outer[3]).toEqual([size / 2, size])
   })

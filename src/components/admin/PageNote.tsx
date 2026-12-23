@@ -1,8 +1,3 @@
-/**
- * The back office's note line, a client component above the page: the last write's note
- * (`?ok=`, read by the page), or, empty and hidden until then, where a form without a
- * line of its own answers (`<Form note>`).
- */
 import { useEffect, useState } from 'hono/jsx'
 
 import { listenToNotes, type Said } from '@components/shared/Form'

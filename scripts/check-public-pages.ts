@@ -1,8 +1,3 @@
-/**
- * Production HTML regression checks. Run after build, against server.ts or, with
- * `SERVER_BINARY`, the compiled executable; all data lives in a disposable site
- * (sandbox.ts).
- */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
@@ -13,13 +8,10 @@ import { createSandbox } from './sandbox'
 const sandbox = await createSandbox('pages')
 const CANCEL_LINK_SECRET = 'pages-check-secret-of-at-least-32-characters'
 const ADMIN_PASSWORD = 'pages-check-password'
-/** The host's sign-in: basic auth, any user name. */
 const HOST = `Basic ${btoa(`host:${ADMIN_PASSWORD}`)}`
 
-// The links this script signs must verify on the server it starts.
 config.CANCEL_LINK_SECRET = CANCEL_LINK_SECRET
 
-/** A form sent to its write's handler by fetch (components/shared/Form.tsx), as a browser of the site sends it; redirects are read, not followed. */
 const formPost = (origin: string, body: Record<string, string>, authorization?: string): RequestInit => ({
   method: 'POST',
   redirect: 'manual',
@@ -33,7 +25,6 @@ const formPost = (origin: string, body: Record<string, string>, authorization?: 
   body: new URLSearchParams(body),
 })
 
-/** What a write answered. */
 interface Answer {
   to?: string
   message?: string
@@ -41,7 +32,6 @@ interface Answer {
   fields?: Record<string, string>
 }
 
-/** The signed cancel link: GET shows, the write cancels once and sends back to the page, anything else is refused privately. */
 async function checkCancelLink(origin: string): Promise<void> {
   const bogus = await fetch(`${origin}/anmeldung/absagen?token=forged.token`)
   const bogusHtml = await bogus.text()
@@ -61,7 +51,6 @@ async function checkCancelLink(origin: string): Promise<void> {
   assert.match(pageHtml, /<form[^>]*action="\/api\/absage"/)
   assert.match(pageHtml, /data-form="cancel"/)
 
-  /** Cancels by the link's token, then shows the page the write sends back to. */
   const cancel = async () => {
     const answer = (await fetch(`${origin}/api/absage`, formPost(origin, { token: link.searchParams.get('token')! })).then((r) => r.json())) as Answer
 
@@ -99,7 +88,6 @@ async function readPage(origin: string, path: string, status = 200): Promise<str
   return html
 }
 
-/** Headers every response carries. */
 function checkHeaders(path: string, headers: Headers): string {
   const csp = headers.get('content-security-policy') ?? ''
 
@@ -111,7 +99,6 @@ function checkHeaders(path: string, headers: Headers): string {
   return csp
 }
 
-/** The page CSP, a header whose script-src holds the hash of every inline script and never 'unsafe-inline'. */
 async function checkSecurity(origin: string, path: string): Promise<void> {
   const response = await fetch(`${origin}${path}`, { redirect: 'manual' })
   const html = await response.text()
@@ -134,7 +121,6 @@ async function checkSecurity(origin: string, path: string): Promise<void> {
   }
 }
 
-/** The registration: a server-rendered form, sent to its handler, answered with JSON. */
 async function checkRegistration(origin: string, eventId: string): Promise<void> {
   const page = await readPage(origin, '/event/testabend')
 
@@ -162,7 +148,6 @@ async function checkRegistration(origin: string, eventId: string): Promise<void>
   assert.match(((await valid.json()) as Answer).message ?? '', /Dein Platz ist reserviert, Erst\./)
 }
 
-/** The back office: closed without the password (basic auth), private, and working through its writes. */
 async function checkAdmin(origin: string): Promise<void> {
   for (const path of ['/admin', '/admin/termine', '/admin/termine/open', '/admin/termine/open/teilnehmer.csv', '/admin/teilnehmer', '/admin/stimmen']) {
     const closed = await fetch(`${origin}${path}`, { redirect: 'manual' })
@@ -178,10 +163,8 @@ async function checkAdmin(origin: string): Promise<void> {
   assert.equal(wrong.status, 401, 'a wrong password is refused')
   await wrong.text()
 
-  /** A host write, posted to its handler as its form does. */
   const act = (path: string, body: Record<string, string>, authorization = HOST) => fetch(`${origin}${path}`, formPost(origin, body, authorization))
 
-  /** Where a write sends the browser next. */
   const next = async (response: Response | Promise<Response>) => ((await (await response).json()) as Answer).to ?? ''
 
   const anonymous = await act('/admin/api/termin/zurueckziehen', { id: 'open' }, '')
@@ -201,7 +184,6 @@ async function checkAdmin(origin: string): Promise<void> {
   assert.match(overviewHtml, /Nächster Abend/)
   assert.match(overviewHtml, /PRIVATE EVENT|1\. März 2099/, 'drafts are listed for the host')
 
-  // A new evening: prefilled from the latest one; a refusal names the field; created as a draft, then published.
   const blank = await get('/admin/termine/neu').then((r) => r.text())
 
   assert.match(blank, /name="start_time"[^>]*value="19:00"|value="19:00"[^>]*name="start_time"/)
@@ -220,7 +202,6 @@ async function checkAdmin(origin: string): Promise<void> {
   assert.match(await next(act('/admin/api/termin/veroeffentlichen', { id: eventId })), /ok=published/)
   assert.equal((await fetch(`${origin}/event/neuer-abend-2099-04-01`)).status, 200, 'published and live at once')
 
-  // Seat someone by hand, then read the list and the CSV.
   const add = { event: eventId, first_name: 'Hand', last_name: 'Eingetragen', email: 'hand@example.invalid', phone: '0170 1234567' }
 
   assert.match(await next(act('/admin/api/anmeldung/anlegen', add)), /ok=seated/)
@@ -239,18 +220,15 @@ async function checkAdmin(origin: string): Promise<void> {
   assert.match(await csv.text(), /"Hand";"Eingetragen";"hand@example\.invalid"/)
   assert.match(await get('/admin/teilnehmer?q=hand').then((r) => r.text()), /Hand Eingetragen/)
 
-  // Voices: publishing the waiting one puts it on the home page at once.
   assert.match(await get('/admin/stimmen').then((r) => r.text()), /PRIVATE QUOTE/)
   assert.match(await next(act('/admin/api/stimme/veroeffentlichen', { id: 'hidden' })), /ok=published-voice/)
   assert.match(await fetch(origin).then((r) => r.text()), /PRIVATE QUOTE/)
   assert.equal((await act('/admin/api/stimme/zurueckziehen', { id: 'hidden' })).status, 200)
 
-  // Deleting the evening takes its list along.
   assert.match(await next(act('/admin/api/termin/loeschen', { id: eventId })), /ok=deleted/)
   assert.doesNotMatch(await get('/admin/teilnehmer').then((r) => r.text()), /Hand Eingetragen/)
 }
 
-/** The portrait and the stylesheet are hashed build files; nothing is transformed on request. */
 async function checkAssets(origin: string, home: string): Promise<void> {
   const image = /<img[^>]+src="([^"]+)"/.exec(home)?.[1] ?? ''
 
@@ -277,7 +255,6 @@ async function checkAssets(origin: string, home: string): Promise<void> {
 }
 
 try {
-  // An empty database: an empty schedule.
   await withServer(async (origin) => {
     for (const path of ['/', '/event']) {
       const html = await readPage(origin, path)
@@ -314,8 +291,6 @@ try {
   await withServer(async (origin) => {
     const home = await readPage(origin, '/')
 
-    // The page cache (hono/cache): keyed by the path, so a cookie or a query string neither
-    // bypasses nor splits it; it keeps a page until a write empties it (checkRegistration).
     sandbox.exec(`UPDATE testimonials SET quote = 'Eine geänderte Erfahrung.' WHERE id = 'approved'`)
 
     for (const [url, init] of [
@@ -336,7 +311,6 @@ try {
     assert.match(home, /1\. Januar 2099/)
     assert.match(home, /Platz reservieren/)
     assert.match(home, /Eine freigegebene Erfahrung/)
-    // Every voice is read in full; nothing folds behind a click.
     assert.match(home, /(Eine längere Erfahrung\. ?){25}/)
     assert.doesNotMatch(home, /<details class="group\/quote"/)
     assert.match(overview, /data-state="full"/)
@@ -353,7 +327,6 @@ try {
     await checkRegistration(origin, 'open')
     assert.match(await fetch(origin).then((r) => r.text()), /Eine geänderte Erfahrung/, 'the sign-up emptied the page cache')
 
-    // The calendar file iOS opens: a real URL, text/calendar, inline, linked from the page.
     const eventHtml = await fetch(`${origin}/event/testabend`).then((r) => r.text())
 
     assert.match(eventHtml, /href="\/api\/public\/events\/testabend\/ics"/)
@@ -451,7 +424,6 @@ try {
     )
   })
 
-  // A malformed disposable database exercises unavailable-data states on a fresh server/cache.
   sandbox.breakTable('testimonials')
 
   await withServer(async (origin) => {
@@ -476,7 +448,6 @@ try {
     }
   })
 
-  // A database the server cannot read fails the health probe instead of reporting ok.
   await withServer(async (origin) => {
     for (const method of ['GET', 'HEAD']) {
       const health = await fetch(`${origin}/health`, { method })

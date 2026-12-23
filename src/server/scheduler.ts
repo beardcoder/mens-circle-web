@@ -1,10 +1,4 @@
 /* eslint-disable no-console */
-/**
- * The site's clock, in process: every quarter hour the reminder pass, and once a
- * Berlin day (from 03:00) the deletion of old registrations. Started by server.ts
- * once it listens; a second start is a no-op. More than one replica would send
- * reminders twice, one more reason for a single process.
- */
 import { eq, inArray, lt, sql } from 'drizzle-orm'
 
 import { candidateDays, reminderDue } from '@lib/registration'
@@ -17,7 +11,6 @@ import { events, meta, registrations } from '@server/db/schema'
 import { eventReminder } from '@server/mail/event-reminder'
 import { deliver } from '@server/mailer'
 
-/** The reminder pass, every quarter hour: every seat of a published event in its reminder window that has none yet. Idempotent. */
 export async function sendDueReminders(now: Date = new Date()): Promise<number> {
   const { from, to } = candidateDays(now)
   let sent = 0
@@ -40,11 +33,6 @@ export async function sendDueReminders(now: Date = new Date()): Promise<number> 
   return sent
 }
 
-/**
- * Data minimisation, once a Berlin day: `RETENTION_DAYS` after an event's day its
- * registrations are deleted, and with them every person who is on no other list.
- * Voices carry no address at all. Returns how many registrations went.
- */
 export function deleteOldRegistrations(now: Date = new Date(), days = config.RETENTION_DAYS): number {
   const day = addDays(todayBerlin(now), -days)
   const before = db()
@@ -63,7 +51,6 @@ const TICK_MS = 15 * 60_000
 const RETENTION_FROM = 3 * 60
 const RETENTION_KEY = 'retention_day'
 
-/** The Berlin day the retention last ran (`meta`), so a restart does not run it twice a day. */
 const lastRetentionDay = (): string | null => db().select({ value: meta.value }).from(meta).where(eq(meta.key, RETENTION_KEY)).get()?.value ?? null
 
 const noteRetentionDay = (value: string): void => {
@@ -86,7 +73,6 @@ const tick = async (): Promise<void> => {
 }
 
 export const startScheduler = (): void => {
-  // Timers never keep the process alive on their own.
   setTimeout(() => void tick(), 20_000).unref()
   setInterval(() => void tick(), TICK_MS).unref()
 }

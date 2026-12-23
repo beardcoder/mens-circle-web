@@ -10,12 +10,6 @@ interface Props {
   events: PublicEvent[] | null
 }
 
-/**
- * The dates on /event — what the page is for: every upcoming date as the same
- * EventSummary (the soonest first), and beside them, smaller, the way to hear
- * about the next ones. Three states: dates, none, and a failed read, which
- * never reads as "no date planned".
- */
 export default function EventList({ events }: Props) {
   return (
     <Section

@@ -1,7 +1,3 @@
-/**
- * The back office's script, built by Vite (vite.config.ts) and loaded by AdminLayout: it
- * renders the page's client components (islands), every form among them.
- */
 import Action from '@components/admin/Action'
 import EventForm from '@components/admin/EventForm'
 import MessageForm from '@components/admin/MessageForm'

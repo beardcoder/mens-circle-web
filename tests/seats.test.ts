@@ -3,8 +3,6 @@ import { expect, test } from 'bun:test'
 import { seatFill, seatSlots } from '../src/components/shared/SeatBar'
 import { accentLastWord } from '../src/components/site/event/EventIntro'
 
-// The bar repeats the seats line in a shape; it must never show more room than exists.
-
 test('the bar fills with the taken seats', () => {
   expect(seatFill({ total: 8, free: 3 })).toBe(5 / 8)
   expect(seatFill({ total: 12, free: 12 })).toBe(0)

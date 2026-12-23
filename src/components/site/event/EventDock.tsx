@@ -1,22 +1,10 @@
-/**
- * The evening's title and date under the bar once the title has scrolled away, a client
- * component. Where the browser has scroll-driven animations the title's view timeline
- * moves it (global.css, "Motion: scroll"): it slides in as the title leaves and out as
- * it returns, with no script. Elsewhere, and under reduced motion, one observer on the
- * title (`data-event-title`) sets `data-visible` and CSS shows or hides it; the same
- * threshold shows the date in the phone's bar (`data-event-visible` on the header). No
- * layout reads, no copies. A visual continuation of the heading, never a second heading
- * or focus target; hidden without the script.
- */
 import { useEffect, useState } from 'hono/jsx'
 
 import Container from '@components/shared/Container'
 import { inBrowser, island } from '@components/shared/island'
 
 interface Props {
-  /** The title as its lead and its last word in the accent. */
   title: { lead: string; accent: string }
-  /** The Berlin calendar day (`datetime`), the intro's date line and hours, word for word. */
   day: string
   dateLabel: string
   hours: string

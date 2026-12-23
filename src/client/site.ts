@@ -1,7 +1,3 @@
-/**
- * The site's script, built by Vite (vite.config.ts) and loaded by SiteLayout: it renders
- * the page's client components (islands) in the browser. A page without one does nothing.
- */
 import EventDock from '@components/site/event/EventDock'
 import EventMap from '@components/site/event/EventMap'
 import EventSignUp from '@components/site/event/EventSignUp'

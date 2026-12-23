@@ -1,4 +1,3 @@
-/** One published evening as a calendar file: `GET /api/public/events/<slug>/ics`. */
 import { buildIcs, calendarEventFrom } from '@lib/ics'
 import type { PageContext } from '@lib/page'
 import { readPublishedEvent } from '@server/db/queries'

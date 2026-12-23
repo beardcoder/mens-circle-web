@@ -6,21 +6,13 @@ import { button, cx, link } from '@lib/ui'
 import Action from '@components/admin/Action'
 import NoteForm from '@components/admin/NoteForm'
 
-/**
- * One person on an evening's list: the name as the row, and behind it (a native
- * `<details>`) how to reach him, the host's note and what can be done: small client
- * components (NoteForm, Action) sent to their POST handlers (`/admin/api/anmeldung/*`);
- * a refusal shows in the page's note.
- */
 interface Props {
   registration: RegistrationRecord
-  /** Whether he holds a seat (else: cancelled). */
   seated: boolean
 }
 
 const chip = 'inline-flex min-h-11 items-center border-2 border-line-bold px-3 text-base font-bold text-fg hover:bg-fg hover:text-surface'
 
-/** When he signed up, cancelled, and which mails he got. */
 const history = (r: RegistrationRecord, seated: boolean): string =>
   [
     r.registered_at && `Angemeldet ${formatInstant(r.registered_at)}`,

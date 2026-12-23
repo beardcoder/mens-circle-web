@@ -1,12 +1,3 @@
-/**
- * The BayernAtlas map of the evening's place, a client component: the web component
- * (`<bayern-atlas>`, an iframe of the Bavarian survey's map, which carries its own
- * attribution) loads only when the map is about to scroll into view, and a page without
- * a map loads nothing. Its script is a classic one, not `type="module"` as its docs
- * show: a module is fetched with CORS, and atlas.bayern.de allows only a few origins.
- * The file is a plain bundle, so it runs either way. Until the map answers a skeleton
- * pulses; if it cannot load, a line says so (the address and the route links stay).
- */
 import { useEffect, useRef, useState } from 'hono/jsx'
 
 import { island } from '@components/shared/island'
@@ -20,13 +11,11 @@ interface BayernAtlas extends HTMLElement {
 interface Props {
   lat: number
   lng: number
-  /** The place's name, the marker's label. */
   title: string
 }
 
 let script: Promise<void> | undefined
 
-/** Loads the component script once, however many maps a page has. */
 function loadScript(): Promise<void> {
   script ??= new Promise((resolve, reject) => {
     const element = Object.assign(document.createElement('script'), { src: SCRIPT_URL })
@@ -49,8 +38,6 @@ function EventMap({ lat, lng, title }: Props) {
 
     if (!root.current || !map) return
 
-    // The iframe answers with `baLoad`; commands sent before it would be lost. A label
-    // makes the marker selectable, which shows the place's name.
     const ready = (): void => {
       map.addMarker([lng, lat], { label: title })
       setState('ready')

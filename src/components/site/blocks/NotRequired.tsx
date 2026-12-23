@@ -2,11 +2,6 @@ import type { PropsWithChildren } from 'hono/jsx'
 
 import Section from '@components/site/ui/Section'
 
-/**
- * What a man does not have to do: the title on one line across the window, then
- * one row per thing, struck with an ember stroke, the reason beside it. The rows
- * step in and out from the left edge (`NotRequiredItem`), the land's broken edge.
- */
 interface Props extends PropsWithChildren {
   anchor: string
   title: string
@@ -25,12 +20,9 @@ export default function NotRequired({ anchor, title, children }: Props) {
 
 interface ItemProps extends PropsWithChildren {
   title: string
-  /** How far the title steps in from the left, in percent of its column (less on phones, more on wide
-   *  windows). Only the title steps: the reasons keep one column, so they read as one list. */
   indent: number
 }
 
-/** One thing a man does not have to do, struck, and the reason beside it. */
 export function NotRequiredItem({ title, indent, children }: ItemProps) {
   return (
     <li class="grid gap-x-12 gap-y-3 border-b-2 border-line-bold py-6 pr-(--edge) md:grid-cols-12 md:items-baseline md:py-7" style={`--indent: ${indent}%`}>

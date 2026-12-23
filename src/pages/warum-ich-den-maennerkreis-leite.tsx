@@ -1,4 +1,3 @@
-/** `/warum-ich-den-maennerkreis-leite`: the host in his own words, why he started the circle and how he leads it. */
 import { breadcrumbSchema } from '@lib/event-seo'
 import { assetUrl } from '@lib/assets'
 import { currentPage } from '@lib/page'

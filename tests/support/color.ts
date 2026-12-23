@@ -1,12 +1,9 @@
-/** Colour arithmetic for the brand and contrast tests. Pure. */
-
 const hexToRgb = (hex: string): [number, number, number] => [
   Number.parseInt(hex.slice(1, 3), 16),
   Number.parseInt(hex.slice(3, 5), 16),
   Number.parseInt(hex.slice(5, 7), 16),
 ]
 
-/** `color-mix(in srgb, a share%, b)` as hex: how the theme derives a tone from two primitives. */
 export const mix = (a: string, b: string, share: number): string => {
   const other = hexToRgb(b)
 
@@ -19,7 +16,6 @@ export const mix = (a: string, b: string, share: number): string => {
     .join('')}`
 }
 
-/** Relative luminance (WCAG 2). */
 const luminance = (hex: string): number => {
   const [r, g, b] = hexToRgb(hex).map((value) => {
     const c = value / 255
@@ -30,7 +26,6 @@ const luminance = (hex: string): number => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-/** Contrast ratio between two colours (WCAG 2), from 1 to 21. */
 export const contrast = (a: string, b: string): number => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
 

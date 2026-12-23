@@ -9,29 +9,21 @@ import AssetTags from '@layouts/AssetTags'
 
 import { speculationRules } from '../scripts/inline'
 
-/** What a public page hands its frame (`c.render(content, props)`, src/app.tsx): its head and the header's call to action. */
 export type SitePageProps = SeoProps & {
   headerEventTime?: HeaderProps['eventTime']
   headerAction?: HeaderProps['action']
 }
 
-/**
- * The frame of every public page, rendered by the site's jsxRenderer: the head
- * (SeoHead, AssetTags, the speculation rules), header, main and footer.
- */
 export default function SiteLayout({ headerAction, headerEventTime, children, ...seo }: PropsWithChildren<SitePageProps>) {
   return (
     <html lang="de" dir="ltr">
       <head>
         <meta charset="UTF-8" />
-        {/* Viewport and title first, then the scripts that must run before the first paint. */}
         <SeoHead {...seo} />
         <AssetTags area="site" />
         <script type="speculationrules">{raw(speculationRules)}</script>
       </head>
       <body>
-        {/* Top sentinel: a static, in-flow target at position 0 for scroll-to-top; it
-            takes the focus there, so the next Tab starts at the top (BackToTop). */}
         <span id="top" tabindex={-1}></span>
 
         <a
@@ -41,7 +33,6 @@ export default function SiteLayout({ headerAction, headerEventTime, children, ..
           Zum Inhalt springen
         </a>
 
-        {/* An ember line at the left edge that grows with the scroll (global.css, "Motion: scroll"). */}
         <div
           data-scroll-line
           aria-hidden="true"
@@ -53,7 +44,6 @@ export default function SiteLayout({ headerAction, headerEventTime, children, ..
         <main id="main" tabindex={-1}>
           {children}
 
-          {/* Fixed to the corner, but inside a landmark, on the page's own colours. */}
           <BackToTop />
         </main>
 

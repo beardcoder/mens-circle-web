@@ -1,7 +1,3 @@
-/**
- * `/teile-deine-erfahrung`: the form for a few sentences about an evening. It posts to
- * `/api/stimme`, which stores them until the host publishes them.
- */
 import site from '@data/site.json'
 import { breadcrumbSchema } from '@lib/event-seo'
 
@@ -30,7 +26,6 @@ export default function ShareExperience() {
         }
       />
 
-      {/* One column of a readable width: the notes stand at the form, not beside it. */}
       <section aria-labelledby="teilen-title" class="py-section">
         <Container>
           <div class="max-w-form">

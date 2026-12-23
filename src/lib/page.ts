@@ -1,9 +1,3 @@
-/**
- * The page being rendered: its URL as requested, the site's public origin, and
- * analytics when it is on. The app puts `site` and `analytics` on every request's
- * context (src/app.tsx); a view or component reads them with `currentPage()`, also
- * after an `await` (hono/context-storage).
- */
 import type { Context } from 'hono'
 import { getContext } from 'hono/context-storage'
 
@@ -12,7 +6,6 @@ interface Analytics {
   websiteId: string
 }
 
-/** The app's Hono env: what every request's context carries. */
 export interface AppEnv {
   Variables: {
     site: URL
@@ -30,7 +23,6 @@ interface CurrentPage {
   analytics: Analytics | null
 }
 
-/** The page being rendered; only while a request is handled. */
 export const currentPage = (): CurrentPage => {
   const c = getContext<AppEnv>()
 

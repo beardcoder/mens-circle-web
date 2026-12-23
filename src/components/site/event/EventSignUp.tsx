@@ -1,10 +1,3 @@
-/**
- * The open evening's registration, a client component: the seat bar, the contribution
- * and the form, sent by fetch to its POST handler (`/api/anmeldung`). It answers in
- * place: on success the fields give way to the message and the seat bar takes the
- * chair; a refusal marks the fields and keeps what was typed. Seats are the rendered
- * snapshot; the handler checks capacity again, and the next page load shows its count.
- */
 import { useState } from 'hono/jsx'
 import { button, control } from '@lib/ui'
 
@@ -17,7 +10,6 @@ import PrivacyConsent from '@components/site/forms/PrivacyConsent'
 
 interface Props {
   event: string
-  /** The circle's places and how many are free now. */
   seats: { total: number; free: number }
   contribution: { main: string; note: string }
 }

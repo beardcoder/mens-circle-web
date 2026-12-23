@@ -1,4 +1,3 @@
-/** `/event`: every coming evening, the questions around a sign-up and where to read on. */
 import site from '@data/site.json'
 import { breadcrumbSchema, eventSeriesSchema } from '@lib/event-seo'
 import { currentPage, type Loaded, type PageContext } from '@lib/page'
@@ -52,7 +51,6 @@ export default function Events({ events }: Loaded<typeof load>) {
         }
       />
 
-      {/* The dates are what this page is for; the notification stands beside them, smaller. */}
       <EventList events={events} />
 
       <Faq anchor="fragen-zum-termin" title="Fragen zu Termin und Anmeldung">

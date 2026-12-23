@@ -1,4 +1,3 @@
-/** The site's mails leave through listmonk's transactional API, to the address alone, never as a subscriber. */
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import site from '../src/data/site.json'

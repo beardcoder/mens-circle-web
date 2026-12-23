@@ -1,4 +1,3 @@
-/** `/event/<slug>`: one evening, its invitation, the sign-up beside the conversation, and the meeting place. */
 import type { EventRecord } from '@lib/event'
 import { breadcrumbSchema, buildEventMeta, buildEventSchema } from '@lib/event-seo'
 import { currentPage, type Loaded, type PageContext } from '@lib/page'
@@ -28,16 +27,10 @@ export const load = (c: PageContext) => {
 export const metadata = ({ event }: Loaded<typeof load>): SitePageProps => {
   const siteUrl = currentPage().site
 
-  // This is the page people forward, so the preview answers "when, where, still a
-  // seat?" without anyone opening the link.
   const meta = buildEventMeta(event)
 
-  // No `ogType="event"`: Open Graph never registered that type, so every scraper
-  // falls back to "website". The Event JSON-LD below carries the event-ness.
   const eventSchema = buildEventSchema(event, siteUrl, meta)
 
-  // /event carries the first two levels; without this the individual date sits
-  // outside the site's hierarchy.
   const breadcrumbs = breadcrumbSchema(siteUrl, [
     ['Termine', new URL('/event', siteUrl).href],
     [meta.ogTitle, new URL(`/event/${event.slug}`, siteUrl).href],

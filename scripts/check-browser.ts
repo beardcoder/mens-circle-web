@@ -1,11 +1,3 @@
-/**
- * Browser checks against the built server (run after `bun run build`), or the compiled
- * executable with `SERVER_BINARY`: every page loads in Chromium without console errors
- * (CSP included), axe finds nothing serious or critical in light and dark, and the
- * interactive pieces work: phone menu, mode toggle, calendar popover, registration,
- * newsletter, testimonial and the back office on a phone. listmonk is a local fake; the
- * site is a disposable sandbox. Screenshots land in `dist/browser-shots/` (a CI artifact).
- */
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -43,7 +35,6 @@ sandbox.seed({
 
 const ADMIN_PASSWORD = 'browser-check-password'
 
-/** listmonk, faked: every call succeeds. */
 const listmonk = Bun.serve({
   hostname: '127.0.0.1',
   port: 0,
@@ -62,7 +53,6 @@ const { origin } = server
 
 const problems: string[] = []
 
-/** Console errors and page errors, CSP violations among them. */
 const watch = (page: Page, label: string): void => {
   page.on('console', (message) => {
     if (message.type() === 'error' && !/status of 4\d\d/.test(message.text())) {
@@ -72,9 +62,7 @@ const watch = (page: Page, label: string): void => {
   page.on('pageerror', (error) => problems.push(`${label}: ${error.message}`))
 }
 
-/** axe on the current state of the page; serious and critical findings fail. */
 async function axe(page: Page, label: string): Promise<void> {
-  // Evaluated, not injected as a <script>: the page's CSP would (rightly) refuse it.
   await page.evaluate(axeSource)
   const violations = await page.evaluate(async () => {
     // @ts-expect-error axe is injected above
@@ -128,7 +116,6 @@ async function interactions(browser: Browser): Promise<void> {
 
   watch(page, 'phone')
 
-  // Phone menu: a modal dialog that Escape closes.
   await page.goto(origin, { waitUntil: 'networkidle' })
   await page.click('[data-nav-open]')
   assert(await page.evaluate(() => document.querySelector('dialog')?.open), 'the phone menu opens')
@@ -136,19 +123,15 @@ async function interactions(browser: Browser): Promise<void> {
   await page.keyboard.press('Escape')
   assert(!(await page.evaluate(() => document.querySelector('dialog')?.open)), 'Escape closes the menu')
 
-  // Mode toggle in the footer pins the choice.
   await page.locator('footer [data-mode-option="dark"]').click()
   assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark')
   await page.reload({ waitUntil: 'networkidle' })
   assert.equal(await page.evaluate(() => document.documentElement.dataset.mode), 'dark', 'the pin survives')
-  // And it is applied before the scripts run: the boot script's pin turns the page's scheme and its ground.
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'dark', 'the pinned scheme applies')
-  // The dark ground is mixed with color-mix(), so it computes as `color(srgb r g b)`: every channel low.
   const ground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
   const channels = (ground.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
   assert(channels.length === 3 && channels.every((c) => c < 0.2), `the ground is the dark ground (${ground})`)
 
-  // Calendar popover on an event page.
   await page.goto(`${origin}/event/testabend`, { waitUntil: 'networkidle' })
   await page.setViewportSize({ width: 320, height: 680 })
   const date = page.locator('#header time')
@@ -166,7 +149,6 @@ async function interactions(browser: Browser): Promise<void> {
   await axe(page, 'calendar popover')
   await page.keyboard.press('Escape')
 
-  // A refused registration marks its fields, focuses the topmost and keeps what was typed.
   await page.fill('#register-email', 'nicht-gueltig')
   await page.click('#register button[type="submit"]')
   await page.waitForSelector('#register-status[data-tone="error"]')
@@ -174,7 +156,6 @@ async function interactions(browser: Browser): Promise<void> {
   assert.equal(await page.locator('#register-first_name').getAttribute('aria-invalid'), 'true')
   assert.equal(await page.inputValue('#register-email'), 'nicht-gueltig', 'what was typed stays')
 
-  // Registration with JavaScript: answered in place.
   assert.equal(await page.locator('#anmeldung [data-seat-text]').innerText(), 'Noch 2 Plätze frei')
   await page.fill('#register-first_name', 'Erik')
   await page.fill('#register-last_name', 'Browser')
@@ -185,7 +166,6 @@ async function interactions(browser: Browser): Promise<void> {
 
   assert.equal(await page.locator('#anmeldung [data-seat-text]').innerText(), 'Noch 1 Platz frei')
 
-  // Newsletter and testimonial.
   await page.goto(`${origin}/event`, { waitUntil: 'networkidle' })
   const newsletter = page.locator('form[data-form="newsletter"]').first()
 
@@ -200,7 +180,6 @@ async function interactions(browser: Browser): Promise<void> {
   await page.waitForSelector('#testimonial-status[data-tone="success"]')
   await phone.close()
 
-  // The last seat: taken in another browser, the evening reads as full on the next visit.
   const second = await browser.newContext({ reducedMotion: 'reduce' })
   const last = await second.newPage()
 
@@ -218,9 +197,7 @@ async function interactions(browser: Browser): Promise<void> {
   await backOffice(browser)
 }
 
-/** The back office on a phone and on a desktop: basic auth, every page clean, an evening created and filled. */
 async function backOffice(browser: Browser): Promise<void> {
-  // The browser answers the server's basic-auth challenge, for the pages and for the writes sent by fetch.
   const httpCredentials = { username: 'host', password: ADMIN_PASSWORD }
   const admin = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce', httpCredentials })
   const page = await admin.newPage()
@@ -231,7 +208,6 @@ async function backOffice(browser: Browser): Promise<void> {
   await axe(page, 'admin overview')
   await shot('overview-phone')
 
-  // A new evening from the suggestion: only the day is checked, then created and published.
   await page.click('text=Neuen Termin anlegen')
   assert.equal(await page.inputValue('#event-start_time'), '19:00')
   await page.goto(`${origin}/admin/termine/neu?von=open`)
@@ -242,7 +218,6 @@ async function backOffice(browser: Browser): Promise<void> {
   await Promise.all([page.waitForURL(/\/admin\/termine\/[\w-]+\?ok=created/), page.getByRole('button', { name: 'Termin anlegen', exact: true }).click()])
   await Promise.all([page.waitForURL(/ok=published/), page.getByRole('button', { name: 'Veröffentlichen', exact: true }).click()])
 
-  // Seat someone by hand and open his row.
   await page.fill('#add-first_name', 'Karl')
   await page.fill('#add-email', 'karl@example.invalid')
   await page.fill('#add-phone', '0171 2345678')
@@ -285,7 +260,6 @@ async function backOffice(browser: Browser): Promise<void> {
 try {
   await mkdir(shots, { recursive: true })
 
-  // CHROMIUM_PATH: a Chromium already on the machine instead of Playwright's download.
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
 
   try {

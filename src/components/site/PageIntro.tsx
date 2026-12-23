@@ -2,13 +2,6 @@ import type { Child, PropsWithChildren } from 'hono/jsx'
 
 import Container from '@components/shared/Container'
 
-/**
- * The opening of a sub-page, on the stone above a thick rule: label, title, lead
- * and any actions (children). A long word in the title hyphenates rather than
- * overflows. It arrives once on load (global.css, "The opening"): the title word by
- * word, each word a box with its index, so its lines break the same everywhere. It
- * splits on ordinary white space only, so a no-break space keeps a dash bound to its word.
- */
 interface Props extends PropsWithChildren {
   eyebrow?: string
   title: string

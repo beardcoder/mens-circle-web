@@ -4,13 +4,10 @@ import type { Child, PropsWithChildren } from 'hono/jsx'
 interface Props extends PropsWithChildren {
   label: string
   value: Child
-  /** `column`: one of a row of facts across the window, under a thick rule. `row`: one line of a list, the label in front. */
   layout?: 'column' | 'row'
-  /** Shown from `lg` only: where a narrow page already says the fact elsewhere. */
   wideOnly?: boolean
 }
 
-/** A fact: its label, the value in the display face, a note. No icon and no box. */
 export default function Fact({ label, value, layout = 'column', wideOnly = false, children }: Props) {
   const row = layout === 'row'
   const hasNote = children !== undefined

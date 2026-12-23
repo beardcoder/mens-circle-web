@@ -1,7 +1,3 @@
-/**
- * The app as Hono serves it (src/app.tsx), through `app.request`: headers, the page
- * cache, the files of public/, retired URLs, the writes and the back office's door.
- */
 import { beforeEach, expect, test } from 'bun:test'
 import { eq } from 'drizzle-orm'
 import { Hono } from 'hono'
@@ -21,7 +17,6 @@ const origin = new URL(config.APP_URL).origin
 const HOST = `Basic ${btoa(`host:${config.ADMIN_PASSWORD}`)}`
 let peer = 0
 
-/** Bun's server as Hono sees it: every request from an address of its own, so no rate limit is reached. */
 const server = () => {
   const address = `10.1.0.${++peer}`
 
@@ -36,7 +31,6 @@ const post = async (path: string, body: Record<string, string>, headers: Record<
 beforeEach(async () => {
   useDatabase(openDatabase(':memory:'))
   useMailTransport(async () => undefined)
-  // Every test starts from an empty page cache.
   await caches.delete('pages')
 })
 
@@ -104,7 +98,6 @@ test('a public page stays in the page cache, by path, until a write is accepted'
   db().update(testimonials).set({ quote: 'Die zweite Fassung.' }).where(eq(testimonials.id, 'v')).run()
   expect(await (await get('/?nocache=1', { cookie: 'a=b' })).text()).toContain('Die erste Fassung.')
 
-  // A refused write leaves the cache alone, an accepted one empties it.
   expect((await post('/api/stimme', { quote: 'x' })).status).toBe(400)
   expect(await (await get('/')).text()).toContain('Die erste Fassung.')
   expect((await post('/api/stimme', { quote: 'Ein ehrlicher Abend unter Männern.', privacy: 'on' })).status).toBe(200)

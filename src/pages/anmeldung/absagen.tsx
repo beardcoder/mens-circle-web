@@ -1,10 +1,3 @@
-/**
- * `/anmeldung/absagen`: the signed cancel link from the participant mails. A visit only
- * shows what would be cancelled (mail scanners open links); the button (CancelForm)
- * posts the token to `/api/absage`, which frees the seat and sends the browser back
- * here with `abgesagt`. Private:
- * never cached, never indexed, and the token is not sent on as a referrer.
- */
 import site from '@data/site.json'
 import type { EventRecord } from '@lib/event'
 import type { Loaded, PageContext } from '@lib/page'
@@ -23,7 +16,6 @@ type State = 'confirm' | 'done' | 'already' | 'invalid'
 
 type Cancellation = { firstName: string; cancelled: boolean; event: EventRecord } | null
 
-/** What a cancel link points at: the person's first name, whether the seat is already free, and the evening. */
 const findCancellation = async (token: string): Promise<Cancellation> => {
   const id = await readCancelToken(token)
   const registration = id ? findRegistration(id) : null
@@ -32,7 +24,6 @@ const findCancellation = async (token: string): Promise<Cancellation> => {
   return registration && event ? { firstName: registration.first_name, cancelled: !holdsASeat(registration.status), event } : null
 }
 
-/** What the link would do; `justCancelled` when the handler sent the browser back here after freeing the seat. */
 const stateOf = (found: Cancellation, justCancelled: boolean): State => {
   if (!found) return 'invalid'
 
@@ -55,7 +46,6 @@ interface Shown {
   event: EventRecord | null
 }
 
-/** What the link would cancel, or what came of it. The first name is the visitor's own typing; JSX escapes it as text. */
 export default function Answer({ state, token, firstName, event }: Shown) {
   const when = event ? formatDateLong(event.event_date) : ''
 

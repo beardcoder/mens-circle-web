@@ -1,4 +1,3 @@
-/** The host's note of a new registration. */
 import type { PropsWithChildren } from 'hono/jsx'
 
 import type { EventRecord } from '@lib/event'
@@ -69,7 +68,6 @@ export const adminNotification = (ev: EventRecord, p: Person, taken: number): Me
             <OptionalRow name="Uhrzeit" value={formatTimeRange(ev.start_time, ev.end_time)} />
             <OptionalRow name="Ort" value={ev.location} />
           </Rows>
-          {/* The count: open between two rules. */}
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border={0} style="margin:2px 0 0;">
             <tr>
               <td style="padding:22px 0;border-top:1px solid #abaaa5;border-bottom:1px solid #abaaa5;">

@@ -17,7 +17,6 @@ test("the mixed tones of the mails are the theme's roles", () => {
   expect<string>(MAIL.mutedOnInk).toBe(role('fg-muted').dark!)
   expect<string>(MAIL.link).toBe(role('link').light!)
   expect<string>(MAIL.linkOnInk).toBe(role('link').dark!)
-  // The theme's lines are mixed with `transparent`; a mail needs them solid on its ground.
   expect<string>(MAIL.line).toBe(mix(BRAND.ink, BRAND.paper, 18))
   expect<string>(MAIL.lineStrong).toBe(mix(BRAND.ink, BRAND.paper, 32))
   expect<string>(MAIL.lineOnInk).toBe(mix(BRAND.paper, BRAND.ink, 16))

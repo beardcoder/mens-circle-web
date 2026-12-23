@@ -1,16 +1,8 @@
-/**
- * One evening as a calendar entry: an iCalendar file (RFC 5545 with the RFC 7986
- * additions Apple Calendar reads) and the matching Google Calendar link. Apple's own
- * fields (`X-APPLE-STRUCTURED-LOCATION` for the map and travel time,
- * `X-APPLE-TRAVEL-ADVISORY-BEHAVIOR` for "time to leave") are written the way Apple
- * Calendar exports them; other calendars ignore them.
- */
 import site from '@data/site.json'
 import type { EventDTO } from '@lib/event'
 import { fullAddress } from '@lib/format'
 import { zonedTime } from '@lib/time'
 
-/** What a calendar entry needs; built from an event by `calendarEventFrom`. */
 export interface CalendarEvent {
   id: string
   title: string
@@ -18,22 +10,16 @@ export interface CalendarEvent {
   eventDate: string
   startTime: string
   endTime: string
-  /** The venue's name ("Gemeindehaus"). */
   location: string
-  /** Street, postal code and city, or ''. */
   address: string
-  /** How to find the room, from the admin ("Eingang über den Hof"). */
   locationDetails: string
   costBasis: string
   latitude: number | null
   longitude: number | null
-  /** The event page, absolute. */
   url: string
-  /** ISO timestamp of the last edit; the calendar replaces an older copy by it. */
   updatedAt?: string
 }
 
-/** An event as the database and the pages hold it. */
 type EventSource = Pick<
   EventDTO,
   | 'id'
@@ -70,7 +56,6 @@ export const calendarEventFrom = (ev: EventSource, siteUrl: string | URL): Calen
   updatedAt: ev.updated_at || undefined,
 })
 
-/** TEXT escaping (RFC 5545 3.3.11): backslash, semicolon, comma and line breaks. */
 const icsEscape = (text: unknown): string =>
   String(text ?? '')
     .replace(/\\/g, '\\\\')
@@ -78,15 +63,10 @@ const icsEscape = (text: unknown): string =>
     .replace(/,/g, '\\,')
     .replace(/\r\n|\r|\n/g, '\\n')
 
-/** A quoted parameter value: no double quotes allowed inside, so they become single ones. */
 const param = (text: string): string => `"${text.replace(/"/g, "'").replace(/\r\n|\r|\n/g, ' ')}"`
 
 const encoder = new TextEncoder()
 
-/**
- * Folds a content line at 75 octets (RFC 5545 3.1): CRLF and one space, never inside
- * a UTF-8 sequence ("ä" is two octets).
- */
 const fold = (line: string): string => {
   const parts: string[] = []
   let current = ''
@@ -113,18 +93,15 @@ const fold = (line: string): string => {
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** An instant in UTC as "20260918T170000Z". */
 const icsUtc = (d: Date): string =>
   `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` + `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
 
-/** A Berlin wall-clock stamp ("20260918T190000") plus `minutes`, still wall-clock. */
 const wallPlus = (wall: string, minutes: number): string => {
   const at = Date.UTC(+wall.slice(0, 4), +wall.slice(4, 6) - 1, +wall.slice(6, 8), +wall.slice(9, 11), +wall.slice(11, 13))
 
   return icsUtc(new Date(at + minutes * 60_000)).slice(0, 15)
 }
 
-/** Start and end in Berlin wall-clock time; without an end, 90 minutes; without a start, no entry. */
 const eventSpan = (ev: CalendarEvent): { start: string; end: string } | null => {
   const start = zonedTime(ev.eventDate, ev.startTime)
 
@@ -135,10 +112,8 @@ const eventSpan = (ev: CalendarEvent): { start: string; end: string } | null => 
   return { start: start.wall, end: end && end.date > start.date ? end.wall : wallPlus(start.wall, 90) }
 }
 
-/** The venue as one line: "Gemeindehaus, Teststraße 1, 94315 Straubing". */
 const place = (ev: CalendarEvent): string => [ev.location, ev.address].filter(Boolean).join(', ')
 
-/** The notes of the entry: the evening, how to find the room, the fee, the page. */
 const notes = (ev: CalendarEvent): string =>
   [
     ev.description.trim(),
@@ -173,7 +148,6 @@ const VTIMEZONE = [
   'END:VTIMEZONE',
 ]
 
-/** Where and how far: the plain location, the coordinates and Apple's map pin. */
 const locationLines = (ev: CalendarEvent): string[] => {
   const where = place(ev)
   const lines = where ? [`LOCATION:${icsEscape(where)}`] : []
@@ -183,13 +157,11 @@ const locationLines = (ev: CalendarEvent): string[] => {
   return [
     ...lines,
     `GEO:${ev.latitude};${ev.longitude}`,
-    // Apple Calendar shows a map and computes travel time from this.
     `X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=${param(ev.address || where)};X-APPLE-RADIUS=70;` +
       `X-TITLE=${param(ev.location || ev.address || site.siteName)}:geo:${ev.latitude},${ev.longitude}`,
   ]
 }
 
-/** One reminder the evening before and one an hour before the start. */
 const alarms = (ev: CalendarEvent): string[] =>
   [
     ['-P1D', `Morgen: ${ev.title}`],
@@ -228,7 +200,6 @@ export const buildIcs = (ev: CalendarEvent, now: Date = new Date()): string => {
     'TRANSP:OPAQUE',
     'CLASS:PUBLIC',
     `CATEGORIES:${icsEscape(site.siteName)}`,
-    // RFC 7986: a CSS colour name, close to the site's accent.
     'COLOR:chocolate',
     ...(hasGeo(ev) ? ['X-APPLE-TRAVEL-ADVISORY-BEHAVIOR:AUTOMATIC'] : []),
     ...alarms(ev),
@@ -239,7 +210,6 @@ export const buildIcs = (ev: CalendarEvent, now: Date = new Date()): string => {
   return `${lines.map(fold).join('\r\n')}\r\n`
 }
 
-/** The same entry as a Google Calendar template link, or empty without a date. */
 export const googleCalendarUrl = (ev: CalendarEvent): string => {
   const span = eventSpan(ev)
 

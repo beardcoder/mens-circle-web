@@ -1,4 +1,3 @@
-/** The host's note on a registration, a client component; a refusal shows in the page's note line. */
 import { button, control } from '@lib/ui'
 
 import Form, { Submit } from '@components/shared/Form'

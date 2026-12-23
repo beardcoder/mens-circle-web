@@ -3,7 +3,6 @@ import { button } from '@lib/ui'
 import Container from '@components/shared/Container'
 import FireCircle from '@components/site/brand/FireCircle'
 
-/** A page's last word: the fire with its sparks on the stone, then one line and the one action on the dark ground. */
 interface Props {
   title: string
   buttonLink: string
