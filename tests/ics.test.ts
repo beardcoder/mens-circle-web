@@ -24,31 +24,29 @@ const row = {
 const ev = calendarEventFrom(row, 'https://mens-circle.de')
 const now = new Date('2026-07-02T08:00:00Z')
 
-const unfolded = (ics: string) => ics.replace(/\r\n /g, '')
+const unfolded = (ics: string) => ics.replace(/\r\n[ \t]/g, '')
 
-test('times are Berlin wall clock; a missing or early end means 90 minutes', () => {
+test('times are the Berlin wall clock as UTC; a missing or early end means 90 minutes', () => {
   const ics = buildIcs(ev, now)
 
-  expect(ics).toContain('DTSTART;TZID=Europe/Berlin:20260715T190000')
-  expect(ics).toContain('DTEND;TZID=Europe/Berlin:20260715T213000')
+  expect(ics).toContain('DTSTART:20260715T170000Z')
+  expect(ics).toContain('DTEND:20260715T193000Z')
   expect(ics).toContain('DTSTAMP:20260702T080000Z')
-  expect(buildIcs({ ...ev, endTime: '' })).toContain('DTEND;TZID=Europe/Berlin:20260715T203000')
-  expect(buildIcs({ ...ev, startTime: '23:00', endTime: '' })).toContain('DTEND;TZID=Europe/Berlin:20260716T003000')
-  expect(buildIcs({ ...ev, endTime: '18:00' })).toContain('DTEND;TZID=Europe/Berlin:20260715T203000')
+  expect(buildIcs({ ...ev, eventDate: '2026-11-12' })).toContain('DTSTART:20261112T180000Z')
+  expect(buildIcs({ ...ev, endTime: '' })).toContain('DTEND:20260715T183000Z')
+  expect(buildIcs({ ...ev, startTime: '23:00', endTime: '' })).toContain('DTEND:20260715T223000Z')
+  expect(buildIcs({ ...ev, endTime: '18:00' })).toContain('DTEND:20260715T183000Z')
   expect(buildIcs({ ...ev, startTime: '' })).toBe('')
 })
 
-test('the entry carries everything Apple Calendar shows', () => {
+test('the entry carries the place, the link, the reminders and the notes', () => {
   const ics = unfolded(buildIcs(ev, now))
 
+  expect(ics).toContain('UID:e1@mens-circle.de')
   expect(ics).toContain('SUMMARY:Männerkreis')
   expect(ics).toContain('LOCATION:Gemeindehaus St. Jakob\\, Pfarrplatz 1\\, 94315 Straubing')
   expect(ics).toContain('GEO:48.8818;12.5734')
-  expect(ics).toContain(
-    'X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS="Pfarrplatz 1, 94315 Straubing";X-APPLE-RADIUS=70;X-TITLE="Gemeindehaus St. Jakob":geo:48.8818,12.5734',
-  )
-  expect(ics).toContain('X-APPLE-TRAVEL-ADVISORY-BEHAVIOR:AUTOMATIC')
-  expect(ics).toContain('URL;VALUE=URI:https://mens-circle.de/event/2026-07-15')
+  expect(ics).toContain('URL:https://mens-circle.de/event/2026-07-15')
   expect(ics).toContain('LAST-MODIFIED:20260701T100000Z')
   expect(ics).toContain('STATUS:CONFIRMED')
   expect(ics).toContain('TRIGGER:-P1D')
@@ -60,11 +58,7 @@ test('the entry carries everything Apple Calendar shows', () => {
 })
 
 test('without coordinates there is no map pin', () => {
-  const ics = buildIcs({ ...ev, latitude: null, longitude: null }, now)
-
-  expect(ics).not.toContain('GEO:')
-  expect(ics).not.toContain('X-APPLE-STRUCTURED-LOCATION')
-  expect(ics).not.toContain('X-APPLE-TRAVEL-ADVISORY-BEHAVIOR')
+  expect(buildIcs({ ...ev, latitude: null, longitude: null }, now)).not.toContain('GEO:')
 })
 
 test('lines fold at 75 octets without splitting a character, and end in CRLF', () => {
@@ -72,7 +66,7 @@ test('lines fold at 75 octets without splitting a character, and end in CRLF', (
 
   for (const line of ics.split('\r\n')) {
     expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75)
-    expect(line).not.toContain('�')
+    expect(line).not.toContain('\uFFFD')
   }
 
   expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)

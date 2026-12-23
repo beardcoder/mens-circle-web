@@ -61,7 +61,7 @@ src/components/         site/, admin/, shared/: JSX components, render props onl
 src/client/             site.ts and admin.ts: the islands of the site and of the back office, each
                         rendered by mount.tsx (hono/jsx/dom); built by Vite
 src/layouts/            SiteLayout, AdminLayout, PrintLayout (the flyer)
-src/lib/                pure code for everyone (event, registration, ics, event-seo, time, format,
+src/lib/                pure code for everyone (event, registration, ics (the `ics` package), event-seo, time, format,
                         text, assets, ui recipes + cx, brand palette) and the page context (page.ts)
 scripts/compile.ts      `bun compile` of server.ts with every file it reads at run time (`--asset`)
 ```

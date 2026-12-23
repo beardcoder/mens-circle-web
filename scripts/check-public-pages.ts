@@ -336,7 +336,7 @@ try {
     assert.equal(ics.status, 200)
     assert.equal(ics.headers.get('content-type'), 'text/calendar; charset=utf-8')
     assert.match(ics.headers.get('content-disposition') ?? '', /^inline; filename="maennerkreis-testabend\.ics"$/)
-    assert.match(await ics.text(), /BEGIN:VEVENT[\s\S]*URL;VALUE=URI:https?:\/\/[^\r]+\/event\/testabend/)
+    assert.match(await ics.text(), /BEGIN:VEVENT[\s\S]*URL:https?:\/\/[^\r]+\/event\/testabend/)
 
     const flyer = await fetch(`${origin}/event/testabend/flyer`)
 
