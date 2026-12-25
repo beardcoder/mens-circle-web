@@ -21,6 +21,9 @@
     "brand:logo": "bun scripts/brand-logo.ts",
     "db:generate": "drizzle-kit generate"
   },
+  "overrides": {
+    "@esbuild-kit/core-utils/esbuild": "0.25.12"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@hono/vite-dev-server": "^0.26.1",
